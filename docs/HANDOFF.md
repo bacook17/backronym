@@ -54,6 +54,12 @@ The user wants FRIDAY for a Python package that fits parametric models to radio 
 
 Both were produced by the prototype. Neither introduces a speed claim. The Y is internal. With this same brief, changing the limit to zero should remove these proposals. If no proposal qualifies, explain what could change and let the user decide. Do not relax the rule automatically.
 
+### Relaxing the spelling with a phrase locked
+
+A researcher can keep “Stellar Pulsations” and ask for WASP. “Use wavelet analysis to study stellar pulsations” yields **Wavelet Analysis of Stellar Pulsations**. The offline tool keeps the initials-only matches first when the researcher permits internal letters. This applies to locked offline requests, including the offline part of local term extraction. Imported answers and model-written titles remain separate.
+
+Run `python -m unittest discover -s tests -p test_strict_examples.py` after installation. At [a5f23ce](https://github.com/bacook17/backronym/tree/a5f23ce), allowing one internal letter kept the top initials-only title for just two of seven requests (the six strict examples and WASP). The same seven requests now retain all seven top titles at one, two and unlimited internal letters.
+
 ### The disk science case
 
 Keep FRIDAY and change the brief to “A search for faint rings in disks around young stellar objects”. Remove the radio lock and require initials. The prototype produces **F**aint **R**ing **I**dentification in **D**isks **A**round **Y**SOs. Here YSOs is a standard astronomical abbreviation for young stellar objects. The target needed a different solution because the science changed.

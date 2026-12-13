@@ -1,5 +1,6 @@
 """Check phrase constraints on fresh projects with known feasible titles."""
 
+from dataclasses import replace
 import json
 from pathlib import Path
 import unittest
@@ -30,6 +31,27 @@ class StrictExamplesTest(unittest.TestCase):
                     self.assertEqual(candidate.internal, 0)
                     self.assertIn(request.locks[0], candidate.phrase)
                     self.assertNotIn("Bayesian", candidate.phrase)
+
+    def test_locked_initials_survive_looser_spelling(self):
+        rows = json.loads((EXAMPLES / "strict.json").read_text(encoding="utf-8"))
+        rows.append(json.loads((EXAMPLES / "methods.json").read_text(encoding="utf-8"))[0])
+        for row in rows:
+            strict = Request(**row)
+            exact = generate(strict).candidates
+            self.assertTrue(exact)
+            for budget in (1, 2, None):
+                with self.subTest(target=strict.target, budget=budget):
+                    relaxed = generate(replace(strict, max_internal=budget))
+                    self.assertEqual(relaxed.candidates[:len(exact)], exact)
+                    self.assertEqual(len(relaxed.candidates), len({c.phrase for c in relaxed.candidates}))
+
+    def test_looser_spelling_respects_exclusions_limit_and_answer_source(self):
+        req = Request("WASP", "Use wavelet analysis to study stellar pulsations.",
+                      locks=("Stellar Pulsations",), max_internal=1, limit=1)
+        title = "Wavelet Analysis of Stellar Pulsations"
+        self.assertEqual([c.phrase for c in generate(req).candidates], [title])
+        self.assertNotIn(title, [c.phrase for c in generate(replace(req, banned=("Wavelet",))).candidates])
+        self.assertFalse(generate(req, answers='["Wrong Answer"]').candidates)
 
     def test_alternative_solar_layer(self):
         request = Request("TPMF", "Track magnetic fields in the solar photosphere.",
