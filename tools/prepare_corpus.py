@@ -212,7 +212,32 @@ def reject_constant(value: str) -> None:
     raise ValueError(f"Invalid JSON constant {value}")
 
 
-def prepare(input_path: Path, output_dir: Path, min_words: int, arxiv: bool) -> dict:
+def review_holds(path: Path) -> dict[str, str]:
+    """Read paper-level exclusions for a specific arXiv selection."""
+    try:
+        rows = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_fields)
+    except (ValueError, RecursionError) as exc:
+        raise ValueError("Review holds must be UTF-8 JSON with unique paper IDs.") from exc
+    if not isinstance(rows, dict) or not rows:
+        raise ValueError("Expected a nonempty mapping of unversioned arXiv IDs to reasons.")
+    holds = {}
+    for work, reason in rows.items():
+        if not ARXIV_ID.fullmatch(work) or ARXIV_VERSION.search(work):
+            raise ValueError("Review holds require unversioned arXiv paper IDs.")
+        if not isinstance(reason, str) or not re.fullmatch(r"[a-z][a-z0-9_]{0,63}", reason):
+            raise ValueError("Each review hold needs a short reason code.")
+        holds[f"https://arxiv.org/abs/{work}"] = reason
+    return holds
+
+
+def prepare(
+    input_path: Path, output_dir: Path, min_words: int, arxiv: bool, *, holds_path: Path | None = None,
+) -> dict:
+    if holds_path is not None and not arxiv:
+        raise ValueError("--review-holds requires --arxiv.")
+    holds = review_holds(holds_path) if holds_path is not None else {}
+    held_records = Counter()
+    held_sources = set()
     skipped = Counter()
     categories = Counter()
     licenses = Counter()
@@ -245,6 +270,14 @@ def prepare(input_path: Path, output_dir: Path, min_words: int, arxiv: bool) -> 
                     if not passage:
                         skipped[source_key_or_reason] += 1
                         continue
+                    if holds:
+                        if not source_key_or_reason.startswith("https://arxiv.org/abs/"):
+                            raise ValueError(f"Expected an arXiv source for review at line {line_number}.")
+                        if source_key_or_reason in holds:
+                            held_sources.add(source_key_or_reason)
+                            held_records[holds[source_key_or_reason]] += 1
+                            skipped["review_hold"] += 1
+                            continue
                     digest = provenance["sha256"]
                     by_text = seen_digests.get(digest)
                     by_source = seen_sources.get(source_key_or_reason)
@@ -285,6 +318,15 @@ def prepare(input_path: Path, output_dir: Path, min_words: int, arxiv: bool) -> 
                 "licenses": dict(licenses),
                 "min_words": min_words,
             }
+            if holds:
+                missing = holds.keys() - held_sources
+                if missing:
+                    raise ValueError(f"{len(missing)} review hold(s) did not match an eligible paper.")
+                metrics["review"] = {
+                    "papers": len(held_sources),
+                    "records_by_reason": dict(held_records),
+                    "sha256": hashlib.sha256(json.dumps(holds, sort_keys=True).encode()).hexdigest(),
+                }
             with create_file("metrics.json") as metrics_file:
                 json.dump(metrics, metrics_file, indent=2, sort_keys=True)
                 metrics_file.write("\n")
@@ -304,12 +346,13 @@ def main() -> None:
     parser.add_argument("output_dir", type=Path, help="new directory for the corpus and reports")
     parser.add_argument("--min-words", type=int, default=40, help="minimum words per passage (default: 40)")
     parser.add_argument("--arxiv", action="store_true", help="derive missing source URLs from arXiv record IDs")
+    parser.add_argument("--review-holds", type=Path, help="JSON mapping of arXiv paper IDs to exclusion reasons")
     args = parser.parse_args()
     if args.min_words < 1:
         parser.error("--min-words must be at least 1")
     try:
-        metrics = prepare(args.input, args.output_dir, args.min_words, args.arxiv)
-    except (OSError, UnicodeError) as error:
+        metrics = prepare(args.input, args.output_dir, args.min_words, args.arxiv, holds_path=args.review_holds)
+    except (OSError, ValueError) as error:
         parser.exit(1, f"{parser.prog}: {error}\n")
     print(json.dumps(metrics, sort_keys=True))
 
