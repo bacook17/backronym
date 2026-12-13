@@ -145,8 +145,9 @@ class V2Test(unittest.TestCase):
         model = Mock()
         model.create_chat_completion.side_effect = [
             ValueError("private content"),
-            {"choices": [{"finish_reason": "length"}]},
-            {"choices": [{"finish_reason": "stop", "message": {"content": '{"reviews":[]}'}}]},
+            {"choices": [{"finish_reason": "length"}], "usage": {"prompt_tokens": 750, "extra": "private"}},
+            {"choices": [{"finish_reason": "stop", "message": {"content": '{"reviews":[]}'}}],
+             "usage": {"prompt_tokens": 760, "completion_tokens": 5}},
         ]
         updates = []
         run = v2_local.record(model, self.projects[:3], "base", "fixture", progress=updates.append)
@@ -158,5 +159,7 @@ class V2Test(unittest.TestCase):
         self.assertNotIn("TIDE", str(updates))
         self.assertEqual(model.create_chat_completion.call_count, 3)
         self.assertEqual(run["replies"], {"TIDE": None, "SPIN": None, "SNOW": {"reviews": []}})
+        self.assertEqual(run["usage"], {"SPIN": {"prompt_tokens": 750},
+                                        "SNOW": {"prompt_tokens": 760, "completion_tokens": 5}})
         self.assertEqual(run["failures"]["TIDE"], "ValueError")
         self.assertIn("SPIN", run["failures"])

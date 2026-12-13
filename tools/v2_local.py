@@ -16,7 +16,7 @@ def record(model, projects, stage, checkpoint, *, progress=None, demonstrations=
     suite = prompts(projects, demonstrations=demonstrations)
     settings = {"temperature": 0.4, "max_tokens": 896, "seed": 42}
     run = {"suite_sha256": suite["suite_sha256"], "stage": stage, "checkpoint": checkpoint,
-           "prompt": suite["prompt"],
+           "prompt": suite["prompt"], "usage": {},
            "settings": settings, "replies": {}, "failures": {}, "seconds": {}}
     for number, project in enumerate(projects, 1):
         if progress:
@@ -29,6 +29,12 @@ def record(model, projects, stage, checkpoint, *, progress=None, demonstrations=
                 messages=suite["cases"][key],
                 response_format={"type": "json_object", "schema": schema}, **settings,
             )
+            usage = response.get("usage") if isinstance(response, dict) else None
+            if isinstance(usage, dict):
+                run["usage"][key] = {
+                    name: usage[name] for name in ("prompt_tokens", "completion_tokens")
+                    if type(usage.get(name)) is int and usage[name] >= 0
+                }
             reply = hosted._completion(response)
         except hosted.HostedError as error:
             reply = None
