@@ -1,6 +1,8 @@
 # V1 verification
 
-On 13 December 2026 we tested the software at [4f5ac01](https://github.com/bacook17/backronym/commit/4f5ac015d67fdc4d1f21359829585249e636266a).
+On 13 December 2026 we first tested the software at [4f5ac01](https://github.com/bacook17/backronym/commit/4f5ac015d67fdc4d1f21359829585249e636266a).
+We repeated the local checks at [1b39701](https://github.com/bacook17/backronym/commit/1b397017a4d90cdff34edb755920a720e46da421)
+after improving the CLI confirmation and browser feedback on incomplete reviews.
 The project is in private testing. No public release or trained model is implied.
 
 ## What works
@@ -11,7 +13,7 @@ The project is in private testing. No public release or trained model is implied
 | Spelling, scoring and revision | The library, Python hosted replay, packaged Skill and website agreed on the 52 fixed drafts across 11 cases. The checker accepted 21. | Ratings were supplied. This measures consistency, not model quality. |
 | Browser | Both workflows passed in Chromium at 1400, 390 and 320 pixels. Tests cover switching pages, retaining phrases, reviewing a request, selecting a result and disconnecting. | Simulated provider responses and phone viewports. No physical phone verification. |
 | Local installation | A fresh Linux environment installed a wheel, upgraded from the older development build, removed it and reinstalled it. The standalone archive ran without installed dependencies. | Both wheels use the same development version, so the upgrade required a forced reinstall. |
-| Assistant plugins | [Isolated Codex and Claude Code installations](SKILL.md#verification-and-release-status) passed discovery, upgrades, checker replay and removal. | Discovery alone does not prove the host will choose the Skill in a conversation. |
+| Assistant plugins | [Isolated Codex and Claude Code installations](SKILL.md#verify-explicit-activation-without-a-model) passed discovery, explicit activation, upgrades, checker replay and removal. | Scripted replies verified loading. Automatic selection by a live model is untested. |
 | Short briefs | [Two assistant trials](HOSTED-EXAMPLES.md) covered four invented projects, including a wrong measurement that still spelled the word. | No paid calls. The brief about exoplanet timing is fictional. |
 
 ## Reproduce the checks
@@ -19,10 +21,10 @@ The project is in private testing. No public release or trained model is implied
 In a development environment, install the checkout and follow the [website
 test setup](../web/README.md) for Node, jsdom and Playwright. Set NODE_PATH
 to the jsdom installation as described there. Without that dependency the
-browser comparison is skipped. The local run passed 217 Python tests and
-14 simulated browser tests. Use a checkout that includes this record to
-run all 14. The software revision above includes 12, and this change adds
-the cases for denied authorization and timeouts.
+browser comparison is skipped. The repeat run passed 222 Python tests and
+16 browser tests. Two of the browser cases cover repeated originals and
+incomplete reviews. The latest CLI tests also check the summary and cost
+warning beside the final confirmation.
 
 ```sh
 python -m unittest discover -s tests

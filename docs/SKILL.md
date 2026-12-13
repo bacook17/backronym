@@ -32,6 +32,16 @@ Start a fresh session in your chosen host. The Skill appears as `backronym:backr
 
 ## Try it
 
+In a fresh chat, start the request with the full command for your host.
+Type it in the assistant chat, outside your terminal shell.
+
+| Host | Explicit command |
+| --- | --- |
+| Codex | `$backronym:backronym` |
+| Claude Code | `/backronym:backronym` |
+
+Follow the command with a space and your brief. For example, try this request.
+
 > Use BACKRONYM to suggest a name for FRIDAY. This Python package fits radio interferometric visibilities using automatic differentiation. Keep “Radio Interferometric Data”, exclude “Fast” and allow one internal letter. Tell me how you checked it.
 
 Then ask for initials only. “Fitting Radio Interferometric Data with Autodiff in Python” uses the second letter of Python and should disappear. An empty result is appropriate if the assistant cannot find a valid alternative.
@@ -76,7 +86,7 @@ On Linux we used temporary profiles with Codex CLI 0.172.0-alpha.2 and Claude Co
 
 Both hosts also picked up changed instructions after reinstalling a fresh build at `0.1.0-dev.0` and after upgrading to `0.1.0-dev.1`. Claude Code kept old files in its cache and loaded the correct replacement after reinstalling.
 
-A separate V1 replay used `examples/review.json` with the checker from each installed copy. All six copies across the two hosts and three installation rounds left the misleading original unranked and returned 94 and 76 for the alternatives. These tests exercised the local tooling without logging into a provider. A fresh model session still needs to demonstrate activation and revision.
+A separate V1 replay used `examples/review.json` with the checker from each installed copy. All six copies across the two hosts and three installation rounds left the misleading original unranked and returned 94 and 76 for the alternatives. These tests exercised the local tooling without logging into a provider. The following check goes one step further by invoking the installed Skill in each host.
 
 For a new build, run both checks below from the repository root. The first validates the plugin locally. The second also checks selected public directory requirements. Neither submits the plugin.
 
@@ -84,6 +94,32 @@ For a new build, run both checks below from the repository root. The first valid
 claude plugin validate --strict dist/assistant/plugins/backronym
 claude plugin validate --strict --profile directory dist/assistant/plugins/backronym
 ```
+
+### Verify explicit activation without a model
+
+On 13 December 2026 we ran both installed CLIs above in fresh Linux profiles.
+The full commands loaded the complete Skill instructions in the first request.
+Plain prompts and the shorter Codex spelling `$backronym` made the description
+available but did not load the instructions in that request.
+
+To reproduce this from the checkout, use a Linux machine with user and network
+namespaces enabled, `unshare`, `ip`, Python 3.10+ and the desired CLI on PATH.
+Run the corresponding line below. Each creates a temporary network with only
+the loopback interface. Skip the test if namespaces are unavailable.
+
+```sh
+unshare --user --map-root-user --net sh -ec 'ip link set dev lo up && python3 -ISB tools/check_skill_hosts.py codex'
+unshare --user --map-root-user --net sh -ec 'ip link set dev lo up && python3 -ISB tools/check_skill_hosts.py claude'
+```
+
+[The test](../tools/check_skill_hosts.py) installs and removes the plugin in
+a disposable profile. A local server checks the instructions sent by each
+CLI and returns scripted replies. In Codex the server also requests two
+runs of the installed checker. With [the saved LENS ratings](../examples/review.json)
+the original stayed unscored and the alternatives scored 94 and 76. Requiring
+“Noisy Shapes” excluded the 76-point alternative containing “Noisy Sources”.
+The Claude Code test checks instruction loading only. Neither test measures
+automatic Skill selection, autonomous use of the checker or naming quality.
 
 ### Could the checker work without a Python installation?
 
