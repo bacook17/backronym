@@ -38,3 +38,14 @@ With the key available to the local process, the user selects the model by ident
 backronym FRIDAY 'Fit radio interferometric visibilities with automatic differentiation.' \
   --openrouter-model vendor/model
 ```
+
+## Diagnostics before public release
+
+The private preview is static. OpenRouter receives requests directly from the browser. The site cannot recover the text of an earlier attempt. The client exposes a temporary, inspectable summary and a visitor-initiated public issue draft. It does not post reports or store diagnostics on a project server.
+
+For the final site, propose a small, separate diagnostic endpoint. Review the following before enabling it.
+
+- Give visitors a clear privacy notice and control over reporting. Keep generation independent of diagnostic delivery. No extra paid model calls.
+- Record the app revision, model, failure stage, status class, elapsed time and counts of returned, valid, distinct, unconfirmed and ranked titles. Use a random per-attempt reference for support. Do not store project text, target, names, model output, error bodies, account identifiers, OAuth codes or keys.
+- Reject unexpected fields and limit payload sizes and request rates. Check platform request logging, especially on the callback path. Restrict access, test automatic deletion and propose a seven-day retention window for owner review.
+- Keep public GitHub reports separate from any private diagnostics. Require explicit review before attaching a summary. Test that crafted input and provider errors cannot enter shared fields.

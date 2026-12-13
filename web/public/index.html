@@ -15,7 +15,8 @@
 <section class="card controls">
 <div class="row"><h2 id="formTitle">New project</h2><label class="inline"><select id="case" aria-label="Load an example"></select></label></div>
 <label>Target acronym<input id="target" maxlength="16" placeholder="e.g. FRIDAY" autocomplete="off" spellcheck="false"></label>
-<label>What does the project do?<textarea id="brief" rows="4" placeholder="A sentence or abstract is enough." maxlength="12000"></textarea></label>
+<label>What does the project do?<textarea id="brief" rows="4" placeholder="We estimate asteroid masses from their gravitational deflections during close encounters." maxlength="12000" aria-describedby="briefTip"></textarea></label>
+<p id="briefTip" class="fine" hidden>Give the model a little more to work with. What do you measure or build, and how? You can still try this brief.</p>
 <label hidden id="originalRow">Existing expansion<textarea id="original" rows="2" maxlength="256" placeholder="Enter an expansion to score it as you type"></textarea></label>
 <details id="advanced"><summary>Advanced options <span id="summary"></span></summary><div class="pair">
 <label>Keep phrases<input id="locks" maxlength="1450" placeholder="Required words"></label>
@@ -40,10 +41,19 @@
 <p id="origin"></p>
 <label id="adjust" hidden>Name weight <span id="weightLabel">60%</span><input type="range" min="0" max="100" step="5" id="weight" value="60"></label>
 <div id="counts" aria-live="polite"></div>
+<button id="specific" class="outline" hidden>Show the most precise name</button>
+<div id="guidance" role="status" hidden>
+<p id="explain"></p><p id="question"></p>
+<button id="editBrief">Add detail</button>
+<button id="relax" hidden></button>
+</div>
 <div class="row" id="filters"><div><button id="eligible">Matches</button><button id="all">All drafts</button></div><button id="copy">Copy name</button></div>
 <div id="rows"></div><button hidden id="improve" class="outline">Score &amp; improve selected name</button>
+<details id="diagnostics" hidden><summary>Last request details</summary>
+<p class="fine">Only in this tab. This summary excludes your brief, titles, login and key. It describes the settings when you sent the request.</p>
+<pre id="report"></pre><button id="copyReport">Copy diagnostics</button> · <button id="reportIssue">Report a problem</button></details>
 </section></div></div>
-<footer>Private V1 preview · <a href="https://github.com/bacook17/backronym" rel="noopener noreferrer" target="_blank">GitHub</a> · <button id="read">Scoring guide</button></footer>
+<footer>Private V1 preview · <a href="https://github.com/bacook17/backronym" rel="noopener noreferrer" target="_blank">GitHub</a> · <button id="read">Scoring guide</button> · <button id="problem">Report a problem</button></footer>
 </main>
 <dialog id="guide"><form method="dialog"><button class="close">Close</button></form>
 <h2>How it works</h2>
@@ -78,6 +88,16 @@
 <p>OpenRouter will bill your account at the selected <a href="https://openrouter.ai/models" target="_blank" rel="noopener noreferrer">model’s rate</a>. Your project text goes directly to OpenRouter and the provider. Send only material you can share.</p>
 <p class="fine">One request · Up to 4,096 output tokens · No fallback or retries · Providers permitting data collection excluded</p>
 <details><summary>Exact request</summary><pre id="payload"></pre></details>
-<p id="sendStatus" role="status"></p><button class="primary" id="confirm" disabled>Send to OpenRouter</button>
+<p id="sendStatus" role="status"></p>
+<button id="copyError" hidden>Copy diagnostics</button> <button id="errorIssue" hidden>Report a problem</button><button class="primary" id="confirm" disabled>Send to OpenRouter</button>
+</dialog>
+<dialog id="issue" aria-labelledby="issueHeading">
+<form method="dialog"><button class="close">Close</button></form>
+<h2 id="issueHeading">Report a problem</h2>
+<p>GitHub issues are <b>public</b>. Keep private data, authorization links and API keys out of your report. You can review or cancel the draft on GitHub before submitting.</p>
+<label id="shareRow"><input id="share" type="checkbox"> Include the last request summary below</label>
+<pre id="issuePreview"></pre>
+<p class="fine">Only the text above goes to GitHub when you open the draft. Your project text, names and model reply stay out of the report.</p>
+<a class="primary" id="compose" target="_blank" rel="noopener noreferrer">Open draft on GitHub</a>
 </dialog>
 </body></html>

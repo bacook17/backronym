@@ -61,3 +61,17 @@ button:disabled{cursor:default;opacity:.55}
 @media(max-width:1000px){.title{flex-wrap:wrap} .mode{gap:2px} .mode a{padding:9px 10px}}
 @media(max-width:630px){#how{display:none}.mode{width:100%;justify-content:stretch}.mode a{flex:1;font-size:.84rem}#account{font-size:.8rem;padding:8px}.brand{font-size:.9rem;gap:3px}.brand svg{width:30px}.bar{gap:5px}.sky{min-height:0}.bar nav{gap:0}.title{margin:18px 0}}
 @media(max-width:380px){.brand svg{display:none}.mode a{padding:9px 4px}#account{font-size:.76rem}.row{gap:6px}}
+
+#briefTip,#guidance{margin-top:10px;color:#4d4868;font-size:.9rem}
+#guidance{padding:14px 16px;background:#f3f1fe;border-radius:12px;overflow-wrap:anywhere;line-height:1.5}
+#question:not(:empty){margin-top:8px;font-weight:600}
+#guidance button{margin:5px 16px 0 0;text-align:left}
+#diagnostics p{color:var(--muted);margin-top:8px}
+#diagnostics pre{max-height:none;margin:8px 0 0}
+#rows .reason{color:#45405c}
+
+#share{display:inline-block;width:auto;margin:0 6px 0 0;accent-color:var(--accent)}
+#compose{display:block;text-align:center}
+#issuePreview{max-height:33vh}
+#rows h3{font-size:.95rem;color:#55506e;margin:20px 0 4px}
+#rows .reason{font-size:.91rem}

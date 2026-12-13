@@ -32,3 +32,11 @@ NODE_PATH="$deps/node_modules" node web/tests/router.cjs
 ```
 
 The tests substitute an in-memory transport and run the callback and main page scripts with separate DOMs. They cover the two forms, example replay, state validation, challenge verification, duplicate sends, cancellation, errors, revisions and disconnect. No provider credentials or paid service are needed.
+
+## When an attempt goes wrong
+
+Check **Last request details** to tell a provider failure from an empty response, incomplete review, spelling or phrase failure, repeat or scientific judgment. The counts describe the original attempt. Changing constraints locally does not overwrite them. The report lives in the current tab and disappears on reload. A failure in the send dialog also offers **Copy diagnostics**.
+
+**Report a problem** opens a preview. Adding the summary is optional and off by default. Opening the draft sends the preview to GitHub. The visitor still needs to choose whether to submit a public issue. Do not paste a private brief, model reply, API key or authorization link. The report includes only fixed status fields, model, timing, numerical usage and counts.
+
+Short briefs can lead to a question from the model. Add the answer to your description if it matters. Titles with unconfirmed assumptions are separated from ranked matches. Recheck existing drafts for free by editing the constraints. Another generation requires a new confirmation. When the highest overall score favors spelling over subject matter, **Show the most precise name** reveals the model’s higher precision choice without changing the ranking.

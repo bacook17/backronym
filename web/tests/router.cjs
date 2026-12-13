@@ -167,3 +167,117 @@ test('invalid request is stopped before login, and no approval survives closing 
   await $('confirm').onclick();
   assert.equal(calls.length,1);
 });
+function feed(replies,reply){
+  replies(()=>Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify(reply)}}],
+    usage:{prompt_tokens:523,completion_tokens:174,cost:0.001}}));
+}
+test('mixed short-brief response keeps good names and distinguishes unknown and false claims',async t=>{
+  const {$,connect,replies,calls,set}=init(t);
+  await connect();
+  $('send').close();set('brief','asteroid masses');$('action').click();
+  assert.ok(!$('briefTip').hidden);
+  const question='How are masses estimated?';
+  feed(replies,{question,reviews:[example,
+    {...example,phrase:'Brightness Estimates of Asteroid Masses',faithful:false},
+    {...example,phrase:'Benchmarking Estimates of Asteroid Masses',faithful:null},
+    {...example,phrase:'Bayesian Estimation of Asteroid Masses',clarity:56}, null]});
+  await $('confirm').onclick();
+  assert.equal(calls.length,2);
+  assert.match($('detail').textContent,/Overall 88/);
+  assert.match($('rows').textContent,/Needs your confirmation/);
+  assert.match($('question').textContent,/How are masses/);
+  assert.equal($('rows').querySelectorAll('button').length,2);
+  $('all').click();
+  assert.match($('rows').textContent,/Incomplete model review/);
+  assert.match($('rows').textContent,/Science conflict/);
+  const r=JSON.parse($('report').textContent);
+  assert.deepEqual([r.ranked,r.scienceConflicts,r.unconfirmed,r.incomplete,r.unreadable],[1,1,1,1,1]);
+  assert.equal(r.completion_tokens,174);
+  $('editBrief').click();
+  assert.equal(calls.length,2);
+});
+test('save no project text, no raw provider text, no key and require opt-in to attach diagnostics',async t=>{
+  const {$,connect,replies,calls}=init(t);
+  await connect();
+  feed(replies,{question:'Which instrument?',reviews:[]});
+  await $('confirm').onclick();
+  assert.match($('expansion').textContent,/No titles/);
+  assert.match($('guidance').textContent,/Which instrument/);
+  assert.equal(JSON.parse($('report').textContent).returned,0);
+  $('reportIssue').click();
+  const url=()=>new URL($('compose').href);
+  assert.equal(url().origin,'https://github.com');
+  assert.equal(url().pathname,'/bacook17/backronym/issues/new');
+  assert.ok(!$('share').checked&&!url().searchParams.get('body').includes('returned'));
+  $('share').click();
+  const body=url().searchParams.get('body');
+  assert.ok(body.includes('returned')&&!body.includes(fake));
+  assert.doesNotMatch(body,/BEAM|asteroid|instrument|once|state/i);
+  $('issue').close();
+  assert.ok(!$('compose').hasAttribute('href'));
+  $('action').click();
+  replies(()=>Response.json({error:{code:404,message:fake}}));
+  await $('confirm').onclick();
+  assert.ok(!$('errorIssue').hidden);
+  assert.equal(JSON.parse($('report').textContent).providerCode,404);
+  assert.ok(!$('report').textContent.includes(fake));
+  assert.equal(calls.length,3);
+});
+test('no ranked names shows the model’s qualification and does not fabricate a score',async t=>{
+  const {$,connect,replies}=init(t);
+  await connect();
+  feed(replies,{reviews:[{...example,faithful:null,reason:'Requires confirmation.'}]});
+  await $('confirm').onclick();
+  assert.match($('rows').textContent,/Unranked drafts/);
+  assert.match($('rows').textContent,/Requires confirmation/);
+  assert.doesNotMatch($('rows').textContent,/Overall/);
+  assert.equal(JSON.parse($('report').textContent).ranked,0);
+});
+test('a near miss is visible and rescored only on request without another API call',async t=>{
+  const {$,connect,set,replies,calls}=init(t);
+  await connect();
+  $('send').close();
+  set('target','FRIDAY');set('budget','0');
+  set('brief','We fit radio interferometric data with autodiff in Python.');
+  $('action').click();
+  feed(replies,{reviews:[{...example,phrase:'Fitting Radio Interferometric Data with Autodiff in Python'}]});
+  await $('confirm').onclick();
+  assert.equal($('budget').value,'0');
+  assert.ok(!$('relax').hidden);
+  assert.match($('rows').textContent,/Spelling fails/);
+  $('relax').click();
+  assert.equal($('budget').value,'1');
+  assert.match($('detail').textContent,/1 internal letter/);
+  assert.equal(calls.length,2);
+  assert.equal(JSON.parse($('report').textContent).spellingFailures,1);
+});
+test('manual review still asks for a critique, replaces the last report and checks the original',async t=>{
+  const {$,connect,w,set,replies}=init(t);
+  await connect();$('send').close();
+  w.location.hash='review';await tick();
+  set('case','BEAM','change');
+  $('action').click();
+  feed(replies,{original:rating,reviews:[]});
+  await $('confirm').onclick();
+  assert.ok(!$('diagnostics').hidden);
+  $('ask').click();
+  assert.match($('prompt').value,/Assess the unchanged original/);
+  set('reply',JSON.stringify({original:{...rating,phrase:$('original').value},reviews:[example]}));
+  $('import').click();
+  assert.ok($('diagnostics').hidden);
+  assert.equal($('report').textContent,'');
+});
+test('a more precise name can be inspected without changing weights or billing again',async t=>{
+  const {$,connect,replies,calls}=init(t);
+  await connect();
+  feed(replies,{reviews:[
+    {...example,precision:2},
+    {...example,phrase:'Bayesian Estimates of Asteroid Masses from Deflections',precision:4}
+  ]});
+  await $('confirm').onclick();
+  assert.equal($('specific').hidden,false);
+  $('specific').click();
+  assert.match($('expansion').textContent,/Deflections/);
+  assert.equal($('weight').value,'60');
+  assert.equal(calls.length,2);
+});
