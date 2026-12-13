@@ -109,3 +109,46 @@ class CorpusSampleTest(unittest.TestCase):
         duplicate = self.check()
         self.assertNotEqual(duplicate.returncode, 0)
         self.assertIn("Duplicate arXiv paper ID", duplicate.stderr)
+
+    def test_reconstructs_all_credits_including_outside_oai_sample(self):
+        self.write_page((PAPER, "An exact comparison.", BY))
+        selected = self.root / "selected.jsonl"
+        second = {
+            "id": "2501.01235v2", "categories": "astro-ph.CO", "title": "A second paper",
+            "authors": "A. Example,  B. Test", "attribution": "Credit\nfor this example",
+            "license": BY, "abstract": "A fictional passage with forty words. " * 8,
+        }
+        records = [
+            dict(second, id=PAPER + "v1", abstract="An exact comparison.", title="Fictional observation"),
+            dict(second, id="2501.01236v1", abstract="Too short."), second,
+        ]
+
+        def write_selection():
+            selected.write_text("".join(json.dumps(r) + "\n" for r in records), encoding="utf-8")
+
+        write_selection()
+        corpus = self.root / "candidate"
+        prepare = SCRIPT.with_name("prepare_corpus.py")
+        subprocess.run(
+            [sys.executable, str(prepare), str(selected), str(corpus), "--arxiv", "--min-words", "3"],
+            capture_output=True, check=True,
+        )
+        command = [sys.executable, str(SCRIPT), str(self.page), str(corpus), "--selection", str(selected)]
+        result = subprocess.run(command, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual((report["overlap"], report["selection_credits_checked"]), (1, 2))
+        for field, changed in (
+            ("authors", "A. Example"), ("attribution", ""), ("title", "Different title"),
+            ("license", CC0), ("id", "2501.01235v1"), ("abstract", "Replacement passage."),
+        ):
+            with self.subTest(field=field):
+                records[-1] = {**second, field: changed}
+                write_selection()
+                error = subprocess.run(command, capture_output=True, text=True)
+                self.assertNotEqual(error.returncode, 0)
+                self.assertIn("input line 3", error.stderr)
+                self.assertNotIn("A. Example", error.stderr)
+        records.pop()
+        write_selection()
+        self.assertNotEqual(subprocess.run(command, capture_output=True).returncode, 0)

@@ -85,10 +85,15 @@ The saved OAI page was captured on December 13, 2026. It contains the first 1,30
 ```sh
 d=data/astronomy-v316
 python tools/check_corpus_sample.py "$d/oai-jan.xml" "$d/reviewed/candidate" \
+    --selection "$d/reviewed/selected.jsonl" \
     --sha256 fcf0603584752d709521450a8cb7db0d010308f0cfa8330123c6df3ed77f6a60
 ```
 
-The checker reports counts only. Of 690 shared paper IDs, 473 abstracts matched after collapsing whitespace. The other 217 matched after applying a limited set of TeX and Unicode glyph and spacing rules to the full abstracts. All declared license URLs agreed after normalizing schemes and trailing slashes. The saved `arXiv` metadata format supplies dates without revision numbers. This page is a small, nonrandom sample and cannot establish the exact revision or the underlying reuse rights for each record.
+The checker reports counts only. With `--selection`, it also follows each candidate's input line back to the selected metadata and reconstructs the stored text and credit, including revision, title, authors, license and supplied comments. It stops on a mismatch. Verify the original selection before relying on this comparison. The SHA-256 of our selected file is `dd4f51c58386e59e17880f8ece857a43946705932b4885ff8b259d8b7898dde0`.
+
+**Full credit check.** All 58,140 candidate records matched their selected rows. We also compared the selected credit fields for retained records directly with the pinned ZIP. The export preserved the supplied author strings, including long collaboration lists, after whitespace normalization. This checks that the pipeline kept what the source supplied. It cannot establish that the source names every contributor.
+
+**Independent metadata sample.** Of 690 shared paper IDs, 473 abstracts matched after collapsing whitespace. The other 217 matched after applying a limited set of TeX and Unicode glyph and spacing rules to the full abstracts. All declared license URLs agreed after normalizing schemes and trailing slashes. The saved `arXiv` metadata format supplies dates without revision numbers. This page is a small, nonrandom sample and cannot establish the exact revision or the underlying reuse rights for each record.
 
 ### Checks still needed
 

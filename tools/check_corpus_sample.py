@@ -9,8 +9,8 @@ import re
 import unicodedata
 from xml.etree import ElementTree as ET
 
-from prepare_corpus import ARXIV_ID, ARXIV_VERSION, http_url, normalized
-from split_corpus import read_rows
+from prepare_corpus import ARXIV_ID, ARXIV_VERSION, http_url, normalized, passage_from
+from split_corpus import read_object, read_rows
 
 
 OAI = "{http://www.openarchives.org/OAI/2.0/}"
@@ -120,14 +120,43 @@ def check_sample(oai_path: Path, corpus_dir: Path, expected_sha: str | None) -> 
     return {"oai_sha256": digest, "oai_records": len(reference), "oai_has_more": has_more, **counts}
 
 
+def verify_selection(corpus_dir: Path, selected: Path) -> int:
+    """Reconstruct every retained credit from the corresponding selected row."""
+    checked = previous = 0
+    with selected.open("rb") as stream:
+        rows = enumerate(stream, 1)
+        for passage, credit, _ in read_rows(corpus_dir, hashlib.sha256()):
+            line = credit.get("input_line")
+            if type(line) is not int or line <= previous:
+                raise ValueError("Expected strictly increasing input_line numbers in the candidate.")
+            for number, raw in rows:
+                if number == line:
+                    break
+            else:
+                raise ValueError(f"No selection row at input line {line}.")
+            row = read_object(raw, "selection", line)
+            text, expected, _ = passage_from(row, min_words=1, arxiv=True)
+            if not text or text != passage["text"] or credit["source"] != ARXIV_ABSTRACT + str(row.get("id")):
+                raise ValueError(f"Passage or revision mismatch at input line {line}.")
+            expected.update(train_line=credit["train_line"], input_line=line)
+            if expected != credit:
+                raise ValueError(f"Credit mismatch at input line {line}.")
+            previous = line
+            checked += 1
+    return checked
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("oai_xml", type=Path, help="saved OAI page using the arXiv metadata format")
     parser.add_argument("corpus_dir", type=Path, help="prepared arXiv corpus with its provenance file")
     parser.add_argument("--sha256", help="expected SHA-256 of the saved XML bytes")
+    parser.add_argument("--selection", type=Path, help="verify every retained credit against selected.jsonl")
     args = parser.parse_args()
     try:
         report = check_sample(args.oai_xml, args.corpus_dir, args.sha256)
+        if args.selection:
+            report["selection_credits_checked"] = verify_selection(args.corpus_dir, args.selection)
     except (OSError, ValueError, ET.ParseError) as error:
         parser.exit(1, f"{parser.prog}: {error}\n")
     print(json.dumps(report, sort_keys=True))
