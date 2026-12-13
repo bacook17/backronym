@@ -8,6 +8,8 @@ from pathlib import Path
 import re
 
 from backronym import Request, hosted
+from backronym.align import _WORD, align, matches_constraints
+from backronym.verification import validate
 from backronym._payload import _response_format
 from backronym.review import _unique_keys
 from v2_naming import _normalized, messages, training_rows
@@ -18,6 +20,8 @@ NAMING = EXAMPLES / "v2" / "naming.json"
 PROJECTS = EXAMPLES / "v2" / "projects.json"
 REFERENCE = EXAMPLES / "quality" / "reviews.json"
 DEMONSTRATIONS = ("CATS", "SKY", "MOON", "MAP")
+REASONS = ("invalid_phrase", "first_letter", "letter_order", "spelling_limit",
+           "missing_lock", "excluded_term")
 
 
 def load(path):
@@ -118,6 +122,34 @@ def prepare(directory, naming, projects_path=PROJECTS):
             "evaluation_projects": len(projects), "suite_sha256": suite["suite_sha256"]}
 
 
+def discard_reasons(request, reviews):
+    """Explain mechanical misses only. A draft can also break a wording rule."""
+    req = validate(request)
+    counts = Counter(dict.fromkeys(REASONS, 0))
+    rejected = 0
+    for item in reviews:
+        raw = item.get("phrase") if isinstance(item, dict) else None
+        phrase = hosted._line(raw, 256) if isinstance(raw, str) and len(raw) <= 256 else ""
+        reasons = []
+        if not phrase:
+            reasons.append("invalid_phrase")
+        else:
+            first = _WORD.search(phrase)
+            if first is None:
+                reasons.append("invalid_phrase")
+            elif first[0][0].upper() != req.target[0]:
+                reasons.append("first_letter")
+            elif align(req.target, phrase, req.max_internal) is None:
+                reasons.append("letter_order" if align(req.target, phrase) is None else "spelling_limit")
+            if not matches_constraints(phrase, req.locks, ()):
+                reasons.append("missing_lock")
+            if not matches_constraints(phrase, (), req.banned):
+                reasons.append("excluded_term")
+        counts.update(reasons)
+        rejected += bool(reasons)
+    return rejected, counts
+
+
 def evaluate(projects, run, judgments=None):
     """Count empty and invalid attempts against project coverage. Never retry."""
     prompt = run.get("prompt", {})
@@ -139,6 +171,7 @@ def evaluate(projects, run, judgments=None):
                                     "errors", "empty", "with_results"), 0))
     cases = {}
     originals = {"flagged": 0, "accepted": 0, "unassessed": 0}
+    reasons = Counter(dict.fromkeys(REASONS, 0))
     reviewed = kept = first = useful = 0
     for project in projects:
         fields = dict(project)
@@ -152,6 +185,10 @@ def evaluate(projects, run, judgments=None):
             originals["unassessed"] += original is not None
             continue
         counts = result["counts"]
+        rejected, issues = discard_reasons(Request(**fields), replies[target]["reviews"])
+        if rejected != counts["returned"] - counts["passed"]:
+            raise ValueError("Mechanical diagnostics disagree with application replay.")
+        reasons.update(issues)
         totals.update(counts)
         totals["empty"] += counts["returned"] == 0
         titles = [row["phrase"] for row in result["suggestions"]]
@@ -184,7 +221,8 @@ def evaluate(projects, run, judgments=None):
     return {"stage": run["stage"], "checkpoint": run["checkpoint"],
             "prompt": suite["prompt"], "settings": run.get("settings"), "runtime": run.get("runtime"),
             "suite_sha256": suite["suite_sha256"], "run_sha256": digest(run),
-            "totals": dict(totals), "originals": originals, "cases": cases,
+            "totals": dict(totals), "discard_reasons": dict(reasons),
+            "originals": originals, "cases": cases,
             "review": None if judgments is None else {
                 "reviewed": reviewed, "kept": kept, "top_kept": first, "any_kept": useful}}
 
