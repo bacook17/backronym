@@ -12,21 +12,10 @@ import json
 from pathlib import Path
 import unicodedata
 
-from prepare_corpus import normalized, source_for
+from prepare_corpus import normalized, reject_constant, source_for, unique_fields
 
 
 SPLITS = ("train", "validation")
-
-
-def unique_fields(pairs):
-    row = dict(pairs)
-    if len(row) != len(pairs):
-        raise ValueError("Duplicate JSON key")
-    return row
-
-
-def reject_constant(value):
-    raise ValueError(f"Invalid JSON constant {value}")
 
 
 def read_object(line, filename, number):
