@@ -1,0 +1,115 @@
+"""Explicit, user-funded OpenRouter requests and offline replay of model reviews."""
+
+from collections.abc import Callable
+import re
+
+from ._payload import build_payload
+from ._transport import HostedError, post_completion
+from .review import _review, read_batch
+from .types import Request
+from .verification import _text, validate
+
+
+def preview(request: Request, *, model: str, original: str | None = None) -> str:
+    """Build the exact request body locally. No key or network access is needed."""
+    return build_payload(request, model, original)
+
+
+def _completion(response: dict) -> dict:
+    try:
+        choice = response["choices"][0]
+        finish = choice.get("finish_reason")
+        if finish == "length":
+            raise HostedError("The model reached its output limit. Try a shorter brief.")
+        if finish == "content_filter" or choice["message"].get("refusal"):
+            raise HostedError("The provider declined this request.")
+        if finish != "stop":
+            raise HostedError("The model did not finish its reply.")
+        content = choice["message"]["content"].strip()
+        fenced = re.fullmatch(r"```(?:json)?\s*(.*?)\s*```", content, re.I | re.S)
+        if fenced:
+            content = fenced[1]
+        return read_batch(content.encode("utf-8"))
+    except (AttributeError, IndexError, KeyError, TypeError, ValueError):
+        raise HostedError("The model returned an unreadable batch of names.") from None
+
+
+def _line(value: object, maximum: int) -> str:
+    """Keep model-supplied text on one line and out of terminal controls."""
+    if not isinstance(value, str):
+        return ""
+    line = " ".join(value.split())
+    return line[:maximum] if line.isprintable() else ""
+
+
+def _assess(req: Request, phrase: str, item: object) -> dict:
+    draft = {"phrase": phrase}
+    reason = ""
+    if isinstance(item, dict):
+        reason = _line(item.get("reason"), 500)
+        if item.get("faithful") is True and reason:
+            draft.update(faithful=True, **{k: item.get(k) for k in ("precision", "clarity", "flair")})
+        elif item.get("faithful") is False:
+            draft["faithful"] = False
+    try:
+        row = _review(req, draft, 60)
+    except ValueError:
+        # Preserve spelling feedback on the original if a rating was malformed.
+        row = _review(req, {"phrase": phrase}, 60)
+        reason = ""
+    if row["issues"]:
+        issue = row["issues"][0]
+        if issue.startswith("Scientific support"):
+            reason = "The model did not fully assess this name."
+        elif not reason or not issue.startswith("Reviewer flagged"):
+            reason = issue
+    return {"phrase": phrase, "marked": row["marked"], "score": row["overall"], "reason": reason}
+
+
+def replay(request: Request, reply: dict, *, original: str | None = None) -> dict:
+    """Check a decoded model message locally, preserving the researcher's original."""
+    req = validate(request)
+    rows = reply.get("reviews") if isinstance(reply, dict) else None
+    if not isinstance(rows, list) or len(rows) > 50:
+        raise HostedError("Expected a list of up to 50 model suggestions.")
+    assessment = None
+    seen = set()
+    if original is not None:
+        phrase = _text(original, "Original", 256)
+        assessment = _assess(req, phrase, reply.get("original"))
+        seen.add(phrase.casefold())
+
+    suggestions = []
+    for item in rows:
+        if not isinstance(item, dict):
+            continue
+        raw = item.get("phrase")
+        if not isinstance(raw, str) or len(raw) > 256:
+            continue
+        phrase = _line(raw, 256)
+        if not phrase or phrase.casefold() in seen:
+            continue
+        result = _assess(req, phrase, item)
+        if result["score"] is not None:
+            seen.add(phrase.casefold())
+            suggestions.append(result)
+    suggestions.sort(key=lambda row: row["score"], reverse=True)
+    question = ""
+    if not suggestions:
+        question = _line(reply.get("question"), 240) or (
+            "What should the revised name emphasize?" if original else
+            "What are you measuring or building, and how?"
+        )
+    return {"original": assessment, "suggestions": suggestions[:req.limit], "question": question}
+
+
+def run(
+    request: Request, *, model: str, confirm: Callable[[str], bool], original: str | None = None
+) -> dict:
+    """Ask for approval of this exact preview before making a single paid request."""
+    body = preview(request, model=model, original=original)
+    # Freeze even mutable lists supplied by callers before giving control away.
+    req = validate(request)
+    if confirm(body) is not True:
+        raise HostedError("Cancelled. No request was sent.")
+    return replay(req, _completion(post_completion(body.encode("utf-8"))), original=original)

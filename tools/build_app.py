@@ -11,6 +11,10 @@ SOURCE = Path(__file__).resolve().parents[1] / "src" / "backronym"
 FILES = (
     "__init__.py",
     "__main__.py",
+    "_payload.py",
+    "_transport.py",
+    "hosted.py",
+    "review.py",
     "align.py",
     "cli.py",
     "compose.py",

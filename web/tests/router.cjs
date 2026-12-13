@@ -314,3 +314,13 @@ test('phone users can leave review and generate without an existing name',async 
   assert.equal(calls.length,2);
   assert.equal($('expansion').textContent,example.phrase);
 });
+test('an incomplete copy cannot hide a complete review for the same title',async t=>{
+  const {$,connect,replies}=init(t);
+  await connect();
+  feed(replies,{reviews:[{phrase:example.phrase},example,example]});
+  await $('confirm').onclick();
+  assert.equal($('rows').children.length,1);
+  assert.equal($('rows').querySelector('.points').textContent,'88/100');
+  const report=JSON.parse($('report').textContent);
+  assert.deepEqual([report.returned,report.distinct,report.ranked],[3,1,1]);
+});

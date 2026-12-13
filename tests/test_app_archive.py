@@ -63,6 +63,12 @@ class AppArchiveTests(unittest.TestCase):
         self.assertTrue(json.loads(result.stdout)["candidates"])
         self.assertEqual(self.python(self.archive, "FRIDAY").returncode, 2)
         self.assertEqual(self.python(self.archive, "web", "--help").returncode, 0)
+        preview = self.python(
+            self.archive, "LENS", "Estimate galaxy shapes", "--preview",
+            "--openrouter", "openai/gpt-5.4-mini", "--original", "Learning to Estimate Noisy Shapes",
+        )
+        self.assertEqual(preview.returncode, 0, preview.stderr)
+        self.assertIn("original", json.loads(preview.stdout)["messages"][1]["content"])
         missing_model = self.directory / "missing.gguf"
         result = self.python(self.archive, "FRIDAY", "Faint rings", "--model", missing_model)
         self.assertEqual(result.returncode, 1)
