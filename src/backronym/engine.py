@@ -79,9 +79,9 @@ def generate(
         if match is not None:
             # Preserve the provider's preference among similarly natural spellings.
             valid.append((match.cost + index, Candidate(phrase, match.positions, match.internal)))
-        elif req.max_internal is not None:
-            relaxed = align(req.target, phrase)
-            if relaxed and relaxed.internal > req.max_internal:
+        elif not valid and req.max_internal is not None and nearest != 0:
+            relaxed = align(req.target, phrase, fewest_internal=True)
+            if relaxed:
                 if nearest is None or relaxed.internal < nearest:
                     nearest = relaxed.internal
 
@@ -89,6 +89,11 @@ def generate(
     results = tuple(item for _, item in ranked[:req.limit])
     if results:
         message = ""
+    elif nearest == 0:
+        message = (
+            "The initials can spell the target if you skip a content word. "
+            "Set the internal-letter limit to 1 to allow skipped words."
+        )
     elif nearest is not None:
         noun = "letter" if nearest == 1 else "letters"
         message = f"No exact hit under these rules. Try allowing {nearest} internal {noun}."
