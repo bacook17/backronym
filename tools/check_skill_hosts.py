@@ -7,6 +7,7 @@ profile. No account, external service or model is needed.
 import argparse
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
+import os
 from pathlib import Path
 import shlex
 import shutil
@@ -97,10 +98,14 @@ def check(root, server, host):
     binary = shutil.which(host)
     if not binary:
         raise SystemExit(f"Install {host} on PATH first.")
+    binary = os.path.abspath(binary)
+    # CLI wrappers may need a user-installed Node. Keep executable lookup
+    # independent of our change into the temporary working directory.
+    path = os.pathsep.join(os.path.abspath(p) for p in os.get_exec_path() if p)
     for name in ("home", "codex-home", "run", "tmp"):
         (root / name).mkdir()
     env = dict(HOME=str(root / "home"), CODEX_HOME=str(root / "codex-home"),
-               PATH="/usr/local/bin:/usr/bin:/bin", TMPDIR=str(root / "tmp"), LC_ALL="C.UTF-8",
+               PATH=path, TMPDIR=str(root / "tmp"), LC_ALL="C.UTF-8",
                NO_PROXY="127.0.0.1,localhost", HTTP_PROXY="http://127.0.0.1:9",
                HTTPS_PROXY="http://127.0.0.1:9", ALL_PROXY="http://127.0.0.1:9")
 
@@ -159,7 +164,7 @@ def check_codex(root, server, flags, run):
     server.commands = []
     for file, data in [("review.json", review), ("locked.json", dict(review, locks=["Noisy Shapes"]))]:
         (root / "run" / file).write_text(json.dumps(data))
-        server.commands.append(f"python3 -ISB {checker} < {file}")
+        server.commands.append(f"{shlex.quote(sys.executable)} -ISB {checker} < {file}")
 
     prompt = ("Check LENS proposed names in review.json with the BACKRONYM checker. "
               "Check them again with the phrase Noisy Shapes required, using locked.json.")
