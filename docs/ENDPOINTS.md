@@ -8,19 +8,35 @@ Every interface should accept the target, science brief, locked phrases, exclusi
 
 The Python library is the reference for mechanical checks. Use it from the local app, CLI and public demo. Test any standalone checker against the same fixtures. The model or rules propose names. An astronomer still judges scientific accuracy and style. Different models can produce different names for the same request.
 
-## Which model runs where
+## Three interfaces, two model options
 
-| Entry point | Who generates suggestions | Status |
+BACKRONYM should offer a compact astronomy model if it earns its place, or a hosted model paid for by the user. The [Hugging Face Hub](https://huggingface.co/docs/hub/en/models-the-hub) distributes weights. It does not automatically run inference. The public demo needs separate compute.
+
+| User interface | Open weights | Frontier model |
 | --- | --- | --- |
-| Agent Skill for Codex or Claude Code | The model in the user's existing session | [Instructions in GitHub](../skills/backronym/SKILL.md). Public plugin packaging and discovery are planned. |
-| Local browser app, CLI and Python library | Offline rules today. The intended model option is a compact astronomy model running on the user's device. | Working prototype from source. PyPI, model setup and hardware checks are pending. |
-| Public web demo | Aim to use the same astronomy model on shared infrastructure. Show queues when capacity is exhausted. | Planned, subject to hosting eligibility, cost and privacy checks. No user API key required. |
-| Optional [OpenRouter mode](HOSTED.md) in the installed app | A hosted model chosen and paid for by the user | Proposed. Preview and consent required for each request. |
-| Hugging Face model download | The user runs the weights directly | Planned standard checkpoint and compact GGUF. Raw weights alone cannot enforce the application checks. |
+| Claude Code and Codex Skills | Call the local Python package with the astronomy model installed. | By default, ask the assistant already in the session. Optionally call the package with a user-selected OpenRouter model. |
+| Python package, CLI and local browser app | Download from the Hub once and work disconnected. | The [optional OpenRouter mode](HOSTED.md) would use the researcher's account after consent. |
+| Public web page | Try the astronomy model in a shared, quota-limited Hugging Face Space if eligible. | Explore a separate browser-only **Connect OpenRouter** option using the visitor's own credits. |
 
-The goal is one astronomy model family for the local and public apps, with a smaller file for personal computers. Test both versions on the same examples before release. A specialized model must improve the names enough to justify its download and latency. No model has been selected or trained yet. Keep the lightweight rules available offline.
+The assistant's own model is an additional execution path. It lets the Skill work without installing weights or entering a second API key. Calling the local package requires tool access and explicit setup. A local model call from a hosted assistant does not make the conversation private. Use the standalone offline app for confidential work.
 
-The public project page and arXiv note should link to the demo, plugin installation, package, model files and source. GitHub remains the home of the code, example briefs, tests and documentation.
+**Available today.** The Python package runs from source with offline rules, imported replies and experimental local GGUF support. The Skill uses the host model and can check its suggestions with an installed CLI. No specialized model, managed download, OpenRouter integration, public demo or plugin catalog listing has shipped. The offline rules also provide a useful control for assessing the model.
+
+**Distribution.** Aim for one astronomy model family, with a standard checkpoint and a compact GGUF edition for personal computers. Test both versions on the same examples. Raw weights alone cannot enforce the application's checks. The project page and arXiv note should link to the demo, plugin installation, package, weights and source as they become available.
+
+## How the free demo would work
+
+A visitor chooses a word and enters a short public description. The page clearly states that the text goes to Hugging Face. A Gradio Space validates the brief and queues one batch of model suggestions. [ZeroGPU](https://huggingface.co/docs/hub/en/spaces-zerogpu) lends a GPU for the model call and releases it afterwards. The same Python code used on laptops checks spelling and phrases. Reuse the session's drafts for filtering when possible. A different model download on the user's computer is unnecessary.
+
+Hugging Face currently lists up to two free ZeroGPU Spaces for a personal account in good standing with verified email and age over 30 days. The published daily allowance is two GPU minutes for anonymous visitors or five for signed-in free users, shared across ZeroGPU Spaces. Account eligibility, wait times and requests per minute of GPU time need checking before launch. Quotas apply to GPU use, not time spent reading results.
+
+Use the visitor's own quota. BACKRONYM should provide no shared billing key or automatic paid fallback. Warn visitors before sending a request that Hugging Face can automatically draw on a PRO, Team or Enterprise user's prepaid credits once their included GPU time runs out. When capacity runs out, show the queue or quota message, examples and local setup instructions. Keep a user's choice of backend explicit, including any switch to OpenRouter.
+
+### What would justify putting the demo online
+
+The [first 24 projects](TRIALS.md#asking-the-model-about-the-science) gave identical shortlists with the new local model option and with the revised rules alone. There is no demonstrated benefit from that model on those requests. The spelling checker is useful even when name generation falls short.
+
+Before launch, try unfamiliar, feasible briefs and compare actual names side by side with the rules and a strong reference model. Read the results for plausible scientific claims, natural phrasing and genuinely different choices. Include a case where a method belongs to someone else's work. Avoid credit for mechanically valid titles that misstate the project. Measure time to the first useful suggestion and confirm quota behavior. If small models still disappoint, offer the assistant Skill first and keep the model demo experimental.
 
 ## First release candidate for AI assistants
 
