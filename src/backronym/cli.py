@@ -141,10 +141,40 @@ def _print_result(result: Result, as_json: bool) -> None:
 
 
 def _confirm_openrouter(payload: str) -> bool:
+    # Summarize the actual outgoing request, including normalized project fields.
+    body = json.loads(payload)
+    project = json.loads(body["messages"][1]["content"])
+    action = "Review" if "original" in project else "Generate names for"
+    limit = project["max_internal"]
+    if limit is None:
+        spelling = "Unlimited internal letters"
+    elif limit == 0:
+        spelling = "Initials only"
+    else:
+        spelling = f"Up to {limit} internal letter{'s' if limit != 1 else ''}"
+
+    def excerpt(value: str) -> str:
+        line = " ".join(_display_text(value).split())
+        return line if len(line) <= 120 else line[:100] + "... (full text above)"
+
+    details = [f"Brief      {excerpt(project['description'])}"]
+    if "original" in project:
+        details.append(f"Original   {excerpt(project['original'])}")
+    for label, field in (("Keep", "locks"), ("Exclude", "banned")):
+        if project[field]:
+            phrases = ", ".join(json.dumps(term, ensure_ascii=False) for term in project[field])
+            details.append(f"{label:<11}{excerpt(phrases)}")
     print(
+        "Exact OpenRouter request",
+        payload,
+        "",
+        f"{action} {project['target']} with {body['model']}",
+        *details,
+        f"Spelling   {spelling}",
+        f"Output     Up to {body['max_tokens']:,} tokens",
+        "",
         "OpenRouter and its provider will receive the target, brief, phrase constraints "
         "and any original name. Your account may be charged for one request.",
-        payload,
         "Type SEND to submit this request, or press Enter to cancel.",
         sep="\n", file=sys.stderr, flush=True,
     )
