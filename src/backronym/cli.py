@@ -59,6 +59,9 @@ def _generation_parser(prog: str) -> argparse.ArgumentParser:
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--model", metavar="PATH", help="generate with a local GGUF model")
     mode.add_argument(
+        "--terms-model", metavar="PATH", help="extract terms with a local GGUF and compose names"
+    )
+    mode.add_argument(
         "--prompt", action="store_true", help="export a prompt for a manual model comparison"
     )
     mode.add_argument(
@@ -85,7 +88,11 @@ def _web_parser() -> argparse.ArgumentParser:
         "--port", type=_port, default=7860,
         help="local port or 0 to choose one automatically (default: 7860)",
     )
-    parser.add_argument("--model", metavar="PATH", help="generate with a local GGUF model")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--model", metavar="PATH", help="generate with a local GGUF model")
+    mode.add_argument(
+        "--terms-model", metavar="PATH", help="extract terms with a local GGUF and compose names"
+    )
     parser.add_argument("--no-browser", action="store_true", help="skip opening a browser tab")
     return parser
 
@@ -140,7 +147,9 @@ def _run_generation(args: argparse.Namespace) -> None:
     from .engine import generate
 
     answers = _read_utf8(args.answers) if args.answers is not None else None
-    result = generate(request, model_path=args.model, answers=answers)
+    result = generate(
+        request, model_path=args.model, answers=answers, terms_model_path=args.terms_model
+    )
     _print_result(result, args.json)
 
 
@@ -166,7 +175,12 @@ def main(argv: list[str] | None = None) -> int:
         if command == "web":
             from .server import serve
 
-            serve(port=args.port, model_path=args.model, open_browser=not args.no_browser)
+            serve(
+                port=args.port,
+                model_path=args.model,
+                terms_model_path=args.terms_model,
+                open_browser=not args.no_browser,
+            )
         else:
             _run_generation(args)
     except (ValueError, RuntimeError, OSError) as exc:

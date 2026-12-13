@@ -48,18 +48,28 @@ def validate(request: Request) -> Request:
 
 
 def generate(
-    request: Request, *, model_path: str | None = None, answers: str | None = None
+    request: Request,
+    *,
+    model_path: str | None = None,
+    answers: str | None = None,
+    terms_model_path: str | None = None,
 ) -> Result:
     """Return a validated shortlist. Only an explicit model path loads a local model."""
     req = validate(request)
-    if model_path is not None and answers is not None:
-        raise ValueError("Choose either a local model or supplied answers.")
+    if sum(source is not None for source in (model_path, answers, terms_model_path)) > 1:
+        raise ValueError("Choose one of a local model, a terms model or supplied answers.")
     if answers is not None:
         drafts = parse_candidates(answers)
     elif model_path is not None:
         drafts = generate_local(req, model_path)
     else:
         drafts = propose(req)
+        if terms_model_path is not None:
+            from .compose import compose
+            from .terms import extract_terms
+
+            terms = extract_terms(req, terms_model_path)
+            drafts = [*drafts, *compose(req, terms)]
 
     ranked = rank_drafts(req, drafts)
     return replace(ranked, candidates=ranked.candidates[:req.limit])
