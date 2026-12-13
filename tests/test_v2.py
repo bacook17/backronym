@@ -57,6 +57,29 @@ class V2Test(unittest.TestCase):
         packet["TIDE"]["votes"][draft["phrase"]] = ["keep", "reject"]
         self.assertEqual(v2.evaluate(self.projects, self.run, packet)["review"]["any_kept"], 0)
 
+    def test_discard_reasons_overlap_and_exclude_fit_and_duplicates(self):
+        req = v2.Request(" tide ", "Observe disk emission.", locks=("Disk",),
+                         banned=("Debris",), max_internal=0)
+        rows = [None, {"phrase": "!"}, {"phrase": "x" * 257},
+                {"phrase": "… Infrared Debris"}, {"phrase": "The Disk Emission"},
+                {"phrase": "Tracking Infrared Dust and Disk Emission"},
+                {"phrase": "Tracking Infrared Debris Emission"},
+                {"phrase": "Tracking Infrared Disk Emission", "faithful": False},
+                {"phrase": "Tracking Infrared Disk Emission"}]
+        rejected, reasons = v2.discard_reasons(req, rows)
+        self.assertEqual(rejected, 7)
+        self.assertEqual(dict(reasons), dict(invalid_phrase=3, first_letter=1, letter_order=1,
+                         spelling_limit=1, missing_lock=3, excluded_term=2))
+        counts = v2.hosted.replay(req, {"reviews": rows})["counts"]
+        self.assertEqual(rejected, counts["returned"] - counts["passed"])
+
+    def test_discard_counts_in_report_but_not_blind_packet(self):
+        self.replies["TIDE"] = {"reviews": [{"phrase": "Different title"}]}
+        scored = v2.evaluate(self.projects, self.run)
+        self.assertEqual(scored["discard_reasons"]["first_letter"], 1)
+        self.assertEqual(sum(scored["discard_reasons"].values()), 1)
+        self.assertNotIn("discard_reasons", json.dumps(v2.blind(self.projects, [scored])))
+
     def test_fail_closed_on_changed_inputs(self):
         self.projects[0]["limit"] = 1
         with self.assertRaisesRegex(ValueError, "changed"):
