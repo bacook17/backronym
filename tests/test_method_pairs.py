@@ -24,7 +24,7 @@ class MethodPairTests(unittest.TestCase):
     def test_recording_and_paired_offline_names(self):
         run = self.replay()
         self.assertEqual(run.returncode, 0, run.stderr)
-        known, unseen = json.loads(run.stdout)
+        known, unseen, linked, followup = json.loads(run.stdout)
         for group in (known, unseen):
             self.assertEqual(len(group["rows"]), 12)
             for row in group["rows"]:
@@ -43,6 +43,35 @@ class MethodPairTests(unittest.TestCase):
             {"BOSS", "DTAD"},
         )
         self.assertEqual([g["counts"]["model_positive"] for g in (known, unseen)], [4, 5])
+
+        for group, size in ((linked, 6), (followup, 4)):
+            self.assertEqual(len(group["rows"]), size * 2)
+            self.assertEqual(group["counts"]["offline_negative"], 0)
+            self.assertEqual(group["counts"]["offline_positive"], 1)
+        for group, positive, wrong in ((linked, 3, 1), (followup, 2, 0)):
+            self.assertEqual(group["counts"]["linked_positive"], positive)
+            self.assertEqual(group["counts"]["linked_negative"], wrong)
+        self.assertEqual(
+            {row["target"] for group in (linked, followup) for row in group["rows"]
+             if row["side"] == "negative" and row["model"]},
+            {"RAMP", "RAYS", "FIST", "DOME", "ESCC"},
+        )
+
+    def test_stronger_prompt_requires_both_method_and_subject_in_quote(self):
+        recorded = json.loads((DATA / "qwen.json").read_text(encoding="utf-8"))
+        reply = json.dumps({
+            "method": "Radar Astrometry",
+            "quote": "We use radar astrometry to measure their line-of-sight velocities.",
+        })
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "replies.json"
+            path.write_text(json.dumps(dict.fromkeys(recorded, reply)), encoding="utf-8")
+            result = self.replay("--group", "linked", "--replay", path)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            group, = json.loads(result.stdout)
+            row = next(r for r in group["rows"] if r["target"] == "RAMP" and r["side"] == "positive")
+            self.assertEqual(row["model"], "Radar Astrometry of Minor Planets")
+            self.assertIsNone(row["linked"])
 
     def test_replay_rejects_bad_evidence_and_missing_prompts(self):
         replies = json.loads((DATA / "qwen.json").read_text(encoding="utf-8"))

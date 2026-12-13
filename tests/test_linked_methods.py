@@ -77,6 +77,10 @@ class LinkedMethodTests(unittest.TestCase):
 
     def test_nearby_objects_and_alternative_hosts_are_not_targets(self):
         for target, lock, brief in (
+            ("DIVA", "Volcanic Activity", "We resolve hot spots on Io by direct imaging in a program that "
+             "also receives thermal maps of Mars. Our goal with these maps is to track volcanic activity."),
+            ("WASP", "Stellar Pulsations", "We use wavelet analysis to study radio galaxy variability from "
+             "images acquired alongside our stellar light curves. We use these data to track stellar pulsations."),
             ("PCAVS", "Variable Stars", "We measure spectra of galaxies in fields surrounding variable stars. "
              "We use principal component analysis to analyze these spectra."),
             ("DIMS", "Mira Stars", "We use direct imaging to resolve sources in a crowded field. "

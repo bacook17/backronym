@@ -230,7 +230,7 @@ _LINK_HAZARD = re.compile(
     r"\b(?:alternatively|calibrat\w*|external|independen\w*|only|otherwise|simulat\w*|"
     r"synthetic|third-party|future|planned|proposed|their (?:group|study|team)|(?:detector|instrumental|readout) (?:noise|drift))\b"
 )
-_DATA_REFERENCE = r"(?:these|those|the resulting) (data|images|maps|measurements|observations|spectra)"
+_DATA_REFERENCE = r"(?:these|those|the resulting) (images|maps|spectra)"
 _LINKED_GOALS = tuple(re.compile(pattern) for pattern in (
     rf"^we use {_DATA_REFERENCE} to (.+)$",
     rf"^{_DATA_REFERENCE} (?:allow us to|let us|are used to) (.+)$",
@@ -281,11 +281,6 @@ def _linked_usage(clause: str) -> tuple[str, str] | None:
     return None
 
 
-def _output_matches(clause: str, reference: str) -> bool:
-    expected = _TYPED_OUTPUTS.get(reference)
-    return expected is None or bool(expected.search(clause))
-
-
 def _observed_lock(subject: str, lock: str) -> bool:
     """A target behind or near the observed object is not itself observed."""
     return bool(re.fullmatch(
@@ -312,7 +307,7 @@ def _linked_methods(description: str, lock: str) -> Iterable[str]:
     for before, after in pairwise(sentences):
         if not before or not after:
             continue
-        if (usage := _linked_usage(before)) and not re.search(r"\b(?:and|or|then|while)\b", before):
+        if (usage := _linked_usage(before)) and not re.search(r"\b(?:and|or|then|while|that|which|alongside|acquired|received)\b", before):
             method, _ = usage
             # The first object of "apply this technique" matters. A
             # different method may be used for the second object.
@@ -321,7 +316,7 @@ def _linked_methods(description: str, lock: str) -> Iterable[str]:
                 if not any(_contains(clause, method) for clause in rejected):
                     yield method
             for frame in _LINKED_GOALS:
-                if (goal := frame.match(after)) and _output_matches(before, goal[1]):
+                if (goal := frame.match(after)) and _TYPED_OUTPUTS[goal[1]].search(method):
                     action = _OBSERVING_ACTION.match(goal[2])
                     if action and _observed_lock(action[1], lock):
                         if not any(_contains(clause, method) for clause in rejected):
@@ -336,7 +331,7 @@ def _linked_methods(description: str, lock: str) -> Iterable[str]:
             continue
         observed_object = _NEW_ACTION.split(observed[1], maxsplit=1)[0]
         if (reference := re.fullmatch(_DATA_REFERENCE, subject)) and _observed_lock(observed[1], lock):
-            if _output_matches(before, reference[1]):
+            if _TYPED_OUTPUTS[reference[1]].search(before):
                 yield method
             continue
         # A technique resolving parts of a named feature can use the feature's
