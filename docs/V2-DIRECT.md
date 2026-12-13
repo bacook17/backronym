@@ -131,3 +131,37 @@ of integer IDs per document, each with a final newline. Do not compare a
 smoke test with a full run. An upstream checkpoint may have encountered
 some papers in pretraining. A better language prediction score alone
 cannot establish the quality of a proposed scientific name.
+
+### First language baseline
+
+On 13 December 2026 the unchanged quantized Qwen3 1.7B model completed
+all **83 validation abstracts**. The token-weighted loss was **2.64024
+nats per prediction**, giving a perplexity of **14.0165**. This measures
+how well the existing model predicts the actual text. An astronomy
+adaptation would need a comparable before-and-after measurement, plus
+separate evidence that it improves names. No weights changed.
+
+| Check | Result |
+| --- | ---: |
+| Input tokens | 23,638 |
+| Tokens scored after omitting each first token | 23,555 |
+| Longest abstract in tokens | 613 |
+| Documents with identical token IDs in the upstream and local checks | 83/83 |
+
+Run the command above at `6df5f05` without a limit. We used
+llama-cpp-python 0.3.38 and NumPy 2.5.5 on an x86-64 Xeon Platinum
+8573C host with a two-CPU quota. The run used two threads, a 1,024-token
+context and batches and microbatches of 128. Other inference shared the
+machine during the 3,887 seconds of evaluation. Do not use this elapsed
+time to price a training job.
+
+The validation file SHA-256 was
+`673ff8fd4048a00a6774583056acfa5a4105c7f692d759543080467473eb3fbc`.
+The combined token digest was
+`86c981c9f049d5e1fb137ad605893b97f02d789cf7c5807c785ad3d3ab0567f8`.
+We repeated tokenization using the [pinned upstream tokenizer](V2-PREFLIGHT.md#check-a-tokenizer-without-loading-weights)
+and `encode_prose` on the validation reader in the same order. The
+per-document hashes of the compact JSON arrays with final newlines
+agreed on every document. Token agreement permits testing the same
+inputs. Compare any full-precision adaptation against an unmodified
+checkpoint at that precision before evaluating conversion effects.

@@ -3,8 +3,14 @@
 **Recommendation for Ben, 13 December 2026.** Test name construction first.
 The [unchanged local model](V2-BASELINE.md) missed hard requirements on
 18 of 20 drafts. Learning more astronomy terms alone may leave that problem
-untouched. First measure what worked examples in the prompt can do for the
-existing model without any training. Keep the separate astronomy experiment.
+untouched. Four worked examples yielded no usable titles. [Enforcing the
+initials](V2-BASELINE.md#can-the-model-write-a-usable-title-if-we-enforce-the-initials)
+yielded one usable first choice. Both local conditions still fell short
+of the proposed three-project target. The local model also accepted all
+three scientific errors on the separate revision controls with the plain
+prompt. Include accurate and inaccurate originals in any naming pilot.
+Keep the [astronomy-language experiment](V2-DIRECT.md#first-language-baseline)
+separate.
 
 ## What would need approval?
 
