@@ -35,7 +35,11 @@ function replay({payload, review}) {
     $('reply').value = JSON.stringify({reviews, original});
     $('import').click();
     assert.equal($('error').textContent, '');
-    const {rows} = render();
+    const {rows,passed,unique,matchesOnly} = render();
+    const counts = {
+      returned:reviews.length, passed:passed.length, distinct:unique.length,
+      ranked:matchesOnly.length, shown:Math.min(5,matchesOnly.length)
+    };
     // Read rejected rows too, including the pinned original.
     if (original) rows.unshift(scoreOriginal());
     const scores = rows.map(row => {
@@ -58,7 +62,7 @@ function replay({payload, review}) {
       return [marked, score ? parseInt(score) : null];
     });
     assert.equal(requests, 0);
-    return {rows:scores, display};
+    return {rows:scores, display, counts};
   } finally {
     w.close();
   }

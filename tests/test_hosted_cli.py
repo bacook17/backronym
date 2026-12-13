@@ -193,10 +193,17 @@ class HostedCliTests(unittest.TestCase):
         self.assertEqual(status, 0, err)
         self.assertIn("1 internal letter", err)
         self.assertEqual(json.loads(out)["suggestions"][0]["phrase"], phrase)
+        self.assertEqual(json.loads(out)["counts"], {
+            "returned": 1, "passed": 0, "distinct": 0, "ranked": 0, "shown": 0,
+        })
+        self.assertEqual(json.loads(out)["recheck_counts"], {
+            "returned": 1, "passed": 1, "distinct": 1, "ranked": 1, "shown": 1,
+        })
         self.send.assert_called_once()
         self.send.reset_mock()
         status, out, err = self.invoke(*args, answer="SEND\n\n")
         self.assertEqual(json.loads(out)["suggestions"], [])
+        self.assertNotIn("recheck_counts", json.loads(out))
         self.send.assert_called_once()
         status, out, err = self.invoke(*args, "--ban", "Python", answer="SEND\nYES\n")
         self.assertNotIn("Type YES", err)

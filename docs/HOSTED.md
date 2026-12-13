@@ -84,6 +84,29 @@ For a spelling recheck during a call, `hosted.run` accepts an optional
 The local spelling and phrase rules may change without another call.
 Discard old scientific judgments if the brief changes.
 
+### How many drafts survived?
+
+Python results and the hosted CLI's `--json` output include a `counts` object.
+These five numbers follow the website's request summary. Ordinary terminal
+output still shows one score and a reason for each eligible name.
+
+| Stage | Field | What it counts |
+| --- | --- | --- |
+| Generation | `returned` | Every entry in the suggestions array, including unreadable drafts. The separate assessment of your original is excluded. |
+| Validation | `passed` | Drafts that spell the target and satisfy all phrase rules, including repeats. |
+| Deduplication | `distinct` | Different passing names after ignoring case and normalizing spaces. |
+| Scientific review and ranking | `ranked` | Distinct alternatives with a complete, favorable model assessment. A repeated original cannot count as an improvement. |
+| Presentation | `shown` | Ranked names within the display limit. |
+
+For example, with 10 returned and 6 passed, the rejection rate at validation
+is 40%. With zero drafts the rate is undefined. The model rates its own
+suggestions, so ranking alone cannot establish scientific correctness.
+A free local spelling recheck keeps the original counts and reports the new
+ones separately under `recheck_counts`. The two sets describe the same drafts.
+
+The counts contain no project text. The rest of the result includes names
+and explanations. Share only the counts if the project is private.
+
 ### Troubleshooting
 
 Python sends one HTTPS POST to `https://openrouter.ai/api/v1/chat/completions`.

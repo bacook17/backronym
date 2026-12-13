@@ -69,6 +69,9 @@ class HostedTests(unittest.TestCase):
         }
         req = Request("BEAM", BRIEF.description, banned=["Magnitudes"])
         result = hosted.replay(req, reply, original=original)
+        self.assertEqual(result["counts"], {
+            "returned": 11, "passed": 8, "distinct": 7, "ranked": 2, "shown": 2,
+        })
         self.assertEqual(result["original"]["phrase"], original)
         self.assertEqual(result["original"]["reason"], "Wrong method.")
         self.assertIsNone(result["original"]["score"])
@@ -80,11 +83,17 @@ class HostedTests(unittest.TestCase):
         result = hosted.replay(BRIEF, partial)
         self.assertEqual(result["suggestions"][0]["phrase"], NAME)
         self.assertIsNone(result["original"])
+        self.assertEqual(result["counts"], {
+            "returned": 2, "passed": 2, "distinct": 1, "ranked": 1, "shown": 1,
+        })
         reply = {"reviews": [], "question": "Which method?"}
         result = hosted.replay(BRIEF, reply, original=NAME)
         self.assertIsNone(result["original"]["score"])
         self.assertEqual(result["suggestions"], [])
         self.assertEqual(result["question"], "Which method?")
+        self.assertEqual(result["counts"], dict.fromkeys(
+            ("returned", "passed", "distinct", "ranked", "shown"), 0,
+        ))
 
     @patch("backronym.hosted.post_completion")
     def test_bad_reply_never_retries_or_echoes(self, post):
