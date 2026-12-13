@@ -25,7 +25,7 @@ def _cheaper(best: _Path | None, candidate: _Path) -> _Path:
 
 
 def align(
-    target: str, phrase: str, max_internal: int | None = None
+    target: str, phrase: str, max_internal: int | None = None, *, fewest_internal: bool = False
 ) -> Alignment | None:
     """Find the lowest-cost ordered spelling of a 2–16 letter ASCII target.
 
@@ -39,7 +39,8 @@ def align(
 
     A zero budget requires all content words to contribute their initial.
     None removes the internal-letter limit. Ties favor fewer internal
-    letters and then earlier offsets. Return None for invalid targets,
+    letters and then earlier offsets. For relaxation hints, fewest_internal
+    prioritizes the number of internal letters over cost. Return None for invalid targets,
     negative budgets, or phrases with no permitted spelling.
     """
     if not _TARGET.fullmatch(target) or (max_internal is not None and max_internal < 0):
@@ -111,6 +112,11 @@ def align(
             return None
         paths = next_paths
 
+    if fewest_internal:
+        # Each group contains complete spellings with the same internal count.
+        # Only strict mode can disqualify one for skipping a trailing word.
+        minimum = min(paths)
+        paths = {minimum: paths[minimum]}
     best_result: tuple[int, int, tuple[int, ...]] | None = None
     for index, word in enumerate(words):
         trailing_cost = skip_prefix[-1] - skip_prefix[index + 1]

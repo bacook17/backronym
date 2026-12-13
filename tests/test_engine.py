@@ -46,6 +46,23 @@ class TestGenerate(unittest.TestCase):
         self.assertFalse(result.candidates)
         self.assertIn("1 internal letter", result.message)
 
+    def test_hint_uses_smallest_working_budget_even_when_it_costs_more(self):
+        request = Request("LENS", "test", max_internal=0)
+        answers = json.dumps(["Lensed Nebular Emission Survey"])
+        result = generate(request, answers=answers)
+        self.assertFalse(result.candidates)
+        self.assertIn("1 internal letter", result.message)
+        self.assertTrue(generate(replace(request, max_internal=1), answers=answers).candidates)
+
+    def test_skipped_word_hint_respects_locks_and_bans(self):
+        request = Request("ORBIT", "test", max_internal=0)
+        answers = json.dumps(["Orbital Retrieval of Binary Inclinations from Time Series"])
+        result = generate(request, answers=answers)
+        self.assertFalse(result.candidates)
+        self.assertIn("skip a content word", result.message)
+        for req in (replace(request, locks=("Photometry",)), replace(request, banned=("Series",))):
+            self.assertNotIn("skip", generate(req, answers=answers).message)
+
     def test_no_unauthorized_backend_switch(self):
         with patch("backronym.engine.generate_local", return_value=["Another Project"]) as model:
             self.assertFalse(generate(RADIO, model_path="example.gguf").candidates)

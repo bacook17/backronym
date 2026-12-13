@@ -7,7 +7,7 @@ Choose a word and describe an astronomy project. BACKRONYM suggests names that s
 
 > **F**itting **R**adio **I**nterferometric **D**ata with **A**utodiff in P**y**thon
 
-[Project history and agent handoff](docs/HANDOFF.md) · [Original plan](docs/PLAN.md) · [Development checklist](docs/ROADMAP.md) · [Frontier model comparison](docs/BASELINE.md) · [Original ACRONYM paper](https://arxiv.org/abs/1903.12180)
+[Project history and agent handoff](docs/HANDOFF.md) · [Original plan](docs/PLAN.md) · [Development checklist](docs/ROADMAP.md) · [First model comparison](docs/TRIALS.md) · [Original ACRONYM paper](https://arxiv.org/abs/1903.12180)
 
 **Early prototype.** The built-in generator uses an astronomy vocabulary and phrase templates. It works offline and can return an empty list, especially for difficult targets or unfamiliar science. You can also supply local model weights or check names drafted by a separate model. No BACKRONYM model has been trained yet. Always review the science before using a suggestion.
 
@@ -23,6 +23,8 @@ backronym web
 ```
 
 The app opens a local browser tab at `http://127.0.0.1:7860/`. Try the radio example, then change the spelling limit to initials only. The Y in Python is internal, so that expansion disappears. Use `--no-browser` to print the URL without opening it or `--port 0` to choose a free port. Press Ctrl+C to stop the server.
+
+To reuse part of a name, highlight whole words in a suggestion and choose **Keep selection**. Click **Generate names** to apply your edits. Each kept phrase has a remove button. You can also type phrases into the form, separated by commas.
 
 All assets and the default generator ship in the package. After installation, the app needs no account, network service or model download. On a completely offline machine with a source checkout, use `PYTHONPATH=src python -m backronym web` in a POSIX shell. On Windows PowerShell, set `$env:PYTHONPATH = "src"` first and run `python -m backronym web`.
 

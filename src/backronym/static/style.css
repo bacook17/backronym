@@ -305,6 +305,32 @@ textarea {
 
 .constraints-help { margin-bottom: 1rem; }
 
+.kept-terms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin: 0.45rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kept-terms li { max-width: 100%; }
+
+.kept-term {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 1.7rem;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.kept-term > span:last-child {
+  flex: none;
+  font-size: 1rem;
+  line-height: 1;
+}
+
 .spelling { margin-bottom: 1.25rem; }
 
 .generate {
@@ -368,6 +394,12 @@ textarea {
   font-size: 0.8rem;
 }
 
+.selection-help {
+  margin: -0.45rem 0 0.65rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
 .result-list {
   display: grid;
   gap: 0.7rem;
@@ -426,7 +458,13 @@ textarea {
   font-size: 0.75rem;
 }
 
-.copy, .refine-toggle {
+.result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.7rem;
+}
+
+.copy, .refine-toggle, .keep-selection {
   display: inline-flex;
   align-items: center;
   gap: 0.32rem;
@@ -438,7 +476,7 @@ textarea {
   font-weight: 700;
 }
 
-.copy:hover, .refine-toggle:hover { text-decoration: underline; }
+.copy:hover, .refine-toggle:hover, .keep-selection:hover { text-decoration: underline; }
 
 .result-note {
   margin-top: 0.8rem;

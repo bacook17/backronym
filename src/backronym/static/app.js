@@ -19,6 +19,12 @@ const examples = {
     locks: "",
     maxInternal: "0",
   },
+  dust: {
+    target: "MIST",
+    description: "Use infrared images of interstellar dust clouds to make maps of the temperatures of silicate grains.",
+    locks: "Silicate Temperatures",
+    maxInternal: "0",
+  },
 };
 
 const form = document.getElementById("project-form");
@@ -26,6 +32,7 @@ const projectFields = document.getElementById("project-fields");
 const target = document.getElementById("target");
 const description = document.getElementById("description");
 const locks = document.getElementById("locks");
+const keptTerms = document.getElementById("kept-terms");
 const banned = document.getElementById("banned");
 const maxInternal = document.getElementById("max-internal");
 const generate = document.getElementById("generate");
@@ -37,6 +44,7 @@ const resultSummary = document.getElementById("result-summary");
 const emptyResult = document.getElementById("results-empty");
 const emptyTitle = document.getElementById("empty-title");
 const emptyDescription = document.getElementById("empty-description");
+const selectionHelp = document.getElementById("selection-help");
 const resultList = document.getElementById("result-list");
 const resultNote = document.getElementById("result-note");
 const announcement = document.getElementById("announcement");
@@ -49,9 +57,45 @@ const refineText = document.getElementById("refine-text");
 let busy = false;
 let lastRequest = null;
 let resultMessage = "";
+let activeSelection = null;
 
 function splitEntries(value) {
   return value.split(",").map(entry => entry.trim()).filter(Boolean);
+}
+
+function termKey(entry) {
+  return entry.replace(/\s+/gu, " ").toLowerCase();
+}
+
+function updateKeptTerms() {
+  const entries = splitEntries(locks.value);
+  const unique = [...new Map(entries.map(entry => [termKey(entry), entry])).values()];
+  keptTerms.replaceChildren(...unique.map((entry, index) => {
+    const item = document.createElement("li");
+    const button = document.createElement("button");
+    const text = document.createElement("span");
+    const icon = document.createElement("span");
+    button.type = "button";
+    button.className = "secondary kept-term";
+    button.setAttribute("aria-label", `Remove ${entry} from kept terms`);
+    text.textContent = entry;
+    icon.textContent = "×";
+    icon.setAttribute("aria-hidden", "true");
+    button.append(text, icon);
+    item.append(button);
+    button.addEventListener("click", () => {
+      locks.value = entries.filter(current => termKey(current) !== termKey(entry)).join(", ");
+      updateKeptTerms();
+      updateExampleButtons();
+      updateResultNote();
+      const buttons = keptTerms.querySelectorAll("button");
+      const next = buttons[Math.min(index, buttons.length - 1)] || locks;
+      next.focus({ preventScroll: true });
+      announcement.textContent = `Removed ${entry} from kept terms.`;
+    });
+    return item;
+  }));
+  keptTerms.hidden = unique.length === 0;
 }
 
 function readRequest() {
@@ -84,6 +128,8 @@ function displayEmpty(title, detail) {
   emptyDescription.textContent = detail;
   emptyResult.hidden = false;
   resultSummary.hidden = true;
+  selectionHelp.hidden = true;
+  showSelection(null);
   resultList.hidden = true;
   resultList.replaceChildren();
   resultNote.hidden = true;
@@ -101,6 +147,7 @@ function loadExample(event) {
   maxInternal.value = example.maxInternal;
   target.setCustomValidity("");
   description.setCustomValidity("");
+  updateKeptTerms();
   updateExampleButtons();
   lastRequest = null;
   displayEmpty("Your suggestions will appear here", "The highlighted letters will spell your target.");
@@ -138,15 +185,83 @@ function applyRefinement(field) {
     return;
   }
 
-  const existing = new Map(splitEntries(field.value).map(entry => [entry.toLowerCase(), entry]));
+  appendTerms(field, additions);
+  form.requestSubmit();
+}
+
+function appendTerms(field, additions) {
+  const existing = new Map(splitEntries(field.value).map(entry => [termKey(entry), entry]));
   for (const entry of additions) {
-    if (!existing.has(entry.toLowerCase())) {
-      existing.set(entry.toLowerCase(), entry);
+    if (!existing.has(termKey(entry))) {
+      existing.set(termKey(entry), entry);
     }
   }
   field.value = Array.from(existing.values()).join(", ");
+  if (field === locks) {
+    updateKeptTerms();
+  }
   updateExampleButtons();
-  form.requestSubmit();
+  updateResultNote();
+}
+
+function showSelection(button, entry) {
+  if (activeSelection && activeSelection.button !== button) {
+    activeSelection.button.hidden = true;
+  }
+  activeSelection = button ? { button, entry } : null;
+  if (button) {
+    button.title = entry;
+    button.hidden = false;
+  }
+}
+
+function updateSelection() {
+  const selection = window.getSelection();
+  if (!selection || selection.isCollapsed || selection.rangeCount !== 1) {
+    if (document.activeElement !== activeSelection?.button) {
+      showSelection(null);
+    }
+    return;
+  }
+
+  const range = selection.getRangeAt(0);
+  const ancestor = range.commonAncestorContainer;
+  const element = ancestor.nodeType === Node.ELEMENT_NODE ? ancestor : ancestor.parentElement;
+  const phrase = element?.closest(".result-phrase");
+  if (!phrase || !resultList.contains(phrase)) {
+    showSelection(null);
+    return;
+  }
+
+  const raw = range.toString();
+  const entry = raw.trim();
+  const prefix = document.createRange();
+  prefix.selectNodeContents(phrase);
+  prefix.setEnd(range.startContainer, range.startOffset);
+  const start = prefix.toString().length + raw.length - raw.trimStart().length;
+  const end = start + entry.length;
+  const words = [...phrase.textContent.matchAll(/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu)];
+  const wholeWords = words.some(word => word.index === start)
+    && words.some(word => word.index + word[0].length === end);
+  const button = phrase.parentElement.querySelector(".keep-selection");
+  showSelection(wholeWords && !entry.includes(",") ? button : null, entry);
+}
+
+function keepSelection(button, phrase) {
+  if (activeSelection?.button !== button) {
+    return;
+  }
+  const { entry } = activeSelection;
+  const entries = splitEntries(locks.value);
+  if (entries.some(current => termKey(current) === termKey(entry))) {
+    announcement.textContent = `${entry} is already a kept term.`;
+  } else {
+    appendTerms(locks, [entry]);
+    announcement.textContent = `Kept ${entry}. Generate names to apply your edits.`;
+  }
+  phrase.focus({ preventScroll: true });
+  window.getSelection()?.removeAllRanges();
+  showSelection(null);
 }
 
 function phraseWithHighlights(phrase, positions) {
@@ -210,6 +325,7 @@ function candidateCard(candidate, index) {
   const content = document.createElement("div");
   const phrase = document.createElement("p");
   phrase.className = "result-phrase";
+  phrase.tabIndex = -1;
   phrase.append(phraseWithHighlights(candidate.phrase, candidate.positions));
 
   const detail = document.createElement("div");
@@ -239,7 +355,19 @@ function candidateCard(candidate, index) {
     }, 2200);
   });
 
-  detail.append(internal, copy);
+  const keep = document.createElement("button");
+  keep.className = "keep-selection";
+  keep.type = "button";
+  keep.textContent = "Keep selection";
+  keep.hidden = true;
+  keep.addEventListener("pointerdown", event => event.preventDefault());
+  keep.addEventListener("focusout", updateSelection);
+  keep.addEventListener("click", () => keepSelection(keep, phrase));
+
+  const actions = document.createElement("div");
+  actions.className = "result-actions";
+  actions.append(keep, copy);
+  detail.append(internal, actions);
   content.append(phrase, detail);
   card.append(rank, content);
   return card;
@@ -256,6 +384,7 @@ function displayResult(result) {
   emptyResult.hidden = true;
   resultSummary.textContent = `${count} ${count === 1 ? "name" : "names"} for ${result.target}`;
   resultSummary.hidden = false;
+  selectionHelp.hidden = false;
   resultList.replaceChildren(...result.candidates.map(candidateCard));
   resultList.hidden = false;
   resultMessage = result.message || "";
@@ -353,9 +482,12 @@ async function showEngineStatus() {
 for (const button of exampleButtons) {
   button.addEventListener("click", loadExample);
 }
-form.addEventListener("input", () => {
+form.addEventListener("input", event => {
   target.setCustomValidity("");
   description.setCustomValidity("");
+  if (event.target === locks) {
+    updateKeptTerms();
+  }
   updateExampleButtons();
   updateResultNote();
 });
@@ -364,5 +496,7 @@ refineToggle.addEventListener("click", () => setRefineExpanded(refineControls.hi
 refineText.addEventListener("input", () => refineText.setCustomValidity(""));
 document.getElementById("refine-keep").addEventListener("click", () => applyRefinement(locks));
 document.getElementById("refine-exclude").addEventListener("click", () => applyRefinement(banned));
+document.addEventListener("selectionchange", updateSelection);
 
+updateKeptTerms();
 showEngineStatus();
