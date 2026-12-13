@@ -38,6 +38,12 @@ Then ask for initials only. “Fitting Radio Interferometric Data with Autodiff 
 
 The assistant proposes and edits the names. When shell access and Python 3.10+ are available, it can check the spelling and constraints by running the bundled checker. Otherwise the Skill asks the model to label manual checks. Neither check establishes scientific accuracy.
 
+### Try an ambiguous observation
+
+> Find a name for USBS using initials only. Keep “Ultraviolet Spectroscopy” and “Blue Stragglers”. We studied blue stragglers and horizontal branch stars using ultraviolet spectroscopy and optical photometry.
+
+The Skill should ask “What did your team use ultraviolet spectroscopy to study?” Try answering “horizontal branch stars”. The assistant should withhold **Ultraviolet Spectroscopy of Blue Stragglers** even though it spells USBS. With a JSON-only request, expect an empty candidate list if the connection is unresolved.
+
 ### Test the checker directly
 
 The checker needs only the constraints and draft names. It reads one UTF-8 JSON object from standard input. A nonzero exit signals invalid input. A valid batch with no matches returns an empty candidate list and a message.
