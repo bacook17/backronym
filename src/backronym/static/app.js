@@ -44,6 +44,9 @@ const resultSummary = document.getElementById("result-summary");
 const emptyResult = document.getElementById("results-empty");
 const emptyTitle = document.getElementById("empty-title");
 const emptyDescription = document.getElementById("empty-description");
+const clarification = document.getElementById("clarification");
+const objectQuestion = document.getElementById("object-question");
+const observedObject = document.getElementById("observed-object");
 const selectionHelp = document.getElementById("selection-help");
 const resultList = document.getElementById("result-list");
 const resultNote = document.getElementById("result-note");
@@ -123,7 +126,12 @@ function updateExampleButtons() {
   }
 }
 
-function displayEmpty(title, detail) {
+function displayEmpty(title, detail, question = "") {
+  clarification.reset();
+  clarification.hidden = !question;
+  objectQuestion.textContent = question;
+  emptyTitle.hidden = Boolean(question);
+  emptyDescription.hidden = Boolean(question);
   emptyTitle.textContent = title;
   emptyDescription.textContent = detail;
   emptyResult.hidden = false;
@@ -155,6 +163,9 @@ function loadExample(event) {
 }
 
 function updateResultNote() {
+  if (!clarification.hidden) {
+    displayEmpty("The brief has changed", "Generate again to apply your edits.");
+  }
   if (lastRequest === null || resultList.hidden) {
     return;
   }
@@ -377,8 +388,9 @@ function candidateCard(candidate, index) {
 function displayResult(result) {
   const count = result.candidates.length;
   if (count === 0) {
-    displayEmpty("No matching names", result.message || "Try adjusting the spelling rule or editing your constraints.");
-    announcement.textContent = `No matching names for ${result.target}. ${emptyDescription.textContent}`;
+    displayEmpty("No matching names", result.message || "Try adjusting the spelling rule or editing your constraints.",
+      result.clarification);
+    announcement.textContent = result.clarification || `No matching names for ${result.target}. ${emptyDescription.textContent}`;
     return;
   }
 
@@ -429,6 +441,12 @@ async function submit(event) {
     return;
   }
 
+  const retry = event.currentTarget === clarification;
+  if (retry && (clarification.hidden || JSON.stringify(request) !== JSON.stringify(lastRequest))) {
+    updateResultNote();
+    return;
+  }
+  const payload = retry ? { ...request, observed_object: observedObject.value.trim() } : request;
   lastRequest = request;
   generate.focus({ preventScroll: true });
   announcement.textContent = "Generating names.";
@@ -440,7 +458,7 @@ async function submit(event) {
     const response = await fetch("/api/generate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(request),
+      body: JSON.stringify(payload),
     });
     const result = await response.json();
     if (!response.ok) {
@@ -501,6 +519,7 @@ form.addEventListener("input", event => {
   updateResultNote();
 });
 form.addEventListener("submit", submit);
+clarification.addEventListener("submit", submit);
 refineToggle.addEventListener("click", () => setRefineExpanded(refineControls.hidden));
 refineText.addEventListener("input", () => refineText.setCustomValidity(""));
 document.getElementById("refine-keep").addEventListener("click", () => applyRefinement(locks));

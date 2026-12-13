@@ -392,7 +392,18 @@ textarea {
   max-width: 27ch;
   color: var(--muted);
   font-size: 0.8rem;
+  overflow-wrap: anywhere;
 }
+
+#clarification {
+  width: min(100%, 21rem);
+  min-width: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+#object-question { font-size: 0.94rem; }
+#clarification button { margin-top: 0.8rem; }
 
 .selection-help {
   margin: -0.45rem 0 0.65rem;

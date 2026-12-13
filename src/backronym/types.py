@@ -1,6 +1,6 @@
 """Types shared by the naming engine and front ends."""
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 
 
 @dataclass(frozen=True)
@@ -13,6 +13,7 @@ class Request:
     banned: tuple[str, ...] = ()
     max_internal: int | None = 1
     limit: int = 5
+    observed_object: str | None = None
 
 
 @dataclass(frozen=True)
@@ -36,3 +37,11 @@ class Result:
     target: str
     candidates: tuple[Candidate, ...]
     message: str
+    clarification: str | None = None
+
+    def payload(self) -> dict:
+        """Preserve the original JSON shape unless a follow-up is available."""
+        data = asdict(self)
+        if self.clarification is None:
+            del data["clarification"]
+        return data

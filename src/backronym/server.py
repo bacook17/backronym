@@ -2,7 +2,6 @@
 
 import json
 import webbrowser
-from dataclasses import asdict
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib.resources import files
@@ -106,7 +105,7 @@ class _Handler(BaseHTTPRequestHandler):
         except (RuntimeError, OSError):
             self._json({"error": "Could not run the local model. Check its path and installation."}, 503)
         else:
-            self._json(asdict(result))
+            self._json(result.payload())
 
 
 class LocalServer(ThreadingHTTPServer):

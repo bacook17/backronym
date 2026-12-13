@@ -1,0 +1,72 @@
+"""Check the optional human reply without changing the original description."""
+
+from contextlib import redirect_stdout
+from dataclasses import replace
+import io
+import json
+import unittest
+
+from backronym import Request, generate
+from backronym.cli import main
+
+
+BRIEF = ("For the hot Jupiters in our sample, we combined transit photometry "
+         "with radial velocities to work out the bulk densities.")
+REQ = Request("TPHJ", BRIEF, locks=("Transit Photometry", "Hot Jupiters"), max_internal=0)
+
+
+class ClarificationTests(unittest.TestCase):
+    def test_answer_keeps_brief_and_checks_both_lock_orders(self):
+        for locks in (REQ.locks, REQ.locks[::-1]):
+            request = replace(REQ, locks=locks)
+            result = generate(request)
+            self.assertFalse(result.candidates)
+            self.assertEqual(result.clarification, "What did your team use Transit Photometry to study?")
+            self.assertNotIn("Jupiters", result.message)
+            answer = replace(request, observed_object="  hot   JUPITERS ")
+            confirmed = generate(answer)
+            self.assertEqual([c.phrase for c in confirmed.candidates], ["Transit Photometry of Hot Jupiters"])
+            self.assertIn("you supplied", confirmed.message)
+            self.assertIsNone(confirmed.clarification)
+            self.assertEqual(generate(request), result)
+            self.assertEqual(answer.description, BRIEF)
+
+    def test_answers_must_be_whole_and_unambiguous(self):
+        for reply in ("Jupiters", "not hot Jupiters", "hot Jupiters and brown dwarfs",
+                      "We previously studied hot Jupiters", "yes"):
+            result = generate(replace(REQ, observed_object=reply))
+            self.assertFalse(result.candidates)
+            self.assertIn("does not match", result.message)
+            self.assertNotIn("clarification", result.payload())
+        for reply in (" ", [], True, "a" * 121):
+            with self.assertRaises(ValueError):
+                generate(replace(REQ, observed_object=reply))
+
+    def test_no_clarification_for_missing_or_rejected_methods(self):
+        for text in ("We observe hot Jupiters.", "We reject transit photometry for hot Jupiters."):
+            request = replace(REQ, description=text)
+            self.assertIsNone(generate(request).clarification)
+            with self.assertRaises(ValueError):
+                generate(replace(request, observed_object="hot Jupiters"))
+
+    def test_preserve_constraints_and_do_not_query_the_model(self):
+        req = replace(REQ, observed_object="hot Jupiters")
+        self.assertFalse(generate(replace(req, target="TPHJZ")).candidates)
+        self.assertEqual(generate(replace(req, banned=("of",))).candidates[0].phrase,
+                         "Transit Photometry for Hot Jupiters")
+        self.assertFalse(generate(replace(req, banned=("of", "for"))).candidates)
+        for kwargs in (dict(model_path="absent"), dict(terms_model_path="absent"), dict(answers="[]")):
+            with self.assertRaisesRegex(ValueError, "offline mode"):
+                generate(req, **kwargs)
+
+    def test_cli_json(self):
+        args = ["TPHJ", BRIEF, "--lock", "Transit Photometry", "--lock", "Hot Jupiters",
+                "--max-internal", "0", "--json"]
+        with redirect_stdout(io.StringIO()) as stream:
+            self.assertEqual(main(args), 0)
+        self.assertIn("clarification", json.loads(stream.getvalue()))
+        with redirect_stdout(io.StringIO()) as stream:
+            self.assertEqual(main(args + ["--observed-object", "Hot Jupiters"]), 0)
+        payload = json.loads(stream.getvalue())
+        self.assertNotIn("clarification", payload)
+        self.assertEqual(payload["candidates"][0]["internal"], 0)

@@ -151,9 +151,7 @@ _PAIR_HAZARD = re.compile(
 )
 
 
-def _supports_pair(request: Request, method: str, subject: str) -> bool:
-    # Explicit pairs in multi-target projects. Check the object immediately
-    # attached to this technique, not any occurrence in the same sentence.
+def _rejects_pair(request: Request, method: str, subject: str) -> bool:
     method_key = method.casefold().replace("’", "'")
     m = re.escape(method_key)
     s = re.escape(subject.casefold().replace("’", "'"))
@@ -169,8 +167,17 @@ def _supports_pair(request: Request, method: str, subject: str) -> bool:
             tail = match[1].strip()
             if (not tail or re.search(rf"\b{s}\b", tail)
                     or re.match(r"^(?:for|in) (?:our|the|this) (?:project|survey|final|analysis|study)\b", tail)):
-                return False
+                return True
+    return False
 
+
+def _supports_pair(request: Request, method: str, subject: str) -> bool:
+    if _rejects_pair(request, method, subject):
+        return False
+    # Check the object attached to this technique, not any occurrence in the sentence.
+    method_key = method.casefold().replace("’", "'")
+    m = re.escape(method_key)
+    s = re.escape(subject.casefold().replace("’", "'"))
     action = r"(?:stud(?:y|ies)|measures?|monitors?|observes?|maps?|tracks?|images?|resolves?|analy[sz]es?)"
     owner = r"(?:(?:we|our (?:team|survey|project)) (?:will )?)?"
     # Permit short measurement phrases such as "map temperature gradients in"
@@ -211,8 +218,8 @@ def _supports_pair(request: Request, method: str, subject: str) -> bool:
     return any(candidate.casefold() == title for candidate in compose_method(one_lock))
 
 
-def paired_titles(request: Request) -> list[str] | None:
-    """None leaves ordinary requests alone. An empty list declines a disputed pairing."""
+def locked_pair(request: Request) -> tuple[str, str] | None:
+    """Identify a distinct technique and object regardless of lock order."""
     if len(request.locks) != 2 or not all(lock.strip() for lock in request.locks):
         return None
     methods = [lock for lock in request.locks if lock.casefold().split()[-1] in _METHOD_HEADS]
@@ -228,10 +235,28 @@ def paired_titles(request: Request) -> list[str] | None:
         f"{method} {link} {subject}".casefold() for link in ("by", "by the", "from", "from the")
     }:
         return None
-    options = [f"{method} of {subject}", f"{method} for {subject}", f"{subject} with {method}"]
-    if not _supports_pair(request, method, subject):
+    return method, subject
+
+
+def can_clarify(request: Request, method: str, subject: str) -> bool:
+    """A short answer can resolve ambiguity, but cannot undo an explicit rejection."""
+    return matches_constraints(request.description, request.locks, ()) and not _rejects_pair(
+        request, method, subject
+    )
+
+
+def pair_options(method: str, subject: str) -> list[str]:
+    return [f"{method} of {subject}", f"{method} for {subject}", f"{subject} with {method}"]
+
+
+def paired_titles(request: Request) -> list[str] | None:
+    """None leaves ordinary requests alone. An empty list declines a disputed pairing."""
+    pair = locked_pair(request)
+    if pair is None:
+        return None
+    if not _supports_pair(request, *pair):
         return []
-    for title in options:
+    for title in pair_options(*pair):
         if matches_constraints(title, request.locks, request.banned) and align(
             request.target, title, request.max_internal
         ):

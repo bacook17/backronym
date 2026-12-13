@@ -37,6 +37,25 @@ def needs_method(req: Request, drafts: list[str]) -> bool:
     )
 
 
+def _clarified_result(req: Request) -> Result:
+    """Treat a short researcher reply as a separate statement, never as a new brief."""
+    from .compose import can_clarify, locked_pair, pair_options
+
+    pair = locked_pair(req)
+    if pair is None or not can_clarify(req, *pair):
+        raise ValueError("Check that the brief includes both locks and does not reject the method.")
+    method, subject = pair
+    if req.observed_object.casefold() != subject.casefold():
+        return Result(req.target, (), (
+            "The object you supplied does not match the locked phrase. Check your brief or change the lock."
+        ))
+    ranked = rank_drafts(req, pair_options(method, subject))
+    if not ranked.candidates:
+        return ranked
+    return replace(ranked, candidates=ranked.candidates[:1],
+                   message="Based on the object you supplied. Check that the name describes your project.")
+
+
 def generate(
     request: Request,
     *,
@@ -48,6 +67,10 @@ def generate(
     req = validate(request)
     if sum(source is not None for source in (model_path, answers, terms_model_path)) > 1:
         raise ValueError("Choose one of a local model, a terms model or supplied answers.")
+    if req.observed_object is not None:
+        if any(source is not None for source in (model_path, terms_model_path, answers)):
+            raise ValueError("Answer a clarification in offline mode without model or imported drafts.")
+        return _clarified_result(req)
     if answers is not None:
         drafts = parse_candidates(answers)
     elif model_path is not None:
@@ -66,11 +89,15 @@ def generate(
 
     ranked = rank_drafts(req, drafts)
     if not ranked.candidates and len(req.locks) == 2 and model_path is None and answers is None:
-        from .compose import paired_titles
+        from .compose import can_clarify, locked_pair, paired_titles
 
-        if paired_titles(req) == []:
-            return replace(ranked, message=(
-                "Could not tell which target goes with this technique. If accurate, add a sentence "
-                "like ‘We use [technique] to study [target].’ Otherwise, remove a lock."
-            ))
+        pair = locked_pair(req)
+        if pair and paired_titles(req) == []:
+            if terms_model_path is None and can_clarify(req, *pair):
+                question = f"What did your team use {pair[0]} to study?"
+                return replace(ranked, clarification=question, message=(
+                    f"{question} Give just the object or class of objects, using the wording in your brief. "
+                    "If your team did not use this technique, leave it blank."
+                ))
+            return replace(ranked, message="Check the link between the technique and its object or change a lock.")
     return replace(ranked, candidates=ranked.candidates[:req.limit])

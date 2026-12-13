@@ -38,8 +38,8 @@ class PairedLockTests(unittest.TestCase):
                         }:
                             self.assertEqual([c.phrase for c in result.candidates], [title])
                         if not result.candidates:
-                            self.assertIn("If accurate", result.message)
-                            self.assertIn("We use [technique] to study [target]", result.message)
+                            self.assertIn(method, result.clarification)
+                            self.assertNotIn(subject.casefold(), result.message.casefold())
 
                 if row["supported"]:
                     # Simulate a researcher clarifying only a real relationship.
