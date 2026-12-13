@@ -12,6 +12,7 @@ from backronym.align import _WORD, align, matches_constraints
 from backronym.verification import validate
 from backronym._payload import _response_format
 from backronym.review import _unique_keys
+from v2_initials import constrained_schema
 from v2_naming import _normalized, messages, training_rows
 
 
@@ -45,7 +46,7 @@ def worked_examples(projects):
     return [message for target in DEMONSTRATIONS for message in pairs[target]]
 
 
-def prompts(projects, *, demonstrations=False):
+def prompts(projects, *, demonstrations=False, initials=False):
     """Freeze the conversation, including instructions, before comparing runs."""
     cases = {project["target"]: messages(project) for project in projects}
     if not cases or len(cases) != len(projects):
@@ -57,10 +58,18 @@ def prompts(projects, *, demonstrations=False):
              for p in projects}
     ordered_rules = json.dumps(rules, separators=(",", ":"))
     base = digest([cases, ordered_rules])
+    if initials:
+        if demonstrations or projects != load(PROJECTS):
+            raise ValueError("Initials experiment requires the unmodified public development projects.")
+        for project in projects:
+            rule = rules[project["target"]]
+            rule["schema"] = constrained_schema(rule["schema"], project)
+        ordered_rules = json.dumps(rules, separators=(",", ":"))
     examples = worked_examples(projects) if demonstrations else []
     if examples:
         cases = {key: [system, *examples, user] for key, (system, user) in cases.items()}
-    prompt = {"mode": "demonstrations" if examples else "plain",
+    mode = "initials" if initials else ("demonstrations" if examples else "plain")
+    prompt = {"mode": mode,
               "messages_sha256": digest(cases), "examples_sha256": digest(examples) if examples else None,
               "base_suite_sha256": base}
     return {"suite_sha256": digest([cases, ordered_rules]), "cases": cases, "rules": rules,
@@ -155,7 +164,16 @@ def evaluate(projects, run, judgments=None):
     prompt = run.get("prompt", {})
     if not isinstance(prompt, dict):
         raise ValueError("Invalid prompt metadata.")
-    suite = prompts(projects, demonstrations=prompt.get("mode") == "demonstrations")
+    initials = prompt.get("mode") == "initials"
+    suite = prompts(projects, demonstrations=prompt.get("mode") == "demonstrations", initials=initials)
+    if initials:
+        hashes = run.get("grammar_sha256")
+        if (run["stage"] == "frontier" or not isinstance(hashes, dict)
+                or hashes.keys() != suite["cases"].keys()
+                or not all(isinstance(h, str) and re.fullmatch("[0-9a-f]{64}", h) for h in hashes.values())):
+            raise ValueError("Record every local initials grammar fingerprint.")
+    elif "grammar_sha256" in run:
+        raise ValueError("Unexpected initials grammar fingerprints.")
     # Older plain recordings have only the complete suite hash.
     if (run["suite_sha256"] != suite["suite_sha256"]
             or ("prompt" in run and prompt != suite["prompt"])):
@@ -227,15 +245,19 @@ def evaluate(projects, run, judgments=None):
                 "reviewed": reviewed, "kept": kept, "top_kept": first, "any_kept": useful}}
 
 
-def check_comparison(reports, compare_prompts):
+def check_comparison(reports, compare_prompts, *, compare_initials=False):
     modes = [report["prompt"]["mode"] for report in reports]
-    if not compare_prompts:
+    if not compare_prompts and not compare_initials:
         if len(set(modes)) > 1:
-            raise ValueError("Use --compare-prompts for different prompt modes.")
+            raise ValueError("Use --compare-prompts or --compare-initials for different modes.")
         return
-    if modes != ["plain", "demonstrations"]:
-        raise ValueError("Supply a plain local run followed by one with demonstrations.")
+    treatment = "initials" if compare_initials else "demonstrations"
+    if modes != ["plain", treatment]:
+        raise ValueError(f"Supply a plain local run followed by one with {treatment}.")
     plain, augmented = reports
+    if (plain["prompt"]["base_suite_sha256"] != augmented["prompt"]["base_suite_sha256"]
+            or (compare_initials and plain["prompt"]["messages_sha256"] != augmented["prompt"]["messages_sha256"])):
+        raise ValueError("Mismatched evaluation projects or messages.")
     for field in ("stage", "checkpoint", "settings", "runtime"):
         if digest(plain[field]) != digest(augmented[field]):
             raise ValueError(f"Prompt comparison requires the same {field}.")
@@ -308,7 +330,10 @@ def main():
     commands.add_parser("demo", help="replay two recorded assistant simulations")
     score = commands.add_parser("compare", help="evaluate saved runs on exactly the same briefs")
     score.add_argument("runs", type=Path, nargs="+")
-    score.add_argument("--compare-prompts", action="store_true",
+    pairing = score.add_mutually_exclusive_group()
+    pairing.add_argument("--compare-initials", action="store_true",
+                         help="compare matching local runs with and without an initials grammar")
+    pairing.add_argument("--compare-prompts", action="store_true",
                        help="compare matched local runs, plain first and then demonstrations")
     for command in (score, build):
         command.add_argument("--projects", type=Path, default=PROJECTS, help="local evaluation suite")
@@ -330,7 +355,7 @@ def main():
             if args.votes and not isinstance(votes, dict):
                 raise ValueError("Supply a completed review packet.")
             result = [evaluate(projects, load(path), votes) for path in args.runs]
-            check_comparison(result, args.compare_prompts)
+            check_comparison(result, args.compare_prompts, compare_initials=args.compare_initials)
             if args.verdicts:
                 key = load(args.verdicts)
                 for report in result:

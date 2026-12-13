@@ -10,24 +10,30 @@ from time import monotonic
 from backronym import hosted
 from backronym.models import _load_model
 from v2 import PROJECTS, evaluation_projects, prompts
+from v2_initials import compile_grammar
 
 
-def record(model, projects, stage, checkpoint, *, progress=None, demonstrations=False):
-    suite = prompts(projects, demonstrations=demonstrations)
+def record(model, projects, stage, checkpoint, *, progress=None, demonstrations=False, initials=False):
+    suite = prompts(projects, demonstrations=demonstrations, initials=initials)
     settings = {"temperature": 0.4, "max_tokens": 896, "seed": 42}
     run = {"suite_sha256": suite["suite_sha256"], "stage": stage, "checkpoint": checkpoint,
            "prompt": suite["prompt"], "usage": {},
            "settings": settings, "replies": {}, "failures": {}, "seconds": {}}
+    if initials:
+        grammars = {k: compile_grammar(rule["schema"]) for k, rule in suite["rules"].items()}
+        run["grammar_sha256"] = {k: pair[1] for k, pair in grammars.items()}
     for number, project in enumerate(projects, 1):
         if progress:
             progress(f"Starting project {number}/{len(projects)}")
         key = project["target"]
         schema = suite["rules"][key]["schema"]
+        output = ({"grammar": grammars[key][0]} if initials else
+                  {"response_format": {"type": "json_object", "schema": schema}})
         start = monotonic()
         try:
             response = model.create_chat_completion(
                 messages=suite["cases"][key],
-                response_format={"type": "json_object", "schema": schema}, **settings,
+                **output, **settings,
             )
             usage = response.get("usage") if isinstance(response, dict) else None
             if isinstance(usage, dict):
@@ -57,10 +63,14 @@ def main():
     parser.add_argument("stage", choices=("base", "astronomy", "naming", "combined"))
     parser.add_argument("output", type=Path, help="new private JSON file under data/")
     parser.add_argument("--projects", type=Path, default=PROJECTS, help="local evaluation suite")
-    parser.add_argument("--demonstrations", action="store_true",
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--initials", action="store_true", help="constrain public development titles by initials")
+    mode.add_argument("--demonstrations", action="store_true",
                         help="include the same four public worked examples before every project")
     args = parser.parse_args()
     try:
+        if args.initials and args.projects.resolve() != PROJECTS.resolve():
+            parser.error("Use --initials on the public development suite only.")
         projects = evaluation_projects(args.projects)
     except (OSError, TypeError, KeyError, ValueError) as error:
         parser.error(str(error))
@@ -72,7 +82,7 @@ def main():
             h.update(chunk)
     model = _load_model(str(args.model.resolve()))
     try:
-        run = record(model, projects, args.stage, h.hexdigest(), demonstrations=args.demonstrations,
+        run = record(model, projects, args.stage, h.hexdigest(), demonstrations=args.demonstrations, initials=args.initials,
                      progress=lambda text: print(text, file=sys.stderr, flush=True))
     except (OSError, TypeError, KeyError, ValueError) as error:
         parser.error(str(error))
