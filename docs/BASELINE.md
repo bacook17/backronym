@@ -1,105 +1,45 @@
 # Astronomy naming baseline
 
-These five fictional project briefs exercise locked phrases, banned terms, and different spelling limits. Use the same briefs and prompt to compare a frontier model with a local GGUF before and after training or quantization.
+The five fictional requests in [examples/briefs.json](../examples/briefs.json) exercise locked phrases, banned terms, and different spelling limits. Use them to compare the heuristic, a manually queried frontier model, and a local GGUF model before and after training or quantization.
 
-## Export prompts
+Run the comparison from the repository root with `backronym` installed in your Python environment.
 
-```python
-from pathlib import Path
+## Run the heuristic
 
-from backronym import Request
-from backronym.models import build_prompt
-
-briefs = [
-    Request(
-        target="FRIDAY",
-        description=(
-            "A Python package fits parametric models to radio interferometric "
-            "visibilities using automatic differentiation."
-        ),
-        locks=("Radio Interferometric Data",),
-        banned=("Fast",),
-        max_internal=1,
-    ),
-    Request(
-        target="LENS",
-        description=(
-            "Train a model on simulated images of galaxies to estimate "
-            "ellipticities for weak lensing in the presence of image noise."
-        ),
-        locks=("Noisy Shapes",),
-        banned=("Neural",),
-        max_internal=0,
-    ),
-    Request(
-        target="DUST",
-        description=(
-            "Deblend far-infrared emission from overlapping dust sources by "
-            "fitting spectral templates to multiband images."
-        ),
-        locks=("Spectral Templates",),
-        max_internal=0,
-    ),
-    Request(
-        target="ORBIT",
-        description=(
-            "Fit optical light curves of eclipsing binaries to estimate orbital "
-            "inclination and propagate photometric uncertainties."
-        ),
-        locks=("Binary Inclinations",),
-        banned=("Optimal",),
-        max_internal=2,
-    ),
-    Request(
-        target="PULSE",
-        description=(
-            "Bring together observations of millisecond pulsars from several "
-            "radio observatories to estimate pulse arrival times and display "
-            "timing residuals."
-        ),
-        locks=("Timing Residuals",),
-        banned=("Precision",),
-        max_internal=None,
-    ),
-]
-
-for request in briefs:
-    Path(f"{request.target}.prompt.txt").write_text(build_prompt(request), encoding="utf-8")
+```sh
+python tools/compare.py > heuristic.json
 ```
 
-Paste each prompt into a fresh conversation with your chosen model. Save the response for each target as `<TARGET>.answers.json`. The requested format is a JSON object with a `candidates` array of name strings. The parser also accepts a standalone JSON array or a fenced JSON block.
+## Export prompts and import answers
 
-## Validate answers
-
-With `briefs` defined as above, run the imported responses through the naming engine.
-
-```python
-from backronym import generate
-from backronym.models import parse_candidates
-
-for request in briefs:
-    response = Path(f"{request.target}.answers.json").read_text(encoding="utf-8")
-    try:
-        drafts = parse_candidates(response)
-    except ValueError as error:
-        print(request.target, error)
-        continue
-    result = generate(request, answers=response)
-    print(request.target, f"{len(drafts)} drafts, {len(result.candidates)} shown")
-    for candidate in result.candidates:
-        print(candidate.phrase, f"({candidate.internal} internal letters)")
+```sh
+python tools/compare.py --export-prompts prompts
 ```
 
-Record the model and version, run date, generation settings when available, raw response, and validated names. The engine applies the same spelling and phrase checks it uses for local suggestions and shows up to five names for these briefs. Compare parse success, the number of distinct names shown, and how well those names describe the methods and science. Record any inaccurate terminology or unsupported claims alongside the names.
+Choose a new directory for each prompt export. Paste each `<TARGET>.prompt.txt` into a fresh conversation with your chosen model. Save the original response for each target as `<TARGET>.answers.json` in an answers directory. The requested format is a JSON object with a `candidates` array of name strings. The parser also accepts a standalone JSON array or a fenced JSON block.
 
-## Run the same briefs offline
-
-Install the optional runtime with `python -m pip install '.[local]'`. Supply the full path to a chat-compatible GGUF file already on your machine.
-
-```python
-for request in briefs:
-    result = generate(request, model_path="/path/to/model.gguf")
-    print(request.target, [candidate.phrase for candidate in result.candidates])
+```sh
+python tools/compare.py --answers answers --answers-model "Model name and version" > frontier.json
 ```
 
-The runtime reuses the most recently loaded file within the process and runs on CPU. The chat context is 4,096 tokens, including instructions, the project description, and generated text. If a request exceeds the context, shorten it to the project's purpose and methods. For timing comparisons, record hardware, first-run load time, and generation time with the model already loaded.
+Record the model's generation settings separately when available. The JSON report includes the original response text, including malformed responses.
+
+## Run the same briefs with a local GGUF
+
+Install the optional runtime with `python -m pip install '.[local]'`. Supply the path to a chat-compatible GGUF file already on your machine.
+
+```sh
+python tools/compare.py --model /path/to/model.gguf > local.json
+```
+
+The runtime reuses the most recently loaded file within the process and runs on CPU. The chat context is 4,096 tokens, including instructions, the project description, and generated text. The model temperature is 0.4 and the response limit is 896 tokens. Record the model revision, quantization and hardware with your results.
+
+## Read the report
+
+A run includes the heuristic by default. Combine `--answers` and `--model` to include all three sources in one report. Adding `--export-prompts` writes the prompts and runs only the sources you explicitly select with `--heuristic`, `--answers` or `--model`. To try another set of requests, pass its JSON file with `--briefs` and give each request a unique target.
+
+For each request and source, the report shows the ordered raw proposals and their count, followed by the verified shortlist with one-based ranks and original character offsets. The engine applies the same spelling and phrase checks to all sources and shows up to five names per baseline brief. An `empty` result means the source completed and no proposal passed those checks. An `error` means a source failed, for example because an answer was missing or malformed. The script reports all briefs before exiting with status 1 when any source failed.
+
+Elapsed time is measured per source and brief, including proposal collection and validation. The first model load counts toward the elapsed time of the request that triggers it. Manual timings cover only local file reading, parsing and validation. The comparison script makes no network calls.
+
+Compare the raw and verified counts, then read the shortlist for scientific fit. Record any inaccurate terminology or unsupported claims alongside the names.

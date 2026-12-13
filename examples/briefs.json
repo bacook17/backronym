@@ -1,0 +1,36 @@
+[
+  {
+    "target": "FRIDAY",
+    "description": "A Python package fits parametric models to radio interferometric visibilities using automatic differentiation.",
+    "locks": ["Radio Interferometric Data"],
+    "banned": ["Fast"],
+    "max_internal": 1
+  },
+  {
+    "target": "LENS",
+    "description": "Train a model on simulated images of galaxies to estimate ellipticities for weak lensing in the presence of image noise.",
+    "locks": ["Noisy Shapes"],
+    "banned": ["Neural"],
+    "max_internal": 0
+  },
+  {
+    "target": "DUST",
+    "description": "Deblend far-infrared emission from overlapping dust sources by fitting spectral templates to multiband images.",
+    "locks": ["Spectral Templates"],
+    "max_internal": 0
+  },
+  {
+    "target": "ORBIT",
+    "description": "Fit optical light curves of eclipsing binaries to estimate orbital inclination and propagate photometric uncertainties.",
+    "locks": ["Binary Inclinations"],
+    "banned": ["Optimal"],
+    "max_internal": 2
+  },
+  {
+    "target": "PULSE",
+    "description": "Bring together observations of millisecond pulsars from several radio observatories to estimate pulse arrival times and display timing residuals.",
+    "locks": ["Timing Residuals"],
+    "banned": ["Precision"],
+    "max_internal": null
+  }
+]
