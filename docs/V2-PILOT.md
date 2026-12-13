@@ -1,0 +1,112 @@
+# A decision for the first private V2 pilot
+
+**Recommendation for Ben, 13 December 2026.** Test name construction first.
+The [unchanged local model](V2-BASELINE.md) missed hard requirements on
+18 of 20 drafts. Learning more astronomy terms alone may leave that problem
+untouched. First measure what worked examples in the prompt can do for the
+existing model without any training. Keep the separate astronomy experiment.
+
+## What would need approval?
+
+1. **Checkpoint.** My first choice for a controlled pilot is the pinned
+   [Qwen3-1.7B upstream checkpoint](V2-PREFLIGHT.md#candidate-checkpoints).
+   We have checked its actual tokenizer and chat template. Compare the
+   unmodified upstream model and an adapted copy at the same precision.
+   The existing third-party quantized file gives an additional laptop
+   reference. Quantization and runtime can change results. If download
+   size dominates, the 0.6B option uses roughly 1.2 GB in BF16 versus
+   3.4 GB for 1.7B, before any runtime or training memory. Repeat the
+   template and length checks for the smaller model before using it.
+2. **Compute.** Prefer an existing GPU with no new charges. Our test
+   environment has two CPU cores, 8 GiB of memory and no visible GPU.
+   It can measure quantized inference. It cannot establish GPU training
+   cost or fit. If hardware is available, propose a ceiling of one
+   GPU-hour including setup, a longest-input test, training and evaluation.
+   Record peak memory and time on the longest example first. Stop if the
+   projection exceeds the cap. A rented GPU would require a fresh quote,
+   an explicit dollar ceiling and Ben's approval.
+3. **Training.** Once eligible examples and a checkpoint are agreed, propose
+   one trial pass with a disposable low-rank adapter that updates a small
+   set of parameters while keeping the base weights fixed. Predict only
+   the assistant reply. Keep the original weights available as a control.
+   A tiny pass tests the pipeline. It cannot establish general performance.
+   Review the results before another run.
+
+None of these choices has been authorized. No weights have been updated.
+
+## What fits, and what can we use?
+
+A private check combined six public fixtures with 24 new fictional examples
+and tested the formatting on 16 generations and 14 revisions. All 38
+suggestions passed spelling and wording checks. In the revision examples,
+six originals were accurate and eight contained a scientific error. Keep
+the examples private for development. They still need a rights review
+before any use as training data.
+
+| Separate input | Sequences | Input tokens | Predicted tokens | Extra padding at batch size 4 |
+| --- | ---: | ---: | ---: | ---: |
+| Direct astronomy pilot, training candidate | 761 | 234,494 | 233,733 | 81,675 |
+| Direct astronomy pilot, validation only | 83 | 23,638 | 23,555 | 10,311 |
+| Naming fixtures | 30 | 23,012 | 2,739 | 918 |
+
+We used the [pinned 1.7B tokenizer](V2-PREFLIGHT.md#check-a-tokenizer-without-loading-weights),
+a limit of 1,024 and thinking disabled. The longest training abstract
+took 666 tokens, the longest naming conversation 845. The input order
+was unchanged. At batch sizes 1, 2, 4 and 8, the number of prediction
+targets stayed constant. At size 4 the astronomy pass would process
+316,169 positions including padding. At an illustrative 250 padded
+positions per second this part alone would take about 21 minutes.
+Actual throughput, memory, validation and checkpoint costs are unknown.
+
+For an offline replay, follow the [direct source check](V2-DIRECT.md)
+and [naming preparation](V2.md#reserve-a-private-test-before-adding-new-teaching-examples)
+with the original private teaching file.
+
+```sh
+python tools/v2_preflight.py data/preflight-tokenizer --max-length 1024 --disable-thinking \
+  --naming data/naming-candidate.json --projects data/reserved-projects.json \
+  --direct --prose data/direct/splits
+```
+
+Use the encoders in
+`tools/v2_tokens.py`, then `summarize_batches` in `tools/v2_batches.py`
+separately on each stream with the tokenizer's padding ID. The private
+teaching row digest is
+`178d9182d685ce4169a900cee23e6c53f840cebec2b8823f332c1a106e66d3d6`.
+The numbers above cannot be reproduced from the six public fixtures alone.
+
+- **Astronomy.** Prefer the directly acquired, independently checked
+  arXiv sample for the small trial. Keep the two splits separate.
+  All 844 papers are also in the larger collection. Never combine the
+  collections or reuse validation records. Check [access and credits](CORPUS.md#access-licenses-and-sharing)
+  again before scaling up or distributing anything.
+- **Naming.** The new fictional examples were generated with AI assistance.
+  The [OpenAI consumer terms](https://openai.com/policies/terms-of-use/)
+  reviewed on 13 December restrict using outputs to develop competing
+  models. Check which terms apply and whether the planned use is covered.
+  Prefer independently human-authored examples with documented permission
+  if reuse is unclear. Keep comparison responses out of training.
+- **Distribution.** Both upstream checkpoints carry Apache 2.0. Check
+  tokenizer, notices, adapter and conversion terms before choosing a
+  weight license. Software, data and model rights are separate.
+
+## How to decide whether to expand
+
+As a proposed development target, require both blind editors to keep the
+top suggestion on at least three of the six public development projects
+(three generation and three revision). Aim for two more successes than
+the better of the two matched unadapted local runs, with or without
+worked examples. The frontier run is a separate reference. If an untuned
+approach already clears the three-project mark, reassess whether to adapt
+at all before investing in a trial. Test original-name judgments on the
+six separate [revision controls](V2-BASELINE.md#can-an-assistant-recognize-an-already-accurate-name).
+Accept all
+three accurate names and flag at least two of three incorrect ones.
+Count missing assessments as failures. These small counts help decide
+whether to invest further. They cannot support a release claim.
+
+Freeze settings before evaluating the 12 separate unseen projects. Compare
+the base, astronomy-only, naming-only and combined checkpoints against
+a frontier reference, using the same constraints and blind editorial
+rubric. Report coverage, discarded drafts, false alarms and missed errors.
+Recheck the chosen export on a clean offline installation.

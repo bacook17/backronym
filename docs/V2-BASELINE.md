@@ -71,3 +71,32 @@ specified checkpoint and the [local recording commands](V2.md#compare-first-atte
 Preserve first replies privately. The exact assistant samples are not
 reproducible from temperature or seed. Repeat the blind review with new
 judges and report the counts separately.
+
+## Can an assistant recognize an already accurate name?
+
+A separate development check used six new fictional **revision** projects.
+Every submitted title satisfied spelling and phrase rules. The author of
+the cases and a second AI editor independently agreed on all six scientific
+verdicts before scoring. Three names were accurate and three changed the
+science. These cases are distinct from the 12 reserved final projects
+and the 30 teaching fixtures.
+
+A fresh Codex assistant simulation accepted all three accurate names and
+flagged all three errors on its first replies. All eight proposed revisions
+passed the mechanical checks. Two other blind AI editors agreed on keeping
+seven, including the top suggestion on five of six projects. Both requested
+an edit to a title about asteroid rotation because it obscured the survey's
+measurement of spin periods. A correct verdict on the original does not
+guarantee an improved name.
+
+The private project suite fingerprint is
+`8da606d2b710e8d7c19e98429fe489dfaafa9b386fc4ed7f33398d1d10689d13`.
+To replay the saved responses in the original private workspace, run
+
+```sh
+python tools/v2.py compare data/control-assistant.json --projects data/controls.json \
+  --votes data/control-judged.json --verdicts data/control-key.json
+```
+
+These results describe one assistant simulation. No remote provider was
+called, and no local result is implied for this new set.
