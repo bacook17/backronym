@@ -70,7 +70,7 @@ The first implementation was divided across six GPT-6.2 Sol agents in separate G
 
 | Area | Source of truth in the checkout | Current behavior |
 | --- | --- | --- |
-| Public API | `src/backronym/types.py`, `engine.py`, `__init__.py` | Immutable requests and results. One pipeline validates input, chooses a provider, rejects invalid names, deduplicates and ranks. |
+| Public API | `src/backronym/types.py`, `engine.py`, `verification.py`, `__init__.py` | Immutable requests and results. One pipeline validates input, chooses a provider, rejects invalid names, deduplicates and ranks. |
 | Spelling | `src/backronym/align.py` | Dynamic programming finds a least-cost legal alignment in a proposed phrase. Whole-word checks enforce required and forbidden terms. |
 | Local suggestions | `src/backronym/suggest.py`, `compose.py` | Astronomy vocabulary, templates and words from the brief. Try additional combinations for strict locked names. No model download is required. |
 | Model paths | `src/backronym/models.py`, `terms.py`, `skills/backronym/SKILL.md` | Export a prompt, import JSON answers, or use a local chat GGUF to draft names or extract scientific terms. |
@@ -155,7 +155,7 @@ It outputs `train.jsonl`, `provenance.jsonl` and `metrics.json`. Revisions of an
 
 ## 8. Distribution and cost
 
-[The distribution plan](ENDPOINTS.md) describes the common naming workflow. The local app and public demo are intended to share one specialized model family. The assistant plugin uses the model in the user's existing session. Package the Skill as a first-class way to try BACKRONYM before any weights are ready.
+[The distribution plan](ENDPOINTS.md) describes the common naming workflow. The local app and public demo are intended to share one specialized model family. The assistant plugin uses the model in the user's existing session. The [local Skill package](SKILL.md) is ready for testing with Claude Code and Codex. Both hosts discovered it in isolated profiles. It includes the reference checker and needs an existing Python 3.10+ interpreter for automatic checks. Public submission needs licensing and owner review.
 
 **The preferred release has several ways in.** GitHub holds the code, tests and documentation. PyPI distributes a lightweight package. A public Hugging Face Hub repository would distribute a standard checkpoint, tokenizer, model card and a tested quantized GGUF edition under compatible licenses. If using an adapter, provide a ready-to-run merged model where permitted. A local runner such as Ollama can use the weights independently. The application supplies the spelling checks and editing controls.
 

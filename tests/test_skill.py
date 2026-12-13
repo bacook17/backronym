@@ -1,0 +1,111 @@
+"""Verify the Skill outside a checkout, without an installed package."""
+
+from dataclasses import asdict
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+from backronym import Request, generate
+
+
+ROOT = Path(__file__).resolve().parents[1]
+BUILDER = ROOT / "tools/build_skill.py"
+
+
+class SkillTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        tmp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(tmp.cleanup)
+        cls.folder = Path(tmp.name)
+        cls.market = cls.folder / "local marketplace"
+        cls.plugin = cls.market / "plugins/backronym"
+        cls.skill = cls.plugin / "skills/backronym"
+        cls.checker = cls.skill / "scripts/check"
+        cls.build = [sys.executable, "-ISB", str(BUILDER), str(cls.market)]
+        subprocess.run(cls.build, check=True, capture_output=True, cwd=cls.folder)
+
+    def check_batch(self, payload):
+        if not isinstance(payload, bytes):
+            payload = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        return subprocess.run(
+            [sys.executable, "-ISB", str(self.checker)], input=payload,
+            capture_output=True, cwd=self.folder, timeout=20,
+        )
+
+    def test_install_layout(self):
+        for host, path in (("claude", ".claude-plugin"), ("codex", ".agents/plugins")):
+            index = json.loads((self.market / path / "marketplace.json").read_text(encoding="utf-8"))
+            self.assertEqual(index["name"], "backronym-local")
+            entry, = index["plugins"]
+            expected = "./plugins/backronym"
+            self.assertEqual(entry["source"], expected if host == "claude" else {
+                "source": "local", "path": expected,
+            })
+            manifest = self.plugin / f".{host}-plugin/plugin.json"
+            plugin = json.loads(manifest.read_text(encoding="utf-8"))
+            self.assertEqual(plugin["name"], "backronym")
+            self.assertEqual(entry["name"], plugin["name"])
+        self.assertTrue((self.plugin / "README.md").is_file())
+        self.assertEqual((self.skill / "SKILL.md").read_bytes(), (ROOT / "skills/backronym/SKILL.md").read_bytes())
+        package = self.checker / "backronym"
+        self.assertEqual({p.name for p in package.iterdir()},
+                         {"__init__.py", "align.py", "types.py", "verification.py"})
+        for module in ("align.py", "types.py", "verification.py"):
+            self.assertEqual((package / module).read_bytes(), (ROOT / "src/backronym" / module).read_bytes())
+
+    def test_rebuilding_preserves_previous_output(self):
+        marker = self.market / "marker"
+        marker.write_bytes(b"original")
+        run = subprocess.run(self.build, cwd=self.folder, capture_output=True)
+        self.assertNotEqual(run.returncode, 0)
+        self.assertEqual(marker.read_bytes(), b"original")
+
+    def test_recorded_cases_match_independent_expectations_and_python_library(self):
+        path = ROOT / "tests/fixtures/skill_checks.json"
+        for case in json.loads(path.read_text(encoding="utf-8")):
+            with self.subTest(target=case["target"]):
+                accepted = case.pop("accepted")
+                run = self.check_batch(case)
+                self.assertEqual(run.returncode, 0, run.stderr)
+                result = json.loads(run.stdout)
+                names = case.pop("candidates")
+                request = Request(description="test", **case)
+                reference = generate(request, answers=json.dumps(names))
+                self.assertCountEqual(
+                    [c["phrase"] for c in result["candidates"]],
+                    [" ".join(names[i].split()) for i in accepted],
+                )
+                for item in result["candidates"]:
+                    phrase = item["phrase"]
+                    positions = item["positions"]
+                    self.assertEqual("".join(phrase[i] for i in positions).upper(), result["target"])
+                    self.assertEqual(item.pop("marked"), "".join(
+                        f"[{ch}]" if i in positions else ch for i, ch in enumerate(phrase)
+                    ))
+                self.assertEqual(result, json.loads(json.dumps(asdict(reference))))
+
+    def test_normalization_deduplication_and_limit(self):
+        run = self.check_batch({
+            "target": "at", "candidates": ["Analysis of Transients", "analysis of transients", "Asteroid Timing"],
+            "limit": 1, "max_internal": 0,
+        })
+        self.assertEqual(run.returncode, 0, run.stderr)
+        name, = json.loads(run.stdout)["candidates"]
+        self.assertEqual(name["marked"], "[A]nalysis of [T]ransients")
+
+    def test_reject_malformed_constraints_or_large_batches(self):
+        batch = {"target": "RAD", "candidates": ["Radio Astronomy Data"]}
+        for payload in (
+            b'{"target":"ABC","target":"RAD","candidates":[]}', b"\xff", b"[" * 2000,
+            b" " * 65537, batch | {"max_internal": True}, batch | {"locks": ["Radio"], "banned": ["Radio"]},
+            batch | {"ban": ["Radio"]}, batch | {"candidates": [False]}, batch | {"candidates": ["a"] * 51},
+            batch | {"candidates": ["a" * 257]}, batch | {"target": "?"}, batch | {"limit": 0},
+        ):
+            run = self.check_batch(payload)
+            self.assertEqual(run.returncode, 2, run.stderr)
+            self.assertEqual(run.stdout, b"")
+            self.assertNotIn(b"Traceback", run.stderr)

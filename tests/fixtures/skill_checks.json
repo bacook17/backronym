@@ -1,0 +1,203 @@
+[
+  {
+    "target": "FRIDAY",
+    "locks": [
+      "Radio Interferometric Data"
+    ],
+    "banned": [
+      "Fast"
+    ],
+    "max_internal": 1,
+    "candidates": [
+      "Fitting Radio Interferometric Data with Autodiff in Python",
+      "Fast Radio Interferometric Data Analysis in Python",
+      "Fitting Radio Interferometric Data in Python",
+      "Fitting Radio Imaging Data with Autodiff in Python",
+      "Fitting (radio interferometric data) with Automatic Differentiation in Python"
+    ],
+    "accepted": [
+      0,
+      4
+    ]
+  },
+  {
+    "target": "MIST",
+    "locks": [
+      "Silicate Temperatures"
+    ],
+    "banned": [],
+    "max_internal": 0,
+    "candidates": [
+      "Maps of the Interstellar Silicate Temperatures",
+      "Mapping Interstellar Dust Silicate Temperatures",
+      "Measuring Interstellar Silicate Temperatures via Photometry",
+      "Mapping Interstellar Silicate-Temperatures",
+      "Measuring Interstellar (silicate   temperatures)"
+    ],
+    "accepted": [
+      0,
+      4
+    ]
+  },
+  {
+    "target": "HARP",
+    "locks": [
+      "Radio Pulsars"
+    ],
+    "banned": [
+      "X-ray"
+    ],
+    "max_internal": 1,
+    "candidates": [
+      "Hydrogen Absorption toward Distant Radio Pulsars",
+      "Helium Absorption in Radio Pulsars and X-ray Binaries",
+      "A Hydrogen Absorption Survey of Radio Pulsars",
+      "Hydrogen Absorption in Radio Pulsars and Magnetars",
+      "Hydrogen in Radio Pulsars",
+      "Hydrogen Absorption in Radio Pulsars"
+    ],
+    "accepted": [
+      0,
+      3,
+      5
+    ]
+  },
+  {
+    "target": "FIRE",
+    "locks": [
+      "Radiative Equilibrium"
+    ],
+    "banned": [],
+    "max_internal": 0,
+    "candidates": [
+      "Far-Infrared Radiative Equilibrium",
+      "Farinfrared Radiative Equilibrium",
+      "Far-Infrared Radiative-Equilibrium",
+      "Far Infrared: Radiative Equilibrium",
+      "Far-Infrared Radiation in Equilibrium"
+    ],
+    "accepted": [
+      0,
+      3
+    ]
+  },
+  {
+    "target": "CRAB",
+    "locks": [
+      "C++",
+      "Radio Astronomy"
+    ],
+    "banned": [
+      "GPU"
+    ],
+    "max_internal": 0,
+    "candidates": [
+      "C++ for Radio Astronomy Backends",
+      "C# for Radio Astronomy Backends",
+      "C++ (Radio Astronomy) Backends",
+      "C++ for Radio Astronomical Backends",
+      "C++ for Radio-Astronomy Backends"
+    ],
+    "accepted": [
+      0,
+      2
+    ]
+  },
+  {
+    "target": "ICE",
+    "locks": [
+      "Carbon Emission"
+    ],
+    "banned": [
+      "Ion",
+      "Infrared"
+    ],
+    "max_internal": 0,
+    "candidates": [
+      "Ionized Carbon Emission",
+      "Infrared Carbon Emission",
+      "Ion Carbon Emission",
+      "Imaging Carbon Emissions",
+      "Interstellar Carbon Emission"
+    ],
+    "accepted": [
+      0,
+      4
+    ]
+  },
+  {
+    "target": "PULSE",
+    "locks": [],
+    "banned": [
+      "Gravitational Waves"
+    ],
+    "max_internal": null,
+    "candidates": [
+      "Pulsar Timing Residuals",
+      "Pulse Arrival Times",
+      "Monitoring Pulse Arrival Times",
+      "Pulsar Timing for Gravitational Waves",
+      "Pulsar Flux"
+    ],
+    "accepted": [
+      0,
+      1
+    ]
+  },
+  {
+    "target": "MARS",
+    "locks": [
+      "Mars"
+    ],
+    "banned": [],
+    "max_internal": 0,
+    "candidates": [
+      "Mars Atmospheric Radar Survey",
+      "Mars’s Atmospheric Radar Sounding",
+      "Mars's Atmospheric Radio Survey",
+      "Mars: Atmospheric Radio Sounding",
+      "Martian Atmospheric Radar Survey"
+    ],
+    "accepted": [
+      0,
+      3
+    ]
+  },
+  {
+    "target": "TREAT",
+    "locks": [
+      "Transmission Spectroscopy"
+    ],
+    "banned": [
+      "Discovery"
+    ],
+    "max_internal": 2,
+    "candidates": [
+      "Transmission Spectroscopy of Exoplanet Atmospheres",
+      "Transmission Spectroscopy of Earth Analogs during Transits",
+      "Transmission Spectroscopy of Planetary Atmospheres",
+      "Transmission Spectroscopy of Exoplanetary Systems",
+      "Transit Retrieval of Exoplanet Atmospheric Temperatures"
+    ],
+    "accepted": [
+      0,
+      1
+    ]
+  },
+  {
+    "target": "QUASAR",
+    "locks": [
+      "Radio Sources"
+    ],
+    "banned": [
+      "Quasars"
+    ],
+    "max_internal": 0,
+    "candidates": [
+      "Quasar Analysis of Radio Sources",
+      "Quasars and Unresolved Active Sources at Radio Frequencies",
+      "Quantifying Uncertainty in Astrometry of Southern Radio Sources"
+    ],
+    "accepted": []
+  }
+]
