@@ -290,7 +290,7 @@ def _observed_lock(subject: str, lock: str) -> bool:
     """A target behind or near the observed object is not itself observed."""
     return bool(re.fullmatch(
         rf"(?:the )?(?:(?:spectra|images|maps|observations|measurements) of (?:the )?)?"
-        rf"{re.escape(lock.casefold())}(?: (?:over|during|across) .+)?",
+        rf"{re.escape(lock.casefold())}(?: (?:over|during|across|from) .+)?",
         subject,
     ))
 
