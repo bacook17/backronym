@@ -4,6 +4,30 @@ Use complete scientific passages for continued language-model training. Suitable
 
 The [review collection](#candidate-after-the-second-review) has 58,140 abstracts. For further work use the [subset after checking editorial marks](#third-review-of-the-printed-abstracts), with 58,137 abstracts. Neither set has been approved for training or redistribution.
 
+## Access, licenses and sharing
+
+Reviewed 13 December 2026. The [software license](../LICENSE) covers BACKRONYM code and documentation. Keep three separate records for source access, data reuse and any eventual model license.
+
+**Where the text came from.** The recorded bulk source is [Cornell University’s arXiv dataset, version 316](https://www.kaggle.com/datasets/Cornell-University/arxiv/versions/316). The 1,921,797,527-byte ZIP matches the [recorded run](arxiv-v316.json) and contains a single JSON metadata file. Only the abstract field supplies training prose. The [arXiv bulk guide](https://info.arxiv.org/help/bulk_data.html) links to Kaggle. A separate OAI-PMH sample and selected versioned PDFs supported spot checks. The pipeline does not ingest PDFs. File hashes establish which bytes we have. They cannot reconstruct every past HTTP request.
+
+**What can be shared.** Cornell’s dataset card applies [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) to the metadata. The [arXiv API terms](https://info.arxiv.org/help/api/tou.html) expressly allow storing, transforming and sharing descriptive metadata. Footnote 1 explicitly includes abstracts, titles, authors, identifiers and classification terms. The [metadata policy](https://info.arxiv.org/help/oa/metadataPolicy.html) allows commercial and noncommercial systems. These permissions do not extend to all full papers, PDFs, source files, figures or linked datasets. Check the [individual submission licenses](https://info.arxiv.org/help/license/index.html) before using any such content.
+
+**How the files were accessed.** Kaggle [documents dataset downloads](https://github.com/Kaggle/kaggle-api/blob/main/docs/datasets.md#kaggle-datasets-download). Its [service terms](https://www.kaggle.com/terms) also limit commercial and third-party use of the service and bulk copying of content. Sections 3–5 and 9 matter here. A sanctioned download route and a CC0 metadata label answer different questions. We have no evidence of a bulk crawl of arXiv article pages. We have not established blanket permission under Kaggle’s terms to mirror the hosted archive.
+
+**Recommended release path.** Share the preparation code, version, checksums, filtering decisions and counts. Keep the downloaded export private. Before training for release or offering a downloadable corpus, resolve the hosting terms or rebuild from [arXiv’s preferred OAI-PMH interface](https://info.arxiv.org/help/bulk_data.html) under its current terms. The legacy API limit is one connection and at most one request every three seconds across all machines. Recheck before harvesting. A new snapshot may have changed revisions, so record its date, hashes and differences before use. For a direct metadata release, preserve CC0 for the source metadata, cite Cornell and arXiv, link back to versioned records and document our edits. Consider CC0 for original collection work we control. Obtain owner approval before distribution.
+
+**Extra protection for authors.** We retained only papers with a declared CC BY 4.0 or CC0 1.0 license. These are paper-level labels, separate from the metadata dedication. The [latest candidate](arxiv-v316-editorial-review.json) has the following counts from the split provenance files.
+
+| Partition | CC BY 4.0 | CC0 1.0 | Total |
+| --- | ---: | ---: | ---: |
+| Training candidate | 50,675 | 1,623 | 52,298 |
+| Validation | 5,635 | 204 | 5,839 |
+| Combined | 56,310 | 1,827 | 58,137 |
+
+Keep credits, source links, supplied notices, license links and descriptions of changes alongside the records. Resolve the [byline issues](#review-author-boundaries) before publishing credits. For any material redistributed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), provide the required attribution and notices. Do not relabel someone else’s CC BY material as CC0.
+
+**Model weights.** No training has taken place. Prefer a base model permitting redistribution and commercial reuse. Check the exact checkpoint, tokenizer and adapter or merged-weight terms, preserve required notices, and test for reproduction of source passages. Choose the most permissive compatible terms for the parts we control with Ben’s approval. Neither the software license nor the metadata dedication determines the weight license.
+
 ## Run locally
 
 Use Python 3.10 or later and a UTF-8 JSON Lines file on disk. Run from the repository root.
@@ -43,12 +67,12 @@ Review the category counts and sample the results for boilerplate, near-duplicat
 
 We used [Cornell's arXiv metadata, version 316](https://www.kaggle.com/datasets/Cornell-University/arxiv/versions/316). The archive contains metadata and abstracts. The goal is to learn the language of astrophysics from passages that connect methods, objects and measurements. The input contains no name-generation labels.
 
-Download the pinned 1.92 GB archive once. The remaining commands work offline. Use fresh output paths and leave room for about 400 MB of derived files. The selector verifies the ZIP digest before reading its JSONL member directly.
+The command below records the original source. Check the [access terms](#access-licenses-and-sharing) before downloading. If the archive is already present, reuse it. The remaining commands work offline. Use fresh output paths and leave room for about 400 MB of derived files. The selector verifies the ZIP digest before reading its JSONL member directly.
 
 ```sh
 d=data/astronomy-v316
 mkdir -p "$d/reviewed"
-curl --fail --location 'https://api.kaggle.com/v1/datasets/download/Cornell-University/arxiv?datasetVersionNumber=316' -o "$d/arxiv.zip"
+test -f "$d/arxiv.zip" || curl --fail --location 'https://api.kaggle.com/v1/datasets/download/Cornell-University/arxiv?datasetVersionNumber=316' -o "$d/arxiv.zip"
 python tools/select_arxiv.py "$d/arxiv.zip" "$d/reviewed/selected.jsonl" \
     --sha256 c601dfcb53835899959006fc7ccd783bac8a7102926e24388451ebef4a07985f \
     > "$d/reviewed/selection.json"
