@@ -52,7 +52,7 @@ Only `[D]eblending [U]sing [S]pectral [T]emplates` qualifies. The second title h
 
 ## Remove or update
 
-Run the pair for the host you installed. For an update, build from a newer checkout in a fresh directory and repeat the install steps with that path.
+Run both removal commands for the host you installed. To replace the Skill, build into a new directory, add that directory as the marketplace, and reinstall the plugin using the steps above. This also picks up changed instructions when the plugin version stays the same. Start a fresh session to load the replacement.
 
 ```sh
 codex plugin remove backronym@backronym-local
@@ -68,4 +68,6 @@ claude plugin marketplace remove backronym-local
 
 On Linux we used temporary profiles with Codex CLI 0.172.0-alpha.2 and Claude Code 2.1.346. Both loaded the Skill from the local catalog and removed it successfully. The checker inside each installed copy accepted 19 of [49 draft names](../tests/fixtures/skill_checks.json) across ten requests, exactly matching the expected results. Claude Code's strict local validation passed. These checks exercised installation, discovery and verification. They did not run a paid assistant session or measure how often a model chooses the Skill on its own.
 
-Public listing needs separate approval. Claude Code's directory checks still require a license and recommend an icon. The owner must decide licensing before submission. Test the public installation path, automatic activation and upgrades separately. See the [distribution plan](ENDPOINTS.md).
+Both hosts also picked up changed instructions after reinstalling a fresh build at `0.1.0-dev.0` and after upgrading to `0.1.0-dev.1`. Claude Code kept old files in its cache and loaded the correct replacement after reinstalling.
+
+Public listing needs separate approval. Claude Code's directory checks still require a license and recommend an icon. The owner must decide licensing before submission. Public installation, automatic activation and public upgrades still need testing. See the [distribution plan](ENDPOINTS.md).
