@@ -59,3 +59,44 @@ a provider success rate or the effect of any individual wording change.
 The reason to remove the minimum is to avoid asking for filler. Future
 comparisons should track both the pass rate and how often at least one
 suggestion per project is worth keeping.
+
+## Would an editor keep the top name?
+
+On four fresh fictional projects, all 11 suggestions passed the spelling
+and phrase checks. Two assistant reviewers would keep the top name as
+written in **six of eight trials**. Looking beyond the top result brought
+that to **seven of eight**. Both reviewers wanted to edit three suggestions
+and keep the other eight.
+
+| Project | Task | Trial A, ranked order | Trial B, ranked order |
+| --- | --- | --- | --- |
+| PLUME | Map atmospheric escape using helium spectra | Keep, edit | Edit |
+| ECHO | Measure ultraviolet and optical delays in active galaxies | Keep | Keep |
+| DART | Correct rotation to diameter, keep “Asteroid” | Keep | Keep |
+| GLOW | Correct lens finding to shape measurement, keep “weak lensing” | Edit, keep | Keep, keep |
+
+For GLOW, the 55-point leader repeated “Lensed” and “lensing”. Both editors
+kept the 51-point alternative, “Galaxy Ellipticity Measurements for Optical
+weak lensing”. The editors judged scientific fit and wording only. For
+example, both kept the ECHO titles even though they take H from “wit**h**”.
+
+Two fresh assistant sessions each answered the same four briefs in order
+using the [178ae92](https://github.com/bacook17/backronym/commit/178ae925e0c0758d34cd617722e0f6ff882e80e3)
+request instructions and schemas without a checker. Each project allowed
+one internal letter. Only the two revision projects required phrases, so
+these results cannot isolate the effect of adding a required phrase.
+Both sessions flagged both misleading originals, so the checker withheld
+their overall scores.
+The same DART correction counted once in each trial.
+
+Two other assistant sessions saw shuffled titles alongside their briefs
+without rankings, letter markings, trial labels or original identifiers.
+Each exact title appeared once per project. They agreed on every decision,
+including rejecting both misleading originals. They may share biases.
+These simulations used no live provider calls or astronomer evaluations.
+
+The [saved examples](../examples/quality/reviews.json) include the project
+inputs, final responses with self-ratings, and both reviewers’ decisions
+and reasons keyed by exact title. The offline test command above replays
+the ranking and joins each title to those judgments. It excludes original
+assessments from suggestion counts.
