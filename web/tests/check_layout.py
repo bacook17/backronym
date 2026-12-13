@@ -145,13 +145,22 @@ def check(browser, width, height):
     expect(find("#expansion")).to_have_text("Bayesian Estimation of Asteroid Masses")
     find("#generate").click()
     expect(find("#expansion")).to_have_text(NAME)
+    find("#more").click()
+    expect(find("#requestSummary")).to_contain_text(NAME)
+    fits(page, "more options preview")
+    assert len(requests) == 2
+    find("#confirm").click()
+    expect(find("#fresh")).to_be_visible()
+    find("#historyPanel summary").click()
+    expect(find("#earlier button")).to_have_count(1)
+    fits(page, "repeats only")
     find("#revise").click()
     expect(find("#original")).to_have_value(NAME)
     find("#account").click()
     find("#disconnect").click()
     expect(find("#account")).to_have_text("Connect OpenRouter")
     assert not errors, errors
-    assert len(requests) == 2
+    assert len(requests) == 3
     context.close()
     print(f"Passed at {width} x {height}")
 
