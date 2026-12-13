@@ -93,7 +93,7 @@ The [recordings](../examples/clarifications.json) contain the six additional pai
 from backronym.models import _chat_json
 from tools.compare_clarifications import prompt_for
 
-schema = {"type": "object", "schema": {
+schema = {"type": "json_object", "schema": {
     "type": "object", "properties": {"object": {"type": "string"}},
     "required": ["object"], "additionalProperties": False,
 }}
