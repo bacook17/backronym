@@ -2,6 +2,7 @@
 
 import unittest
 
+from backronym import generate
 from backronym.suggest import propose
 from backronym.types import Request
 
@@ -75,6 +76,63 @@ class SuggestTests(unittest.TestCase):
         request = Request("QQZ", "Mapping nearby dwarf galaxies")
 
         self.assertEqual(propose(request), [])
+
+    def test_action_can_take_locked_method_as_its_complement(self):
+        result = generate(Request(
+            "DUST", "Deblend far-infrared emission from overlapping dust sources by "
+            "fitting spectral templates to multiband images.",
+            locks=("Spectral Templates",), max_internal=0,
+        ))
+
+        self.assertEqual(result.candidates[0].phrase, "Deblending Using Spectral Templates")
+
+    def test_method_object_can_come_from_unlisted_topic(self):
+        result = generate(Request(
+            "MUGP", "A project to measure halo sizes by fitting Gaussian profiles.",
+            max_internal=0,
+        ))
+
+        self.assertEqual(result.candidates[0].phrase, "Measuring Using Gaussian Profiles")
+
+    def test_field_can_qualify_its_associated_scientific_quantity(self):
+        result = generate(Request(
+            "LENS", "Estimate ellipticities for strong gravitational lensing in noisy images.",
+            locks=("Noisy Shapes",), max_internal=0,
+        ))
+
+        self.assertEqual(result.candidates[0].phrase, "Lensing Ellipticities with Noisy Shapes")
+
+    def test_activity_stays_with_its_own_subject(self):
+        request = Request(
+            "ORBIT", "Fit optical light curves of eclipsing binaries to estimate orbital "
+            "inclination and propagate photometric uncertainties.",
+            locks=("Binary Inclinations",), max_internal=2,
+        )
+
+        drafts = propose(request)
+
+        self.assertTrue(drafts)
+        for draft in drafts:
+            self.assertNotIn("orbital inclination", draft.casefold())
+            self.assertNotIn("light curve estimates", draft.casefold())
+
+    def test_negated_method_does_not_qualify_a_topic(self):
+        for exclusion in (". It does not use Bayesian inference.", " without Bayesian inference."):
+            with self.subTest(exclusion=exclusion):
+                result = generate(Request(
+                    "BEAR", "A tool for retrieving exoplanet atmospheres" + exclusion,
+                    max_internal=0,
+                ))
+
+                self.assertFalse(result.candidates)
+
+    def test_preserves_language_punctuation(self):
+        for language in ("C++", "C#"):
+            with self.subTest(language=language):
+                title = f"{language} Pulsar Reconstruction"
+                result = generate(Request("CPR", title, max_internal=0))
+
+                self.assertEqual(result.candidates[0].phrase, title)
 
 
 if __name__ == "__main__":
