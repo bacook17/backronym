@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "backronym"
+version = "0.1.0.dev0"
+description = "Find astronomy project names that spell a chosen word"
+requires-python = ">=3.10"
+readme = "README.md"
+dependencies = []
+
+[project.scripts]
+backronym = "backronym.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+backronym = ["static/*", "*.json", "*.txt", "*.md"]
+
+[project.optional-dependencies]
+local = ["llama-cpp-python>=0.3,<0.4"]

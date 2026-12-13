@@ -1,0 +1,416 @@
+"""Generate astronomy project names from a description using local vocabulary."""
+
+import re
+from collections.abc import Iterable
+
+from .types import Request
+
+
+# Each group describes one method or topic and its interchangeable names.
+_METHODS = (
+    ("autodiff", "automatic differentiation"),
+    ("machine learning", "ML"),
+    ("deep learning",),
+    ("neural networks",),
+    ("Gaussian processes", "GPs"),
+    ("Bayesian inference",),
+    ("nested sampling",),
+    ("Markov chain Monte Carlo", "MCMC"),
+    ("principal component analysis", "PCA"),
+    ("aperture photometry",),
+    ("difference imaging", "image subtraction"),
+    ("transit photometry",),
+    ("ray tracing",),
+    ("adaptive optics", "AO"),
+    ("radial velocities", "radial velocity"),
+    ("integral field spectroscopy", "integral-field spectroscopy"),
+    ("aperture synthesis",),
+    ("weak gravitational lensing", "weak lensing"),
+    ("smoothed particle hydrodynamics", "SPH"),
+)
+
+_METHOD_MODIFIERS = {
+    "bayesian inference": "Bayesian",
+    "machine learning": "Machine Learning",
+    "ml": "Machine Learning",
+    "deep learning": "Deep Learning",
+    "transit photometry": "Transit",
+    "radial velocities": "Radial Velocity",
+    "weak gravitational lensing": "Weak Lensing",
+    "ray tracing": "Ray-Traced",
+    "adaptive optics": "Adaptive Optics",
+}
+
+_SUBJECTS = (
+    (
+        "radio interferometric visibilities",
+        "radio interferometric data",
+        "radio visibilities",
+    ),
+    ("interferometric visibilities", "interferometric data"),
+    ("young stellar objects", "YSOs"),
+    ("protoplanetary disks", "protoplanetary discs"),
+    ("circumstellar disks", "circumstellar discs"),
+    ("neutral hydrogen", "HI", "H I"),
+    ("stellar metallicities",),
+    ("stellar abundances",),
+    ("exoplanet atmospheres", "extrasolar planet atmospheres"),
+    ("exoplanets", "extrasolar planets"),
+    ("radio bursts",),
+    ("fast radio bursts", "FRBs"),
+    ("stellar oscillations",),
+    ("pulsar timing",),
+    ("cosmic microwave background", "CMB"),
+    ("active galactic nuclei", "AGN"),
+    ("galaxy clusters", "clusters of galaxies"),
+    ("dwarf galaxies",),
+    ("gravitational waves",),
+    ("dark matter",),
+    ("spectral energy distributions", "SEDs"),
+    ("light curves",),
+    ("spectral cubes", "data cubes", "datacubes"),
+    ("molecular clouds",),
+    ("H II regions",),
+    ("planetary nebulae",),
+    ("supernova remnants", "SNRs"),
+    ("white dwarfs",),
+    ("binary stars", "stellar binaries"),
+    ("stellar spectra",),
+    ("redshift estimates",),
+    ("asteroid orbits",),
+    ("gravitational microlensing", "microlensing"),
+    ("interstellar medium", "ISM"),
+    ("transmission spectra", "transmission spectroscopy"),
+    ("infrared spectra", "infrared spectroscopy"),
+    ("stellar proper motions", "proper motions"),
+    ("X-ray binaries",),
+    ("dust extinction", "interstellar extinction"),
+    ("Hubble constant",),
+)
+
+_ABBREVIATIONS = (
+    ("young stellar objects", "YSOs"),
+    ("fast radio bursts", "FRBs"),
+    ("cosmic microwave background", "CMB"),
+    ("active galactic nuclei", "AGN"),
+    ("spectral energy distributions", "SEDs"),
+    ("supernova remnants", "SNRs"),
+    ("interstellar medium", "ISM"),
+)
+
+# Each activity has both a verbal form and title nouns used in astronomy.
+_ACTIVITIES = (
+    (r"fit(?:s|ting)?", "Fitting", ("Fitting", "Analysis", "Modeling")),
+    (r"search(?:es|ing)?(?:\s+for)?|find(?:s|ing)?", "Finding",
+     ("Search", "Identification", "Survey", "Census")),
+    (r"detect(?:s|ing|ion)?", "Detecting", ("Detection", "Identification", "Search")),
+    (r"identif(?:y|ies|ying|ication)", "Identifying", ("Identification", "Detection")),
+    (r"map(?:s|ping)?|atlas", "Mapping", ("Mapping", "Map", "Atlas")),
+    (r"survey(?:s|ing)?", "Surveying", ("Survey", "Census", "Catalog")),
+    (r"catalog(?:s|ing|uing|ue|ues)?", "Cataloging", ("Catalog", "Inventory", "Census")),
+    (r"analys(?:is|es)|analy[sz](?:e|es|ing)", "Analyzing", ("Analysis", "Characterization")),
+    (r"simulat(?:e|es|ing|ion|ions)", "Simulating", ("Simulation", "Modeling")),
+    (r"model(?:l?ing)|(?<=to )model|(?<=that )models?", "Modeling", ("Modeling", "Models")),
+    (r"predict(?:s|ing|ion|ions)?", "Predicting", ("Prediction", "Forecasting")),
+    (r"measur(?:e|es|ing|ement|ements)", "Measuring", ("Measurements", "Estimation")),
+    (r"estimat(?:e|es|ing|ion|ions)", "Estimating", ("Estimation", "Estimates", "Inference")),
+    (r"infer(?:s|ring|ence)?", "Inferring", ("Inference", "Estimation")),
+    (r"retriev(?:e|es|ing|al)", "Retrieving", ("Retrieval", "Inference")),
+    (r"classif(?:y|ies|ying|ication)", "Classifying", ("Classification", "Identification")),
+    (r"reconstruct(?:s|ing|ion)?", "Reconstructing", ("Reconstruction",)),
+    (r"calibrat(?:e|es|ing|ion)", "Calibrating", ("Calibration",)),
+    (r"track(?:s|ing)?", "Tracking", ("Tracking",)),
+    (r"extract(?:s|ing|ion)?", "Extracting", ("Extraction",)),
+    (r"reduc(?:e|es|ing|tion)", "Reducing", ("Reduction", "Processing")),
+    (r"compar(?:e|es|ing|ison)", "Comparing", ("Comparison",)),
+    (r"observ(?:e|es|ing|ation|ations)", "Observing", ("Observations",)),
+    (r"cross-match(?:es|ing)?", "Cross-Matching", ("Cross-Match",)),
+)
+
+_SOFTWARE = re.compile(r"\b(?:software|packages?|libraries|library|toolkits?|tools?|frameworks?|pipelines?|code)\b")
+_PLATFORMS = ("Python", "Julia", "MATLAB", "Rust", "Fortran")
+_LINKS = frozenset("a an and at by for from in of on the to using via with".split())
+_WORD = re.compile(r"[^\W_]+(?:[-'][^\W_]+)*")
+_RELATION = r"\b(?:using|via|with|in|on|around|from|across|through|towards?|at|for|of|to|by)\b"
+_END_TOPIC = re.compile(rf"\s+(?:{_RELATION}|\band\b|\bthat\b|\bwhich\b)\s+")
+_END_DETAIL = re.compile(r"\s+\b(?:using|via|with|from|through|for|to|by|and|which|that)\b\s+")
+_GENERIC = frozenset("analysis astronomical astronomy data method model models project research study work".split())
+_SINGULAR_HEADS = {
+    "axes": "axis",
+    "lens": "lens",
+    "mars": "mars",
+    "nebulae": "nebula",
+    "nuclei": "nucleus",
+    "spectra": "spectral",
+}
+_MAX_DRAFTS = 80
+
+
+def _contains(text: str, phrase: str) -> bool:
+    return f" {phrase.casefold()} " in f" {text} "
+
+
+def _mention_forms(phrase: str) -> Iterable[str]:
+    yield phrase
+    for expanded, short in _ABBREVIATIONS:
+        if _contains(phrase.casefold(), expanded):
+            yield re.sub(rf"\b{expanded}\b", short, phrase, flags=re.IGNORECASE)
+
+
+def _topic(fragment: str, max_words: int = 7) -> str:
+    phrase = re.sub(r"^(?:\b(?:a|an|the|new|our|their)\b\s+)+", "", fragment.strip())
+    if 1 <= len(phrase.split()) <= max_words and phrase not in _GENERIC:
+        return phrase
+    return ""
+
+
+def _compound(phrase: str) -> str:
+    """Use a singular attributive form when appending a title noun."""
+    if re.search(_RELATION, phrase, re.IGNORECASE):
+        return phrase
+    prefix, _, head = phrase.rpartition(" ")
+    if head.isupper() or head.endswith(("ss", "is", "us", "cs", "os", "nas")):
+        return phrase
+    if head in _SINGULAR_HEADS:
+        head = _SINGULAR_HEADS[head]
+    elif head.endswith("ies"):
+        head = f"{head[:-3]}y"
+    elif head.endswith(("ches", "shes", "xes", "sses", "zzes")):
+        head = head[:-2]
+    elif head.endswith("s") and len(head) > 3:
+        head = head[:-1]
+    return f"{prefix} {head}".strip()
+
+
+def _record(options: dict[str, int], phrase: str, weight: int) -> None:
+    if phrase:
+        options[phrase] = max(weight, options.get(phrase, 0))
+
+
+def _ranked(options: dict[str, int], limit: int) -> list[tuple[str, int]]:
+    return sorted(options.items(), key=lambda item: -item[1])[:limit]
+
+
+def _case_title(phrase: str, capitals: dict[str, str]) -> str:
+    words = []
+    for index, word in enumerate(phrase.split()):
+        if word in capitals:
+            words.append(capitals[word])
+        elif index and word in _LINKS:
+            words.append(word)
+        else:
+            words.append("-".join(part.capitalize() for part in word.split("-")))
+    return " ".join(words)
+
+
+def _rough_cost(phrase: str, target: str) -> tuple[int, int]:
+    """Estimate internal letters and skip costs without validating an alignment."""
+    folded = phrase.casefold()
+    letters = iter(folded)
+    if not all(char in letters for char in target):
+        return len(target) + 1, 0
+    words = re.findall(r"[^\W\d_]+", folded)
+    states = {0: (0, 0)}
+    for word in words:
+        skip = int(word not in _LINKS)
+        # An unused content word contributes a skip. Once a word has been
+        # entered, subsequent selected characters in it cost internal letters.
+        used: dict[int, tuple[int, int]] = {}
+        for index, char in enumerate(word):
+            for matched in range(len(target) - 1, -1, -1):
+                if char != target[matched]:
+                    continue
+                if matched in states:
+                    internal, skipped = states[matched]
+                    candidate = (internal + (index != 0), skipped)
+                    used[matched + 1] = min(candidate, used.get(matched + 1, candidate))
+                if matched in used:
+                    internal, skipped = used[matched]
+                    candidate = (internal + 1, skipped)
+                    used[matched + 1] = min(candidate, used.get(matched + 1, candidate))
+        states = {
+            matched: (cost[0], cost[1] + skip)
+            for matched, cost in states.items()
+        }
+        for matched, cost in used.items():
+            states[matched] = min(cost, states.get(matched, cost))
+    return states.get(len(target), (len(target) + 1, len(words)))
+
+
+def _source_options(description: str) -> tuple[
+    dict[str, int], dict[str, int], dict[str, int], list[tuple[int, str, tuple[str, ...]]]
+]:
+    topics: dict[str, int] = {}
+    methods: dict[str, int] = {}
+    details: dict[str, int] = {}
+    activities = []
+    for sentence_number, sentence in enumerate(re.split(r"[.!?;\n]", description)):
+        text = " ".join(_WORD.findall(sentence.casefold()))
+        if not text:
+            continue
+        action_starts = set()
+        for pattern, verb, nouns in _ACTIVITIES:
+            match = re.search(rf"\b(?:{pattern})\b", text)
+            if match:
+                action_starts.add(match.start())
+                tail = re.sub(r"^\s*(?:of|for)\s+", "", text[match.end():])
+                subject = _topic(_END_TOPIC.split(tail, maxsplit=1)[0])
+                position = sentence_number * len(description) + match.start()
+                activities.append((position, verb, nouns))
+                _record(topics, subject, 13)
+        for group in _SUBJECTS:
+            matches = [term for term in group if _contains(text, term)]
+            if matches:
+                for term in group:
+                    _record(topics, term.lower(), 11 if term in matches else 9)
+        for group in _METHODS:
+            matches = [term for term in group if _contains(text, term)]
+            if matches:
+                for term in group:
+                    _record(methods, term.lower(), 5 if term in matches else 4)
+        for match in re.finditer(_RELATION, text):
+            relation = match.group()
+            fragment = text[match.end():].strip()
+            if relation in {"using", "via", "with"}:
+                _record(methods, _topic(_END_TOPIC.split(fragment, maxsplit=1)[0]), 5)
+            elif relation in {"in", "on", "around", "from", "across", "toward", "towards", "at"}:
+                placement = _topic(_END_DETAIL.split(fragment, maxsplit=1)[0])
+                if placement and not re.match(r"^(?:a|the|some|various)$", placement):
+                    _record(details, f"{relation} {placement}", 6)
+            elif relation in {"of", "for"}:
+                start = len(text) - len(fragment)
+                if start not in action_starts:
+                    lead = _END_TOPIC.split(fragment, maxsplit=1)[0]
+                    subject = _topic(lead)
+                    if subject not in {"a", "an", "the"}:
+                        _record(topics, subject, 8)
+                    if subject and fragment.startswith(f"{lead} of "):
+                        nested = fragment[len(lead) + 4:]
+                        argument = _topic(_END_TOPIC.split(nested, maxsplit=1)[0])
+                        if argument:
+                            _record(topics, _topic(f"{subject} of {argument}"), 11)
+        if not topics:
+            _record(topics, _topic(_END_TOPIC.split(text, maxsplit=1)[0]), 5)
+
+    source_words = {word.casefold() for word in _WORD.findall(description)}
+    for platform in _PLATFORMS:
+        if platform.casefold() in source_words:
+            _record(details, f"in {platform.lower()}", 6)
+    unique_activities = {}
+    for activity in sorted(activities, key=lambda activity: activity[0]):
+        unique_activities.setdefault(activity[1], activity)
+    return topics, methods, details, list(unique_activities.values())[:3]
+
+
+def propose(request: Request) -> list[str]:
+    """Return a ranked shortlist of draft names for independent validation."""
+    source = request.description
+    target = request.target.lower()
+    if not re.fullmatch(r"[a-z]{2,16}", target):
+        return []
+    topics, methods, details, activities = _source_options(source)
+    locks = tuple(lock.strip() for lock in request.locks if lock.strip())
+    lock_keys = {lock.casefold() for lock in locks}
+    banned = {word.casefold() for word in request.banned}
+    capitals = {
+        word.casefold(): word
+        for word in _WORD.findall(source)
+        if len(word) > 1 and word[0].isupper() and word[1].isupper()
+    }
+    for proper in (
+        *_PLATFORMS,
+        *(short for _, short in _ABBREVIATIONS),
+        "HI", "H", "I", "II", "X-ray", "MCMC", "PCA", "SPH", "ML", "AO", "GPs",
+    ):
+        capitals[proper.casefold()] = proper
+
+    for key in sorted(lock_keys):
+        if key in methods:
+            _record(methods, key, 9)
+        elif key.startswith(("in ", "from ", "around ", "with ")):
+            _record(details, key, 9)
+        else:
+            _record(topics, key, 17)
+
+    if not activities:
+        activities = [(0, "", ("",))]
+    software = bool(_SOFTWARE.search(source.casefold()))
+    instruments = ("Framework", "Toolkit", "Pipeline", "Package") if software else ()
+    modifiers = list(dict.fromkeys(
+        _METHOD_MODIFIERS[method] for method in methods if method in _METHOD_MODIFIERS
+    ))[:3]
+    bases: dict[str, int] = {}
+    for subject, weight in _ranked(topics, 9):
+        for mention in _mention_forms(subject):
+            _record(bases, mention, weight)
+            compound = mention if mention.casefold() in lock_keys else _compound(mention)
+            for position, (_, verb, nouns) in enumerate(activities):
+                benefit = weight + 6 - position
+                if verb:
+                    _record(bases, f"{verb} {mention}", benefit)
+                for noun in nouns:
+                    if noun and not _contains(mention.casefold(), noun):
+                        _record(bases, f"{compound} {noun}", benefit)
+                        if noun != verb:
+                            relation = "for" if noun == "Search" else "of"
+                            _record(bases, f"{noun} {relation} {mention}", benefit - 2)
+                        for modifier in modifiers:
+                            _record(bases, f"{modifier} {compound} {noun}", benefit + 3)
+                            _record(bases, f"{modifier} {noun} of {mention}", benefit + 1)
+                        for instrument in instruments:
+                            _record(bases, f"{instrument} for {compound} {noun}", benefit - 2)
+            for instrument in instruments:
+                _record(bases, f"{instrument} for {mention}", weight + 1)
+
+    drafts: dict[str, int] = {}
+    for sentence in re.split(r"[.!?;\n]", source):
+        # A concise brief may already read as a title, including coordinated
+        # topics that the shorter topic fragments would otherwise split.
+        title = _topic(" ".join(_WORD.findall(sentence.casefold())), max_words=16)
+        _record(drafts, title, 16)
+
+    suffixes = _ranked(details, 8)
+    techniques = _ranked(methods, 4)
+    for base, weight in _ranked(bases, 120):
+        _record(drafts, base, weight)
+        for detail, detail_weight in suffixes:
+            for mention in _mention_forms(detail):
+                _record(drafts, f"{base} {mention}", weight + detail_weight)
+        for method, method_weight in techniques:
+            modifier = _METHOD_MODIFIERS.get(method, "")
+            if _contains(base.casefold(), method) or (modifier and _contains(base.casefold(), modifier)):
+                continue
+            _record(drafts, f"{base} with {method}", weight + method_weight)
+            _record(drafts, f"{base} using {method}", weight + method_weight - 1)
+            for detail, detail_weight in suffixes[:3]:
+                _record(drafts, f"{base} with {method} {detail}", weight + method_weight + detail_weight)
+
+    scored = []
+    for draft, weight in drafts.items():
+        if not draft or len(draft) > 256:
+            continue
+        name = _case_title(draft.casefold(), capitals)
+        # Locks retain the user's original typography and can serve as a
+        # topic, location, or method. A remaining single lock can be added
+        # as context if it could not fill a role in the draft.
+        missing = [lock for lock in locks if not _contains(name.casefold(), lock)]
+        variants = [name]
+        if len(missing) == 1:
+            variants.extend((f"{name} with {missing[0]}", f"{missing[0]} for {name}"))
+        for variant in variants:
+            for lock in locks:
+                variant = re.sub(rf"(?<!\w){re.escape(lock)}(?!\w)", lambda _: lock, variant, flags=re.IGNORECASE)
+            if banned.intersection(word.casefold() for word in _WORD.findall(variant)):
+                continue
+            internal, skipped = _rough_cost(variant, target)
+            if internal > len(target):
+                continue
+            overflow = max(0, internal - request.max_internal) if request.max_internal is not None else 0
+            if request.max_internal == 0:
+                overflow += skipped
+            missing_count = sum(not _contains(variant.casefold(), lock) for lock in locks)
+            score = weight - 5 * internal - 4 * skipped - 2 * (variant != name and len(missing) == 1)
+            scored.append(((missing_count, overflow, -score, len(variant), variant), variant))
+
+    scored.sort()
+    return list(dict.fromkeys(phrase for _, phrase in scored))[:_MAX_DRAFTS]
