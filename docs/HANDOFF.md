@@ -92,6 +92,8 @@ The first implementation was divided across six GPT-6.2 Sol agents in separate G
 
 ## 6. Open the project and reproduce the current behavior
 
+**Merge authority.** Read [AGENTS.md](../AGENTS.md) before integrating work. Ben authorizes Codex to merge routine internal changes after an independent agent review, resolution of significant findings and passing CI. External contributions, major architecture changes, model and training decisions, spending, releases, deployment and permissions require his explicit approval. This delegation does not change GitHub access or override branch protections.
+
 **Git checkpoint.** [bacook17/backronym](https://github.com/bacook17/backronym) is the new repository. The plan and this handoff are on `main`. The [first implementation](https://github.com/bacook17/backronym/pull/1) is on `feat/naming-app`. The second iteration on `feat/model-trials` builds on it with comparisons, offline vocabulary changes and selectable phrases. The third iteration on `feat/strict-names` adds the MIST example and uses the project description to supply missing initials before a required phrase. While under review, use the latest feature branch to run the prototype. After merge, use the latest `main`. Preserve the separate [2019 ACRONYM repository](https://github.com/bacook17/acronym) as a historical reference.
 
 ```sh
