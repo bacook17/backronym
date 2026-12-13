@@ -143,28 +143,37 @@ def _topic_forms(
 
 _METHOD_HEADS = frozenset(
     "analysis astrometry averages imaging inference interferometry lensing mapping masking "
-    "observations optimization photometry polarimetry spectroscopy spectropolarimetry tomography".split()
+    "observations optimization photometry polarimetry spectroscopy spectropolarimetry timing tomography".split()
 )
 _PAIR_HAZARD = re.compile(
-    r"\b(?:earlier|prior|previous\w*|published|separate|other|their|third-party|future|"
-    r"planned|hypothetical|simulated|proposed|reject\w*|instead|unrelated|ruled? out|comparison|compare\w*)\b"
+    r"\b(?:earlier|prior|previous\w*|published|separate|other|their (?:work|team|project)|third-party|future|"
+    r"planned|hypothetical|simulated|proposed|reject\w*|instead|unrelated|ruled? out|comparison (?!sources|stars)|compare\w*)\b"
 )
 
 
 def _supports_pair(request: Request, method: str, subject: str) -> bool:
     # Explicit pairs in multi-target projects. Check the object immediately
     # attached to this technique, not any occurrence in the same sentence.
-    m, s = (re.escape(phrase.casefold().replace("’", "'")) for phrase in (method, subject))
-    action = r"(?:study|measure|monitor|observe|map|track|image|resolve|analy[sz]e)"
+    method_key = method.casefold().replace("’", "'")
+    m = re.escape(method_key)
+    s = re.escape(subject.casefold().replace("’", "'"))
+    rejected = rf"\b(?:reject(?:ed|s)?|rul(?:e[sd]?|ing) out|(?:not|never) (?:use|using)) (?:the )?{m}\b"
+    if re.search(rejected, request.description.casefold().replace("’", "'")):
+        return False
+
+    action = r"(?:stud(?:y|ies)|measures?|monitors?|observes?|maps?|tracks?|images?|resolves?|analy[sz]es?)"
+    owner = r"(?:we |our (?:team|survey|project) )?"
     direct = re.compile(
-        rf"^(?:(?:(?:we |our (?:team|survey|project) )?(?:uses?|combines?) |our )?"
-        rf"{m} (?:of|for|tracks|measures|observes|monitors|to {action}) (?:the )?{s}"
-        rf"|(?:we )?{action} (?:the )?{s} (?:using|with|via|by) {m})"
-        rf"(?:$| (?:and|with|while|during|to|in|over) )"
+        rf"^(?:"
+        rf"(?:{owner}(?:use[sd]?|employ(?:s|ed)?|combine[sd]?|reports?) |our )?"
+        rf"{m} (?:only )?(?:of|for|tracks|measures|observes|monitors|to {action}) (?:the )?{s}"
+        rf"|{owner}{action} (?:the )?{s} (?:using|with|via|by) {m}"
+        rf"|(?:the )?{s} (?:is|are) (?:the )?targets? of our {m}"
+        rf")(?:$| (?:and|with|while|during|to|in|over|at|throughout|for) )"
     )
     ambiguous = False
     for clause in _clauses(request.description):
-        if not _contains(clause, method.casefold().replace("’", "'")):
+        if not _contains(clause, method_key):
             continue
         if _PAIR_HAZARD.search(clause):
             ambiguous = True
@@ -177,8 +186,11 @@ def _supports_pair(request: Request, method: str, subject: str) -> bool:
 
     # Keep established method titles when the researcher locks the method
     # during a second round. This reuses the ordinary single-subject check.
-    one_lock = replace(request, locks=(subject,), max_internal=0)
+    # Probe the canonical initials, so changing the requested spelling
+    # never changes which scientific relationship the composer recognizes.
     title = f"{method} of {subject}".casefold()
+    initials = "".join(word[0] for word in re.findall(r"[^\W_]+", title)).upper()
+    one_lock = replace(request, target=initials, locks=(subject,), banned=(), max_internal=0)
     return any(candidate.casefold() == title for candidate in compose_method(one_lock))
 
 
@@ -187,15 +199,13 @@ def paired_titles(request: Request) -> list[str] | None:
     if len(request.locks) != 2 or not all(lock.strip() for lock in request.locks):
         return None
     methods = [lock for lock in request.locks if lock.casefold().split()[-1] in _METHOD_HEADS]
-    if len(methods) != 1 or not matches_constraints(request.description, request.locks, ()):
+    if len(methods) != 1:
         return None
     method, = methods
     subject = next(lock for lock in request.locks if lock != method)
     if matches_constraints(method, (subject,), ()) or matches_constraints(subject, (method,), ()):
         return None
     options = [f"{method} of {subject}", f"{method} for {subject}", f"{subject} with {method}"]
-    if not any(align(request.target, title, request.max_internal) for title in options):
-        return None
     if not _supports_pair(request, method, subject):
         return []
     for title in options:
@@ -203,7 +213,7 @@ def paired_titles(request: Request) -> list[str] | None:
             request.target, title, request.max_internal
         ):
             return [title]
-    return []
+    return None  # Other supported phrasings may still fit.
 
 
 def compose(request: Request, terms: dict[str, list[str]]) -> list[str]:

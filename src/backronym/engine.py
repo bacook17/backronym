@@ -65,4 +65,12 @@ def generate(
                 drafts.extend(compose.compose_method(req, method))
 
     ranked = rank_drafts(req, drafts)
+    if not ranked.candidates and len(req.locks) == 2 and model_path is None and answers is None:
+        from .compose import paired_titles
+
+        if paired_titles(req) == []:
+            return replace(ranked, message=(
+                "Could not link the two locked phrases. State which technique you use on "
+                "which target in one sentence, or remove a lock."
+            ))
     return replace(ranked, candidates=ranked.candidates[:req.limit])

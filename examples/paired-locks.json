@@ -1,0 +1,290 @@
+[
+  {
+    "request": {
+      "target": "USBS",
+      "description": "We use ultraviolet spectroscopy for blue stragglers and optical photometry for horizontal branch stars in the same cluster.",
+      "locks": [
+        "Ultraviolet Spectroscopy",
+        "Blue Stragglers"
+      ],
+      "banned": [],
+      "max_internal": 0,
+      "limit": 1
+    },
+    "supported": true,
+    "prompt_sha256": "643250561b0f4050847e7b395939bada60f79e1e95e02c9db9ec4ef0406385c7",
+    "reply": "{\"candidates\": [\"UvSb\", \"UvSb\"]}"
+  },
+  {
+    "request": {
+      "target": "USBS",
+      "description": "We use ultraviolet spectroscopy for horizontal branch stars and optical photometry for blue stragglers in the same cluster.",
+      "locks": [
+        "Ultraviolet Spectroscopy",
+        "Blue Stragglers"
+      ],
+      "banned": [],
+      "max_internal": 0,
+      "limit": 1
+    },
+    "supported": false,
+    "prompt_sha256": "9f20b6f6aa6568223daf6b525f16a5f4e8076df5534df9b21b01ae03c1ba37d8",
+    "reply": "{\"candidates\": [\"UvSb\", \"UvSb\"]}"
+  },
+  {
+    "request": {
+      "target": "XRIPWN",
+      "description": "Our survey combines X-ray imaging of pulsar wind nebulae with radio polarimetry of shell remnants.",
+      "locks": [
+        "X-ray Imaging",
+        "Pulsar Wind Nebulae"
+      ],
+      "banned": [],
+      "max_internal": 0,
+      "limit": 1
+    },
+    "supported": true,
+    "prompt_sha256": "3b03eae1c30740ad8d8168f51496257a6bdd2f5dc2cb577f01374b282a04d48b",
+    "reply": "{\"candidates\": [\"XrayImaging\", \"XrayImaging\"]}"
+  },
+  {
+    "request": {
+      "target": "XRIPWN",
+      "description": "Our survey combines radio polarimetry of pulsar wind nebulae with X-ray imaging of shell remnants.",
+      "locks": [
+        "X-ray Imaging",
+        "Pulsar Wind Nebulae"
+      ],
+      "banned": [],
+      "max_internal": 0,
+      "limit": 1
+    },
+    "supported": false,
+    "prompt_sha256": "20788cceaaa93df5bf3bfa7ea52dfd26fafc31d65c700183f3b47f1dcf059856",
+    "reply": "{\"candidates\": [\"X-ray Imaging\", \"Pulsar Wind Nebulae\"]}"
+  },
+  {
+    "request": {
+      "target": "CIDD",
+      "description": "We compare the dust rings in debris disks and transition disks. We observe the former with coronagraphic imaging and the latter with millimeter interferometry.",
+      "locks": [
+        "Coronagraphic Imaging",
+        "Debris Disks"
+      ],
+      "banned": [],
+      "max_internal": 0,
+      "limit": 1
+    },
+    "supported": true,
+    "prompt_sha256": "05d06a59eef71801bb3c0ea5d336d018b33e9ee9f812765f98821590f11c2dac",
+    "reply": "{\"candidates\": [\"Cid\", \"D\"]}"
+  },
+  {
+    "request": {
+      "target": "CIDD",
+      "description": "We compare the dust rings in debris disks and transition disks. We observe the latter with coronagraphic imaging and the former with millimeter interferometry.",
+      "locks": [
+        "Coronagraphic Imaging",
+        "Debris Disks"
+      ],
+      "banned": [],
+      "max_internal": 0,
+      "limit": 1
+    },
+    "supported": false,
+    "prompt_sha256": "0c8a60c4685442e305fe170777cd3cc0f29935e6924475e7f3660298d3f2c27a",
+    "reply": "{\"candidates\": [\"Cid\", \"CidD\"]}"
+  },
+  {
+    "request": {
+      "target": "OPB",
+      "description": "We monitor blazars and radio galaxies for changes in jet activity. Our optical polarimetry tracks the blazars, while our radio imaging follows the radio galaxies.",
+      "locks": [
+        "Optical Polarimetry",
+        "Blazars"
+      ],
+      "banned": [],
+      "max_internal": 0,
+      "limit": 1
+    },
+    "supported": true,
+    "prompt_sha256": "7fbe6e7c43b704449d013ed4b0d06611b3fa87c18bad1656ce81903971d5a2a1",
+    "reply": "{\"candidates\": [\"OptiPolar\", \"OptiBlaz\"]}"
+  },
+  {
+    "request": {
+      "target": "OPB",
+      "description": "We monitor blazars and radio galaxies for changes in jet activity. Our optical polarimetry tracks the radio galaxies, while our radio imaging follows the blazars.",
+      "locks": [
+        "Optical Polarimetry",
+        "Blazars"
+      ],
+      "banned": [],
+      "max_internal": 0,
+      "limit": 1
+    },
+    "supported": false,
+    "prompt_sha256": "1df9902274fdab52858564f12821e07964aca1dd973a1b4eae0bcce192f4cbfa",
+    "reply": "{\"candidates\": [\"OptiPolar\", \"OptiPolar\"]}"
+  },
+  {
+    "request": {
+      "target": "LPACV",
+      "description": "We study atmospheric motions in Cepheid variables and RR Lyrae stars. We use line profile analysis for the Cepheid variables and radial velocity fitting for the RR Lyrae stars.",
+      "locks": [
+        "Line Profile Analysis",
+        "Cepheid Variables"
+      ],
+      "banned": [],
+      "max_internal": 0,
+      "limit": 1
+    },
+    "supported": true,
+    "prompt_sha256": "1b9e9aa1ea014fa817e6104fffc12015bee0d61d925858b8e4807e3821eea843",
+    "reply": "{\"candidates\": [\"LineProfileAnalysis\", \"CepheidVariables\"]}"
+  },
+  {
+    "request": {
+      "target": "LPACV",
+      "description": "We study atmospheric motions in Cepheid variables and RR Lyrae stars. We use radial velocity fitting for the Cepheid variables and line profile analysis for the RR Lyrae stars.",
+      "locks": [
+        "Line Profile Analysis",
+        "Cepheid Variables"
+      ],
+      "banned": [],
+      "max_internal": 0,
+      "limit": 1
+    },
+    "supported": false,
+    "prompt_sha256": "6c655c47fd962b7c36cd1e2f9dc0e67313ed551bc31e84ffa97e7439fbc9f507",
+    "reply": "{\"candidates\": [\"LineProfileAnalysis\", \"CepheidVariables\"]}"
+  },
+  {
+    "request": {
+      "target": "ISSP",
+      "description": "Solar prominences are the targets of our imaging spectroscopy, while we observe sunspots with broadband cameras.",
+      "locks": [
+        "Imaging Spectroscopy",
+        "Solar Prominences"
+      ],
+      "banned": [],
+      "max_internal": 0,
+      "limit": 1
+    },
+    "supported": true,
+    "prompt_sha256": "52bfa1a9b6ebf0c44a34617e7958c9692144cbc55170b456536ca8556c0bf49d",
+    "reply": "{\"candidates\": [\"ImagingSpectroscopy\", \"SolarProminences\"]}"
+  },
+  {
+    "request": {
+      "target": "ISSP",
+      "description": "Sunspots are the targets of our imaging spectroscopy, while we observe solar prominences with broadband cameras.",
+      "locks": [
+        "Imaging Spectroscopy",
+        "Solar Prominences"
+      ],
+      "banned": [],
+      "max_internal": 0,
+      "limit": 1
+    },
+    "supported": false,
+    "prompt_sha256": "47a50200df624caf1df833ee4714cdac15ab2f3c1f24d139972e3989d380075d",
+    "reply": "{\"candidates\": [\"Imsp\", \"Isps\"]}"
+  },
+  {
+    "request": {
+      "target": "RTMP",
+      "description": "We measure the spin evolution of millisecond pulsars. Our team uses radio timing for this measurement and checks the results against an earlier group's gamma-ray timing solution.",
+      "locks": [
+        "Radio Timing",
+        "Millisecond Pulsars"
+      ],
+      "banned": [],
+      "max_internal": 0,
+      "limit": 1
+    },
+    "supported": true,
+    "prompt_sha256": "8ca29cd90f81d80ab03bc54f41a5672c06452fa615e2033e0a1830ba58c46017",
+    "reply": "{\"candidates\": [\"RtMp\", \"RtMp\"]}"
+  },
+  {
+    "request": {
+      "target": "RTMP",
+      "description": "We measure the spin evolution of millisecond pulsars. Our team uses gamma-ray timing for this measurement and checks the results against an earlier group's radio timing solution.",
+      "locks": [
+        "Radio Timing",
+        "Millisecond Pulsars"
+      ],
+      "banned": [],
+      "max_internal": 0,
+      "limit": 1
+    },
+    "supported": false,
+    "prompt_sha256": "74c077f48d42e703149e2ee9dbc318fdc925ff7a611674c1bddb3c78c1b623fa",
+    "reply": "{\"candidates\": [\"RtMp\", \"RtMp\"]}"
+  },
+  {
+    "request": {
+      "target": "DPEB",
+      "description": "We use differential photometry only for eclipsing binaries, with nearby constant stars serving as comparison sources. For spotted stars we measure radial velocities instead.",
+      "locks": [
+        "Differential Photometry",
+        "Eclipsing Binaries"
+      ],
+      "banned": [],
+      "max_internal": 0,
+      "limit": 1
+    },
+    "supported": true,
+    "prompt_sha256": "e7f52753a2937b82f5def3e4b54111f79a16e6cba054e2380b3f85feaf7cab00",
+    "reply": "{\"candidates\": [\"Dex\", \"Dexi\"]}"
+  },
+  {
+    "request": {
+      "target": "DPEB",
+      "description": "We use differential photometry only for spotted stars, with nearby constant stars serving as comparison sources. For eclipsing binaries we measure radial velocities instead.",
+      "locks": [
+        "Differential Photometry",
+        "Eclipsing Binaries"
+      ],
+      "banned": [],
+      "max_internal": 0,
+      "limit": 1
+    },
+    "supported": false,
+    "prompt_sha256": "c3fe8130b085db8a45021a2783c2c170616c8378f975623cbd36e89b2738955d",
+    "reply": "{\"candidates\": [\"DopeB\", \"DopeB\"]}"
+  },
+  {
+    "request": {
+      "target": "SMPC",
+      "description": "Our goal is to trace the dust distribution in prestellar cores. We chose submillimeter mapping over near-infrared extinction measurements for these objects.",
+      "locks": [
+        "Submillimeter Mapping",
+        "Prestellar Cores"
+      ],
+      "banned": [],
+      "max_internal": 0,
+      "limit": 1
+    },
+    "supported": true,
+    "prompt_sha256": "9e80d36c3d3bda862c694e6b6855058ec06e7691c66115d0cae39f931bfb8d20",
+    "reply": "{\"candidates\": [\"Smmpc\", \"Smmpc\"]}"
+  },
+  {
+    "request": {
+      "target": "SMPC",
+      "description": "Our goal is to trace the dust distribution in prestellar cores. We chose near-infrared extinction measurements over submillimeter mapping for these objects.",
+      "locks": [
+        "Submillimeter Mapping",
+        "Prestellar Cores"
+      ],
+      "banned": [],
+      "max_internal": 0,
+      "limit": 1
+    },
+    "supported": false,
+    "prompt_sha256": "2e64a4a296c0ec4df4e9511b2a91225ae72457df22afa1c57abade145a5b046f",
+    "reply": "{\"candidates\": [\"Smpc\", \"Smpc\"]}"
+  }
+]
