@@ -49,6 +49,17 @@ def rejection(issue):
     raise AssertionError(f"Unknown rejection reason: {issue}")
 
 
+def replay_hosted(payload, review):
+    fields = dict(payload)
+    ratings = [dict(row, reason="Recorded judgment.") for row in fields.pop("reviews")]
+    req = Request(description="Fictional test.", **fields)
+    original = ratings.pop(0) if review else None
+    return hosted.replay(
+        req, {"reviews": ratings, "original": original},
+        original=original["phrase"] if original else None,
+    )
+
+
 class InterfaceParityTests(unittest.TestCase):
     def test_packaged_checker_matches_library(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -74,21 +85,14 @@ class InterfaceParityTests(unittest.TestCase):
     def test_hosted_replay_matches_library(self):
         for payload, accepted, review in cases():
             with self.subTest(target=payload["target"]):
-                fields = dict(payload)
-                ratings = [dict(row, reason="Recorded judgment.") for row in fields.pop("reviews")]
-                req = Request(description="Fictional test.", **fields)
-                original = ratings.pop(0) if review else None
-                result = hosted.replay(
-                    req, {"reviews": ratings, "original": original},
-                    original=original["phrase"] if original else None,
-                )
+                result = replay_hosted(payload, review)
                 rows = review_batch(payload)["reviews"]
                 indices = sorted(accepted, key=lambda i: -rows[i]["overall"])[:5]
                 self.assertEqual(
                     [(item["marked"], item["score"]) for item in result["suggestions"]],
                     [(rows[i]["marked"], rows[i]["overall"]) for i in indices],
                 )
-                if original:
+                if review:
                     self.assertEqual(result["original"]["marked"], rows[0]["marked"])
                     self.assertEqual(result["original"]["score"], rows[0]["overall"])
 
@@ -115,6 +119,7 @@ class InterfaceParityTests(unittest.TestCase):
                 for row in rows:
                     row["issues"] = sorted(map(rejection, row["issues"]))
                 self.assertEqual(page["rows"], rows)
+                self.assertEqual(page["counts"], replay_hosted(payload, review)["counts"])
                 indices = sorted(accepted, key=lambda i: -rows[i]["overall"])[:5]
                 if review:
                     indices.insert(0, 0)  # Keep the original first even when rejected.

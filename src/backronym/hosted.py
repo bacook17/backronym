@@ -6,7 +6,7 @@ import re
 
 from ._payload import build_payload
 from ._transport import HostedError, post_completion
-from .align import align
+from .align import align, matches_constraints
 from .review import _review, read_batch
 from .types import Request
 from .verification import _text, validate
@@ -87,6 +87,8 @@ def replay(request: Request, reply: dict, *, original: str | None = None) -> dic
         assessment = _assess(req, phrase, reply.get("original"))
         seen.add(phrase.casefold())
 
+    passed = 0
+    distinct = set()
     suggestions = []
     for item in rows:
         if not isinstance(item, dict):
@@ -95,11 +97,16 @@ def replay(request: Request, reply: dict, *, original: str | None = None) -> dic
         if not isinstance(raw, str) or len(raw) > 256:
             continue
         phrase = _line(raw, 256)
-        if not phrase or phrase.casefold() in seen:
+        if not phrase:
             continue
+        key = phrase.casefold()
         result = _assess(req, phrase, item)
-        if result["score"] is not None:
-            seen.add(phrase.casefold())
+        # Count every mechanically valid draft before judging fit or removing repeats.
+        if result["marked"] is not None and matches_constraints(phrase, req.locks, req.banned):
+            passed += 1
+            distinct.add(key)
+        if result["score"] is not None and key not in seen:
+            seen.add(key)
             suggestions.append(result)
     suggestions.sort(key=lambda row: row["score"], reverse=True)
     question = ""
@@ -108,7 +115,12 @@ def replay(request: Request, reply: dict, *, original: str | None = None) -> dic
             "What should the revised name emphasize?" if original else
             "What are you measuring or building, and how?"
         )
-    return {"original": assessment, "suggestions": suggestions[:req.limit], "question": question}
+    shortlist = suggestions[:req.limit]
+    counts = {
+        "returned": len(rows), "passed": passed, "distinct": len(distinct),
+        "ranked": len(suggestions), "shown": len(shortlist),
+    }
+    return {"original": assessment, "suggestions": shortlist, "question": question, "counts": counts}
 
 
 def run(
@@ -137,5 +149,9 @@ def run(
             if match:
                 needed.append(max(1, match.internal))
     if needed and recheck(min(needed)) is True:
-        return replay(replace(req, max_internal=min(needed)), reply, original=original)
+        relaxed = replay(replace(req, max_internal=min(needed)), reply, original=original)
+        # Preserve the first pass for comparisons even when a local recheck succeeds.
+        relaxed["recheck_counts"] = relaxed["counts"]
+        relaxed["counts"] = result["counts"]
+        return relaxed
     return result
