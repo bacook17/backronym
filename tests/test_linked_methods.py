@@ -75,6 +75,19 @@ class LinkedMethodTests(unittest.TestCase):
 
                 self.assertEqual(compose_method(request), [])
 
+    def test_nearby_objects_and_alternative_hosts_are_not_targets(self):
+        for target, lock, brief in (
+            ("PCAVS", "Variable Stars", "We measure spectra of galaxies in fields surrounding variable stars. "
+             "We use principal component analysis to analyze these spectra."),
+            ("DIMS", "Mira Stars", "We use direct imaging to resolve sources in a crowded field. "
+             "These images allow us to study galaxies behind Mira stars."),
+            ("RIMS", "Mira Stars", "Measure masers around Mira stars or red supergiants. " + INTERFEROMETRY),
+            ("RIMS", "Mira Stars", "Measure masers around Mira stars and red supergiants. " + INTERFEROMETRY),
+        ):
+            with self.subTest(brief=brief):
+                request = Request(target, brief, locks=(lock,), max_internal=0)
+                self.assertFalse(generate(request).candidates)
+
     def test_ambiguous_hosts_and_excluded_words_prevent_a_title(self):
         brief = "Measure masers around Mira stars and around young stellar objects. " + INTERFEROMETRY
         request = Request("RIMS", brief, locks=("Mira Stars",), max_internal=0)

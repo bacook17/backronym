@@ -286,6 +286,15 @@ def _output_matches(clause: str, reference: str) -> bool:
     return expected is None or bool(expected.search(clause))
 
 
+def _observed_lock(subject: str, lock: str) -> bool:
+    """A target behind or near the observed object is not itself observed."""
+    return bool(re.fullmatch(
+        rf"(?:the )?(?:(?:spectra|images|maps|observations|measurements) of (?:the )?)?"
+        rf"{re.escape(lock.casefold())}(?: (?:over|during|across) .+)?",
+        subject,
+    ))
+
+
 def _linked_methods(description: str, lock: str) -> Iterable[str]:
     """Yield techniques connected to a lock by adjacent affirmative sentences."""
     sentences = []
@@ -314,7 +323,7 @@ def _linked_methods(description: str, lock: str) -> Iterable[str]:
             for frame in _LINKED_GOALS:
                 if (goal := frame.match(after)) and _output_matches(before, goal[1]):
                     action = _OBSERVING_ACTION.match(goal[2])
-                    if action and _contains(_NEW_ACTION.split(action[1], maxsplit=1)[0], lock):
+                    if action and _observed_lock(action[1], lock):
                         if not any(_contains(clause, method) for clause in rejected):
                             yield method
                     break
@@ -326,7 +335,7 @@ def _linked_methods(description: str, lock: str) -> Iterable[str]:
         if any(_contains(clause, method) for clause in rejected):
             continue
         observed_object = _NEW_ACTION.split(observed[1], maxsplit=1)[0]
-        if (reference := re.fullmatch(_DATA_REFERENCE, subject)) and _contains(observed_object, lock):
+        if (reference := re.fullmatch(_DATA_REFERENCE, subject)) and _observed_lock(observed[1], lock):
             if _output_matches(before, reference[1]):
                 yield method
             continue
@@ -338,7 +347,11 @@ def _linked_methods(description: str, lock: str) -> Iterable[str]:
                 rf"(?<!\S)(\S+) {_HOST_RELATION} (?:the )?{re.escape(lock.casefold())}(?!\S)",
                 observed_object,
             )
-            if len(sites) == 1 and host:
+            alternatives = re.search(
+                rf"\bor\b|\b{re.escape(lock.casefold())} (?:and|as well as|along with)\b",
+                observed[1],
+            )
+            if len(sites) == 1 and host and not alternatives:
                 feature = _compound(host[1])
                 if feature == _compound(part[1]) and feature not in _GENERIC_FEATURES:
                     yield method
