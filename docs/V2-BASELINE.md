@@ -100,3 +100,68 @@ python tools/v2.py compare data/control-assistant.json --projects data/controls.
 
 These results describe one assistant simulation. No remote provider was
 called, and no local result is implied for this new set.
+
+## Do four worked examples help?
+
+On 13 December 2026 we repeated the public six-project comparison on the
+same local GGUF, once with four worked examples and once without. **Neither
+condition produced a usable name.** With examples, the model flagged
+two of three inaccurate originals. One explanation for DUST falsely said
+the proposed name contained “planet.” The word appeared in the exclusion
+list. Count a correct verdict separately from a sound explanation.
+All three originals contained errors, so this trial cannot measure false
+alarms on accurate names.
+
+| First attempts | Plain | Four examples |
+| --- | ---: | ---: |
+| Completed replies | 6 | 6 |
+| Empty lists | 2 | 0 |
+| Drafts returned | 20 | 6 |
+| Started with the wrong letter | 17 | 6 |
+| Right first letter but remaining letters impossible in order | 1 | 0 |
+| Missed a required phrase | 14 | 4 |
+| Failed at least one mechanical check | 18/20 | 6/6 |
+| Displayed after checking and removing the original | 1 | 0 |
+| Projects with a usable first choice | 0/6 | 0/6 |
+| Incorrect originals flagged | 0/3 | 2/3 |
+| Total prompt tokens | 4,043 | 6,899 |
+| Total completion tokens | 2,019 | 475 |
+
+A missing phrase can coincide with a spelling error. In either run,
+loosening the internal-letter limit alone would have rescued zero drafts.
+All six projects received a draft with examples, but **every draft started
+with the wrong letter**. We will test the [optional initials rule](V2.md#can-the-local-decoder-help-spell-the-acronym)
+to see whether keeping the letters in order leaves room for good science.
+
+The plain replies exactly reproduced the earlier six decoded replies. We
+reused the two prior blind rejections after verifying the sole displayed
+title and project matched exactly. There were no new titles to judge.
+One seed on a small development set cannot establish a causal effect on
+quality. The system instructions describe the final target before the
+examples with other targets. A small model may find that confusing.
+
+### Replay and checks
+
+Use the [worked-example commands](V2.md#try-four-worked-examples-with-unchanged-weights)
+with recorder revision `52ddfba` and the same GGUF, schema, temperature,
+seed, context and output cap as above. We ran the examples condition first.
+Replaying using `29d9b51` also reports reasons for discarded drafts.
+
+```sh
+python tools/v2.py compare data/demos/plain.json data/demos/examples.json \
+  --compare-prompts --verdicts data/demos/key.json --votes data/demos/votes.json
+```
+
+Plain and example suite hashes begin with `e5c34ac1` and `bd60a209`.
+An offline check using the GGUF vocabulary and a mock completion call
+reconstructed all 12 rendered conversations. Every system instruction,
+example and final user message arrived in order. The longest prompt was
+1,180 tokens, leaving room for the full 896-token reply in a 4,096-token
+context. This checks formatting, not whether the model followed the text.
+
+The comparison produced byte-identical scores with the source checkout
+and with a clean offline install of the Python wheel built at `cdab1b5`.
+The package source did not change between these revisions. Both runs
+used the comparison scripts from the checkout. The offline install
+tested replay. It did not install a new inference runtime or test trained
+weights.
