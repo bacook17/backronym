@@ -163,7 +163,7 @@ alarms on accurate names.
 A missing phrase can coincide with a spelling error. In either run,
 loosening the internal-letter limit alone would have rescued zero drafts.
 All six projects received a draft with examples, but **every draft started
-with the wrong letter**. We will test the [optional initials rule](V2.md#can-the-local-decoder-help-spell-the-acronym)
+with the wrong letter**. We then tested the [optional initials rule](V2.md#can-the-local-decoder-help-spell-the-acronym)
 to see whether keeping the letters in order leaves room for good science.
 
 The plain replies exactly reproduced the earlier six decoded replies. We
@@ -198,3 +198,62 @@ The package source did not change between these revisions. Both runs
 used the comparison scripts from the checkout. The offline install
 tested replay. It did not install a new inference runtime or test trained
 weights.
+
+## Can the model write a usable title if we enforce the initials?
+
+**One project got a usable name.** On 13 December 2026 both blind
+editors kept the first SPIN result, “Search for pulsars in nebulae.”
+The project searches for pulsars and makes no claim to
+measure their rotation. The name leaves out the restriction to nearby
+nebulae. Two longer alternatives joined several words together and both
+editors marked them for editing.
+
+We repeated the same public prompts with a [rule for the initials](V2.md#can-the-local-decoder-help-spell-the-acronym)
+applied while writing each title. The local model still chose the words.
+The normal spelling, required phrase and exclusion checks ran afterward.
+
+| First attempts | Plain | Initials required |
+| --- | ---: | ---: |
+| Completed replies / empty lists | 6 / 2 | 6 / 2 |
+| Drafts returned | 20 | 20 |
+| Spelled the target within its letter budget | 2 | 20 |
+| Passed spelling and wording | 2 | 11 |
+| Discarded by hard checks | 90% | 45% |
+| Distinct passing titles after removing the original | 1 | 5 |
+| Projects with at least one displayed title | 1/6 | 3/6 |
+| Projects with a usable first choice | 0/6 | 1/6 |
+| Inaccurate originals flagged | 0/3 | 0/3 |
+
+All 20 new drafts matched the initials rule. Nine missed a required
+phrase, including one that also used a banned term. Of the 11 passes,
+five were repeats and one was a copy of the original. TIDE and SNOW
+still had no drafts. Both editors rejected the displayed VEIL and FLUX
+revisions. VEIL still confused expansion with evaporation. FLUX still
+claimed a luminosity measurement where the project reported durations.
+
+This one small test supports separating spelling from scientific
+judgment. The initials rule leaves out valid internal-letter spellings,
+and meeting it did little for the revision task. Keep this as an
+experimental comparison. Do not substitute it for the user's spelling
+settings or the application's checks.
+
+### Reproduce the initials comparison
+
+Record with `431eb59` and the [same GGUF and settings](#reproduction-and-limits).
+Use the plain control from the worked-example comparison. We checked
+that both sets of messages, checkpoint, runtime, seed, temperature and
+output cap matched. Both used 4,043 prompt tokens. The initials replies
+used 2,071 completion tokens. The initials suite digest begins with
+`7347ba94`. Use the scoring script at `92ebbd3` or later.
+
+```sh
+python tools/v2.py compare data/demos/plain.json data/initials/trial.json \
+  --compare-initials --verdicts data/demos/key.json --votes data/initials/votes.json
+```
+
+Two independent AI editors judged all six pooled titles with scores,
+ranks and source labels hidden. Both decisions on the one repeated
+plain title matched the previous blind review. We retained those earlier
+votes. Scoring agreed byte for byte across the source checkout, the
+installed wheel and the V1 application code. There was no training,
+live provider call or use of the 12 reserved projects.
