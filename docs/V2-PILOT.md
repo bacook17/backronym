@@ -12,6 +12,12 @@ prompt. Include accurate and inaccurate originals in any naming pilot.
 Keep the [astronomy-language experiment](V2-DIRECT.md#first-language-baseline)
 separate.
 
+The [matched input comparison](V2-BASELINE.md#does-matching-the-proposed-training-prompt-change-the-result)
+also yielded one usable first choice with the initials rule. It changed
+from SPIN to DUST. Use ordinary decoding as the primary comparison for
+the pilot, preserving the user's spelling budget. Keep the initials
+experiment as a separate diagnostic on public cases.
+
 ## What would need approval?
 
 1. **Checkpoint.** My first choice for a controlled pilot is the pinned

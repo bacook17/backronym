@@ -257,3 +257,67 @@ plain title matched the previous blind review. We retained those earlier
 votes. Scoring agreed byte for byte across the source checkout, the
 installed wheel and the V1 application code. There was no training,
 live provider call or use of the 12 reserved projects.
+
+## Does matching the proposed training prompt change the result?
+
+The [template check](V2-PREFLIGHT.md#match-the-actual-local-prompt-to-the-training-format)
+found four missing tokens before each answer. On 13 December 2026 we
+tested the corrected setting on the same six public projects. With ordinary
+decoding, 24 of 26 drafts failed the hard rules. One pass copied the
+original and the other still referred to luminosities instead of durations.
+Both blind AI editors rejected it. Prompt compatibility matters for future
+comparisons, but correcting it alone yielded no usable names here.
+
+Requiring the initials again produced **one usable first choice out of
+six**, this time DUST, “Detecting Unresolved Stellar Transits.” The model
+had also accepted the erroneous satellite version submitted for revision.
+A good suggestion can coexist with a bad assessment of the original.
+The previous SPIN success did not carry over to this prompt.
+
+| Matched input, unchanged model | Plain | Initials required |
+| --- | ---: | ---: |
+| Drafts returned across six projects | 26 | 30 |
+| Spelled the target within budget | 2 | 30 |
+| Passed spelling and wording | 2 | 25 |
+| Distinct passes including the original | 2 | 9 |
+| Distinct new passes | 1 | 7 |
+| Displayed titles | 1 | 4 |
+| Projects with a usable first choice | 0/6 | 1/6 |
+| Incorrect originals flagged | 0/3 | 0/3 |
+
+The initials run had 16 repeated drafts among its 25 passes. Two of the
+nine distinct passes copied submitted names. Of the five hard failures,
+two missed required words and three contained an excluded term. Both
+editors rejected the displayed SPIN suggestion as well as the two FLUX
+revisions, which still claimed luminosities.
+
+### What would the initials rule exclude?
+
+We separately applied `re.fullmatch(title_pattern(project), title)` from
+`tools/v2_initials.py` to previously eligible suggestions. The rule allowed
+only five of eight titles from the earlier Codex simulation, excluding
+both SNOW options, including its usable first choice. Across 38 titles in
+30 prepared naming fixtures, it allowed 30 of 31 titles with a strict
+budget and just two of seven with a flexible budget. These are compatibility
+counts on existing examples. They cannot predict the quality of newly
+generated text. Keep flexible spelling available.
+
+### Replay the matched runs
+
+Use recorder `72a9ac4`, the same local GGUF and pinned tokenizer.
+Record once with `--match-tokenizer data/preflight-tokenizer` and once
+with that option plus `--initials`. Replay both together at `93c5c34`.
+
+```sh
+python tools/v2.py compare data/parity/base.json data/parity/initials.json \
+  --compare-initials --verdicts data/demos/key.json --votes data/parity/paired-votes.json
+```
+
+Both recordings had the same verified prompt token digest beginning
+`77300244`, with 4,067 prompt tokens each. Plain and initials replies
+used 2,143 and 2,244 tokens respectively. All six grammar hashes matched
+the earlier initials trial. Two fresh blind AI editors agreed on all five
+displayed titles across both runs, including the two already judged for
+identical briefs. We kept the original votes on those two. The installed
+wheel, V1 application code and V2 checkout gave identical replay reports.
+No private final prompt or training run was involved.
