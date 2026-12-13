@@ -52,3 +52,51 @@ The [36 recorded requests](../examples/paired-locks.json) appear in order, in gr
 For a live repeat with the same [Qwen3-1.7B Q4_K_M file and runtime](TRIALS.md), use `backronym.models._chat_json(path, build_prompt(req), _RESPONSE_FORMAT, _RESPONSE_TOKENS, 0.4, seed=42)` for each request. These helpers are internal. The CPU run used four threads, a 4,096-token context and at most 896 output tokens. Each prompt requested up to two drafts for a one-name shortlist. Different runtimes can change the replies.
 
 The safeguard applies to two separate locks with one recognized technique. Other locks still use the ordinary search. Even a direct phrase can be misleading in context. Test unfamiliar briefs again before expanding the rules or drawing conclusions about model quality.
+
+## Answer one question without rewriting the brief
+
+The default offline tool can ask which object your team studied with a particular technique. It leaves the field blank. Enter the object or class of objects as it appears in your description. If your team did not use that technique, edit the locks or the brief instead. The answer applies to that retry only. For instance, try this in an installed checkout.
+
+```sh
+brief="For the hot Jupiters in our sample, we combined transit photometry with radial velocities to work out the bulk densities."
+backronym TPHJ "$brief" --lock 'Transit Photometry' --lock 'Hot Jupiters' --max-internal 0
+backronym TPHJ "$brief" --lock 'Transit Photometry' --lock 'Hot Jupiters' --max-internal 0 \
+  --observed-object 'hot Jupiters'
+```
+
+The first command asks “What did your team use Transit Photometry to study?” The second returns **Transit Photometry of Hot Jupiters**. In Python, check `result.clarification` and retry with `generate(dataclasses.replace(request, observed_object=answer))`. In JSON the question appears only when available. Both phrases must occur in the brief. The answer must match the whole locked subject, allowing differences in case and whitespace, a leading “the” and a final period. Spelling limits, exclusions and locks still apply.
+
+The app treats the reply as a statement by the researcher. It blocks some explicit rejections or exclusive assignments to another object, but cannot reliably detect every contradiction. Check the science. The answer field is unavailable for model calls and imported drafts. The assistant Skill checks spellings separately.
+
+## Does the question help?
+
+We added six new pairs to the original 18 and replayed the four approaches below. Each cell gives the number of supported names followed by the number of incorrect ones. Each pair permits one of each. Keep the original offline name if there is one. Otherwise, retry only when the app asks a question and there is a nonempty reply.
+
+| Approach | Earlier 18 pairs | Six new pairs |
+| --- | --- | --- |
+| Offline, no follow-up | 9 / 0 | 1 / 0 |
+| Simulated reply in the reader's own words | 10 / 0 | 3 / 0 |
+| Simulated reply asking for just the object in the brief's wording | 17 / 0 | 6 / 0 |
+| Local model answers the question, experimental | 12 / 2 | 3 / 0 |
+
+Two separate AI assistants simulated readers. Each saw only shuffled fictional descriptions and method questions, without the target acronym, subject lock, other answers or expected labels. The first received a request to answer in as few accurate words as possible. The second was asked for just the object or class of objects using the wording in the brief and to leave the answer blank if the team did not use the technique. The first reader often included the quantity measured. Even the second reply “knots in these protostellar jets” missed the lock “Protostellar Jets”. These are development examples with simulated replies. How real researchers would respond remains open.
+
+The small local model added five useful titles and two incorrect ones across the 24 pairs. It attributed X-ray imaging to pulsar wind nebulae instead of shell remnants and optical spectroscopy to carbon stars instead of white dwarfs. **The app does not let the model fill in a researcher's answer.** This experiment asks for objects. The earlier direct naming experiment asked for complete titles.
+
+```sh
+PYTHONPATH=src python tools/compare_clarifications.py
+```
+
+The [recordings](../examples/clarifications.json) contain the six additional pairs and three replies per brief, indexed by the SHA-256 digest of the exact local prompt. The script prints all accepted names, including errors. To repeat the inference, use the same Qwen file, runtime, threads and context as above. For each `req` from `cases`, call the following with the local file path. The model sees the description and method only.
+
+```python
+from backronym.models import _chat_json
+from tools.compare_clarifications import prompt_for
+
+schema = {"type": "object", "schema": {
+    "type": "object", "properties": {"object": {"type": "string"}},
+    "required": ["object"], "additionalProperties": False,
+}}
+prompt = prompt_for(req.description, req.locks[0])
+response = _chat_json(path, prompt, schema, 64, 0.0, seed=42)
+```
