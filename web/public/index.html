@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://openrouter.ai; script-src 'self'; style-src 'self'; img-src 'self' data:; form-action 'none'; object-src 'none'; base-uri 'none'">
+<title>BACKRONYM · Astronomy naming lab</title>
+<link rel="stylesheet" href="style.css">
+<script src="align.js" defer></script><script src="cases.js" defer></script><script src="router.js" defer></script><script src="lab.js" defer></script></head>
+<body>
+<header><div class="wrap bar"><div class="brand"><svg viewBox="0 0 50 50" aria-hidden="true"><circle cx="25" cy="25" r="16" fill="#4434b3"/><ellipse cx="25" cy="25" rx="24" ry="7" stroke="#9485ff" stroke-width="2.7" fill="none" transform="rotate(-33 25 25)"/><path d="M22 12Q23 22 32 22Q23 23 22 32Q21 23 12 22Q21 22 22 12" fill="white"/></svg>BACKRONYM</div>
+<nav><button id="how">How it works</button><button id="account" class="outline">Connect OpenRouter</button></nav></div></header>
+<main class="wrap">
+<div class="title"><div><h1>Astronomy naming lab</h1><p id="subtitle">Choose an acronym and describe the science.</p></div>
+<nav class="mode" aria-label="Naming task"><a href="#generate" id="generate">Generate names</a><a href="#review" id="revise">Score &amp; improve</a></nav></div>
+<div class="grid">
+<section class="card controls">
+<div class="row"><h2 id="formTitle">New project</h2><label class="inline"><select id="case" aria-label="Load an example"></select></label></div>
+<label>Target acronym<input id="target" maxlength="16" placeholder="e.g. FRIDAY" autocomplete="off" spellcheck="false"></label>
+<label>What does the project do?<textarea id="brief" rows="4" placeholder="A sentence or abstract is enough." maxlength="12000"></textarea></label>
+<label hidden id="originalRow">Existing expansion<textarea id="original" rows="2" maxlength="256" placeholder="Enter an expansion to score it as you type"></textarea></label>
+<details id="advanced"><summary>Advanced options <span id="summary"></span></summary><div class="pair">
+<label>Keep phrases<input id="locks" maxlength="1450" placeholder="Required words"></label>
+<label>Exclude<input id="banned" maxlength="1450" placeholder="Words to avoid"></label></div>
+<small>Separate phrases with commas.</small>
+<label>Spelling flexibility<select id="budget"><option value="0">Initials only</option><option value="1">Allow 1 internal letter</option><option value="2">Allow 2 internal letters</option><option value="3">Allow 3 internal letters</option><option value="">Unlimited internal letters</option></select></label>
+</details>
+<button id="action" class="primary">Generate names</button>
+<p id="notice" role="status" class="hint"></p>
+<div class="extras"><button id="new">Clear form</button><button id="ask">Use a different assistant</button></div>
+</section>
+<div class="right">
+<section class="sky">
+<svg id="chart" viewBox="0 0 640 300" preserveAspectRatio="xMaxYMin slice" aria-hidden="true">
+<defs><radialGradient id="planet" cx=".27" cy=".15"><stop stop-color="#beb4ff"/><stop offset=".55" stop-color="#756ee4"/><stop offset="1" stop-color="#43368f"/></radialGradient></defs>
+<g transform="translate(550 56) rotate(-26)" fill="none" stroke="#d4d0ff" stroke-width=".8">
+<ellipse rx="290" ry="94" opacity=".35"/><ellipse rx="244" ry="74" stroke-dasharray="2 6"/><ellipse rx="156" ry="46" opacity=".65"/><circle r="25" fill="url(#planet)" stroke="none"/><path d="M-48 0a48 9 0 0 0 96 0" stroke-width="2"/><circle cx="-156" r="4" fill="#fff"/><circle cx="-186" cy="48" r="2" fill="#c1b6ff"/></g></svg>
+<div class="eyebrow" id="source"></div><div id="word"></div><div id="expansion"></div>
+<div id="detail"></div>
+</section>
+<section class="card results"><div class="row"><h2 id="heading">Model drafts</h2><select id="model" aria-label="Recorded model"><option value="astra">GPT-6.3 Astra</option><option value="qwen">Qwen3-1.7B</option></select></div>
+<p id="origin"></p>
+<label id="adjust" hidden>Name weight <span id="weightLabel">60%</span><input type="range" min="0" max="100" step="5" id="weight" value="60"></label>
+<div id="counts" aria-live="polite"></div>
+<div class="row" id="filters"><div><button id="eligible">Matches</button><button id="all">All drafts</button></div><button id="copy">Copy name</button></div>
+<div id="rows"></div><button hidden id="improve" class="outline">Score &amp; improve selected name</button>
+</section></div></div>
+<footer>Private V1 preview · <a href="https://github.com/bacook17/backronym" rel="noopener noreferrer" target="_blank">GitHub</a> · <button id="read">Scoring guide</button></footer>
+</main>
+<dialog id="guide"><form method="dialog"><button class="close">Close</button></form>
+<h2>How it works</h2>
+<h3>Generation</h3><p>Six fictional briefs include saved first replies from two models. Switch models to see the original batches. For new work, connect OpenRouter and select a model, or transfer a prompt manually. Only a confirmed send can start a paid model call.</p>
+<h3>Validation</h3><p>The browser looks for letters in order, starting with the first initial. Initials only requires every content word. Common connectors such as “of” may be skipped. Looser settings also allow skipped words. Every draft must obey your kept and excluded phrases.</p>
+<h3>Deduplication</h3><p>Repeated matches count once. The pass rate includes valid repeats. The distinct count excludes them.</p>
+<h3>Scientific review</h3><p>A model or a person must check the meaning. Recorded batches have spelling scores only. With model ratings, contradictions and uncertainty block a combined score. Review the explanation before using a name.</p>
+<h3>Ranking</h3><p>Clean initials earn 100. Each internal letter costs 4, jumps cost 5 plus the gap, and skipped content words cost 30. For a target of length n, spelling equals 100 × 5n / (5n + cost). Name quality adds precision (0–4), clarity (0–4) and flair (0–2), multiplied by ten. The default overall score weights spelling at 40% and name quality at 60%.</p>
+<h3>Presentation</h3><p>Choose a row to inspect the letters. “All drafts” preserves the original order, including failed attempts. An original you type is checked separately from the batch.</p>
+</dialog>
+<dialog id="bridge"><form method="dialog"><button class="close">Close</button></form><h2>Ask your assistant</h2>
+<p>Copy this prompt into ChatGPT, Claude or another assistant. Share only text you’re comfortable sending to that service. Your account’s usual limits apply.</p>
+<label>Prompt<textarea id="prompt" rows="5" readonly></textarea></label><button id="clip" class="outline">Copy prompt</button>
+<label>Assistant reply<textarea id="reply" rows="5" maxlength="65536" placeholder="Paste the JSON reply here"></textarea></label>
+
+<p id="error" role="alert"></p><button id="import" class="primary">Check drafts</button></dialog>
+<dialog id="login" aria-labelledby="loginTitle">
+<form method="dialog"><button class="close">Close</button></form>
+<h2 id="loginTitle">Connect OpenRouter</h2>
+<div id="signin"><p>Sign in on OpenRouter in a new tab. Confirm a spending limit and expiry there. We suggest <b>$1 for one hour</b>. You can change both before approving.</p>
+<p>Keep this tab open. Connecting sends no project text and runs no model. Your access key stays in this tab’s memory.</p>
+<a id="authorize" class="primary" target="_blank" rel="noopener noreferrer" hidden>Continue to OpenRouter</a></div>
+<div id="signed" hidden><p>Connected for this tab. Disconnecting or refreshing forgets the key here. To revoke it on OpenRouter, visit <a href="https://openrouter.ai/settings/keys" rel="noopener noreferrer" target="_blank">API keys</a>.</p>
+<button id="disconnect" class="outline">Disconnect</button></div>
+<p id="loginStatus" role="status"></p></dialog>
+<dialog id="send" aria-labelledby="sendTitle">
+<form method="dialog"><button class="close" id="back">Cancel</button></form>
+<h2 id="sendTitle">Review request</h2>
+<p id="requestSummary"></p>
+<label>OpenRouter model<select id="provider"><option value="">Choose a model</option></select></label>
+<p class="fine" id="rates"></p>
+<p>OpenRouter will bill your account at the selected <a href="https://openrouter.ai/models" target="_blank" rel="noopener noreferrer">model’s rate</a>. Your project text goes directly to OpenRouter and the provider. Send only material you can share.</p>
+<p class="fine">One request · Up to 4,096 output tokens · No fallback or retries · Providers permitting data collection excluded</p>
+<details><summary>Exact request</summary><pre id="payload"></pre></details>
+<p id="sendStatus" role="status"></p><button class="primary" id="confirm" disabled>Send to OpenRouter</button>
+</dialog>
+</body></html>
