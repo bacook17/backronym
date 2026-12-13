@@ -1,5 +1,7 @@
 # BACKRONYM development checklist
 
+**Release order.** Finish V1, finalize V2, then write and finish the paper by **December 31, 2026**. Hold the complete project for publication on **April 1, 2027**. See the [December delivery schedule](RELEASES.md#december-delivery-schedule).
+
 The [original product plan](PLAN.md) is a snapshot of the agreed scope. Update this file when a change lands. Keep each follow-up small enough to review and test on its own.
 
 ## Current priorities
@@ -50,6 +52,8 @@ See [where people will use BACKRONYM](ENDPOINTS.md) for the shared workflow and 
 - [ ] Link the plugin, public demo, PyPI package, source and model downloads from the project page and paper as each becomes available.
 
 ## Next work
+
+These tasks span both software versions. Follow the release order above. The final paper task starts only after V2 is finalized.
 
 - [ ] Test clarification with human readers, longer answers and competing targets. Keep any automatic answer experimental until it reliably preserves the science.
 - [ ] Improve variety and let users pin a phrase to particular target letters.
