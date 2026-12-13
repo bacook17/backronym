@@ -123,6 +123,21 @@ class SkillTests(unittest.TestCase):
         self.assertEqual(json.loads(bundled.stdout), report)
         self.assertEqual([r["overall"] for r in report["reviews"]], [None, 94, 76])
 
+    def test_packaged_review_example_shows_the_combined_score(self):
+        guide = (self.skill / "SKILL.md").read_text(encoding="utf-8")
+        blocks = [part.split("```", 1)[0] for part in guide.split("```json")[1:]]
+        example, = [json.loads(block) for block in blocks if '"reviews"' in block]
+        self.assertNotIn("name_weight", example)
+        self.assertEqual([r["faithful"] for r in example["reviews"]], [False, True])
+        run = self.check_batch(example)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        original, suggestion = json.loads(run.stdout)["reviews"]
+        self.assertIsNone(original["overall"])
+        sample = [line for line in guide.splitlines() if line.startswith("> ")]
+        self.assertEqual(" ".join(sample).count("/100"), 1)
+        self.assertIn(f'{suggestion["overall"]}/100', sample[0])
+        self.assertIn(suggestion["phrase"], sample[0].replace("**", ""))
+
     def test_review_rejects_duplicate_ratings_and_mixed_modes(self):
         for bad in (
             b'{"target":"AB","reviews":[{"phrase":"Alpha Beta","faithful":true,"faithful":null}]}',

@@ -12,7 +12,12 @@ Already have a name? Ask for a critique.
 
 > Use BACKRONYM to score and improve LENS, “Learning to Estimate Noisy Shapes.” We train a neural network to estimate galaxy ellipticities from noisy shapes for weak lensing. Keep LENS and use initials only.
 
-Both the original and “Learning Ellipticities from Noisy Shapes” spell LENS perfectly. Only the revision identifies what the team estimates. The assistant judges the science, precision, clarity and flair. The checker computes the spelling score and combines it with the assistant's ratings. By default, spelling counts for 40% and the name for 60%. You can ask for a different weighting. A scientific contradiction or an unsupported claim rules out an overall score regardless of spelling.
+The original names the noisy input as the quantity being estimated. An example revision is
+
+> **L**earning **E**llipticities from **N**oisy **S**hapes · **94/100**
+> This puts the quantity you estimate first and still names the input.
+
+Expect one ranked list with a score and a short reason for each suggestion. The score combines spelling with the assistant’s assessment of the wording and fit to the project.
 
 The Skill works with the model and permissions of your existing session. There is no BACKRONYM account, API key or separate model download. Your assistant's normal usage charges and data handling still apply. Avoid providing confidential project details to an online assistant without permission.
 
