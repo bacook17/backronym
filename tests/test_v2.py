@@ -88,7 +88,14 @@ class V2Test(unittest.TestCase):
             {"choices": [{"finish_reason": "length"}]},
             {"choices": [{"finish_reason": "stop", "message": {"content": '{"reviews":[]}'}}]},
         ]
-        run = v2_local.record(model, self.projects[:3], "base", "fixture")
+        updates = []
+        run = v2_local.record(model, self.projects[:3], "base", "fixture", progress=updates.append)
+        self.assertEqual(len(updates), 6)
+        self.assertEqual(updates[0], "Starting project 1/3")
+        self.assertIn("1/3 failed", updates[1])
+        self.assertIn("3/3 received", updates[-1])
+        self.assertNotIn("private content", str(updates))
+        self.assertNotIn("TIDE", str(updates))
         self.assertEqual(model.create_chat_completion.call_count, 3)
         self.assertEqual(run["replies"], {"TIDE": None, "SPIN": None, "SNOW": {"reviews": []}})
         self.assertEqual(run["failures"]["TIDE"], "ValueError")

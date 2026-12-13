@@ -4,6 +4,7 @@ import argparse
 from hashlib import sha256
 import json
 from pathlib import Path
+import sys
 from time import monotonic
 
 from backronym import hosted
@@ -11,12 +12,14 @@ from backronym.models import _load_model
 from v2 import PROJECTS, load, prompts
 
 
-def record(model, projects, stage, checkpoint):
+def record(model, projects, stage, checkpoint, *, progress=None):
     suite = prompts(projects)
     settings = {"temperature": 0.4, "max_tokens": 896, "seed": 42}
     run = {"suite_sha256": suite["suite_sha256"], "stage": stage, "checkpoint": checkpoint,
            "settings": settings, "replies": {}, "failures": {}, "seconds": {}}
-    for project in projects:
+    for number, project in enumerate(projects, 1):
+        if progress:
+            progress(f"Starting project {number}/{len(projects)}")
         key = project["target"]
         schema = suite["rules"][key]["schema"]
         start = monotonic()
@@ -35,6 +38,9 @@ def record(model, projects, stage, checkpoint):
             run["failures"][key] = type(error).__name__
         run["replies"][key] = reply
         run["seconds"][key] = round(monotonic() - start, 3)
+        if progress:
+            status = "failed" if reply is None else "received"
+            progress(f"Project {number}/{len(projects)} {status} in {run['seconds'][key]:.1f}s")
     return run
 
 
@@ -51,7 +57,8 @@ def main():
         for chunk in iter(lambda: source.read(1024 * 1024), b""):
             h.update(chunk)
     model = _load_model(str(args.model.resolve()))
-    run = record(model, load(PROJECTS), args.stage, h.hexdigest())
+    run = record(model, load(PROJECTS), args.stage, h.hexdigest(),
+                 progress=lambda text: print(text, file=sys.stderr, flush=True))
     import llama_cpp
     run["runtime"] = {"llama_cpp": llama_cpp.__version__, "context": model.n_ctx()}
     with args.output.open("x", encoding="utf-8") as output:

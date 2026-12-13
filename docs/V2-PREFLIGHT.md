@@ -61,3 +61,37 @@ tokenizer counted 4,441 input tokens, of which only 435 were prediction
 targets. That is how the program can use the project description as context
 without training the model to reproduce the instructions. A 512-token limit
 would cut every example. Most of the computation still processes the prompt.
+
+## How much prose would a pilot process?
+
+The complete local preflight on 13 December used the pinned 1.7B tokenizer
+and the reviewed candidate. Its count excludes padding. An actual batch
+can cost more because it may pad shorter sequences.
+
+| Partition | Abstracts | Input tokens | 95th percentile length | Longest | Over 512 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Candidate training | 52,298 | 15,906,425 | 462 | 732 | 842 |
+| Validation | 5,839 | 1,769,947 | 459 | 674 | 91 |
+
+A context of 1,024 tokens fits every individual passage and all six teaching
+examples in this check. Recheck lengths as examples grow. A full pass over
+the astronomy training candidate would predict 15,854,127 tokens. Each
+standalone sequence uses its first token as context. The validation reader
+keeps all 1,764,108 prediction targets in that partition out of training.
+
+### Compute sensitivity
+
+Measure sustained useful input tokens per second across complete steps,
+including padding overhead. Divide 15,906,425 by that rate and by 3,600 to
+estimate hours per training pass. Multiply by the actual hourly price. For
+example, at a hypothetical $1 per GPU hour the following scenarios apply.
+
+| Effective tokens per second | Time per pass | Illustrative cost |
+| ---: | ---: | ---: |
+| 250 | 17.67 h | $17.67 |
+| 1,000 | 4.42 h | $4.42 |
+| 4,000 | 1.10 h | $1.10 |
+
+These are planning scenarios. No GPU was rented or benchmarked. Add setup,
+validation, naming runs, retries, storage and conversion before budgeting.
+A small approved pilot should measure time and memory before a longer run.
