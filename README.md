@@ -7,7 +7,7 @@ Choose a word and describe an astronomy project. BACKRONYM suggests names that s
 
 > **F**itting **R**adio **I**nterferometric **D**ata with **A**utodiff in P**y**thon
 
-[Project history and agent handoff](docs/HANDOFF.md) · [Original plan](docs/PLAN.md) · [Development checklist](docs/ROADMAP.md) · [First model comparison](docs/TRIALS.md) · [Original ACRONYM paper](https://arxiv.org/abs/1903.12180)
+[Project history and agent handoff](docs/HANDOFF.md) · [Availability and planned releases](docs/ENDPOINTS.md) · [Original plan](docs/PLAN.md) · [Development checklist](docs/ROADMAP.md) · [First model comparison](docs/TRIALS.md) · [Original ACRONYM paper](https://arxiv.org/abs/1903.12180)
 
 **Early prototype.** The built-in generator uses an astronomy vocabulary and phrase templates. It works offline and can return an empty list, especially for difficult targets or unfamiliar science. You can also supply local model weights or check names drafted by a separate model. No BACKRONYM model has been trained yet. Always review the science before using a suggestion.
 

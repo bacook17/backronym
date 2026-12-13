@@ -21,9 +21,20 @@ The [original product plan](PLAN.md) is a snapshot of the agreed scope. Update t
 
 - [x] Prepare a [reproducible first snapshot](CORPUS.md#rebuild-the-first-real-astronomy-snapshot) across all six astronomy subfields. Keep provenance, separate training and validation, and check for overlap.
 
+## Local model experiments
+
+- [x] Test local term extraction and compare to the same rules without weights. Both paths now cover 16 of [24 examples](TRIALS.md#asking-the-model-about-the-science).
+
+## Distribution plan
+
+See [where people will use BACKRONYM](ENDPOINTS.md) for the shared workflow and which model each interface uses.
+
+- [ ] Package the existing Skill for Codex and Claude Code. Test a checker without separate Python setup, direct installation and removal. Verify the public discovery paths and obtain approval before submitting.
+- [ ] Link the plugin, public demo, PyPI package, source and model downloads from the project page and paper as each becomes available.
+
 ## Next work
 
-- [ ] Try extracting actions, subjects and modifiers with a small model. Check that the proposed words describe what the project does and preserve explicit exclusions.
+- [ ] Try asking for the relationship between a method and its subject, with evidence. Check that any additional names make a correct scientific claim and help on fresh project descriptions.
 - [ ] Improve variety and let users pin a phrase to particular target letters.
 - [ ] Measure memory and time to a useful name on a reference laptop with a suitable local model.
 - [ ] Show an editable brief extracted from a local PDF. Keep all text on the device.
@@ -32,4 +43,5 @@ The [original product plan](PLAN.md) is a snapshot of the agreed scope. Update t
 - [ ] Export and check the chosen model in a standard checkpoint and a quantized format. Add opt-in, verified one-time downloads and a disconnected startup test.
 - [ ] Choose a code license and confirm weights, corpus and distribution terms before a public release.
 - [ ] Prepare the Python package, public model card and a quota-limited website demo. Recheck free hosting eligibility, current costs and privacy disclosures before enabling a remote service.
+- [ ] Evaluate an [optional hosted model using the researcher's own OpenRouter account](HOSTED.md). Keep the default offline. Require preview, explicit consent and spending approval before enabling a paid integration.
 - [ ] Write a short arXiv software note with real examples, practical limitations and installation instructions.
