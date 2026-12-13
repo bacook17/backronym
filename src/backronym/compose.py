@@ -60,8 +60,11 @@ def _action_form(phrase: str) -> tuple[str, int] | None:
 
 
 def _method_objects(before: str, after: str, methods: list[str]) -> list[str]:
-    # Do not apply the technique of a following coordinated action to this one.
-    tail = re.split(r"\band\b", after, maxsplit=1)[0]
+    # A later action, comparison or relative clause may have its own method.
+    tail = re.split(
+        r"\b(?:and|or|but|to|that|which|whose|where|while|when|before|after|against|compared)\b",
+        after, maxsplit=1,
+    )[0]
     purpose = _METHOD_PURPOSE.match(before)
     return [
         method for method in methods
