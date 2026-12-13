@@ -4,31 +4,17 @@ from dataclasses import asdict
 import json
 import sys
 
+from backronym.review import MAX_BYTES, read_batch, review_batch
 from backronym.types import Request
 from backronym.verification import rank_drafts, validate
 
 
-MAX_BYTES = 65536
-
-
-def unique_keys(pairs):
-    fields = {}
-    for key, value in pairs:
-        if key in fields:
-            raise ValueError("Use each JSON field only once.")
-        fields[key] = value
-    return fields
-
-
 def check(raw: bytes) -> dict:
-    if len(raw) > MAX_BYTES:
-        raise ValueError("Send a smaller batch (at most 64 KiB).")
-    try:
-        fields = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=unique_keys)
-    except (json.JSONDecodeError, UnicodeDecodeError, RecursionError) as exc:
-        raise ValueError("Expected one UTF-8 JSON object.") from exc
+    fields = read_batch(raw)
+    if "reviews" in fields:
+        return review_batch(fields)
     allowed = {"target", "candidates", "locks", "banned", "max_internal", "limit"}
-    if not isinstance(fields, dict) or not {"target", "candidates"} <= fields.keys():
+    if not {"target", "candidates"} <= fields.keys():
         raise ValueError("Include target and candidates in the JSON object.")
     if fields.keys() - allowed:
         raise ValueError("Use only target, candidates, locks, banned, max_internal and limit.")

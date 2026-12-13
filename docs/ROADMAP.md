@@ -2,6 +2,13 @@
 
 The [original product plan](PLAN.md) is a snapshot of the agreed scope. Update this file when a change lands. Keep each follow-up small enough to review and test on its own.
 
+## Current priorities
+
+- [x] V1 starts with [assistant-led naming and revision](SCORING.md) using the shared checker. Keep the old generator as a control for tests.
+- [ ] Track mechanical acceptance, duplicate drafts and shortlist limits separately. Evaluate scientific usefulness on new projects with and without required phrases.
+- [ ] Bring the same workflow to the Python package and local web app, then a visitor-funded website. Review [authorization and cost controls](HOSTED.md) before enabling any service.
+- [ ] V2 separates adapting to astronomy language from learning to propose and edit names. Compare each against the same frontier examples before committing to any architecture.
+
 ## First offline prototype
 
 - [x] Python library, CLI and loopback web UI with examples.

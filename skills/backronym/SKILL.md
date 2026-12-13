@@ -1,6 +1,6 @@
 ---
 name: backronym
-description: Suggest astronomy project names that spell a chosen acronym. Use for backronyms, naming a project from an abstract or manuscript, refining a name with locked or excluded phrases, or checking proposed expansions.
+description: Suggest astronomy project names that spell a chosen acronym. Use for backronyms, naming a project from an abstract or manuscript, or scoring, critiquing and improving an existing expansion with locked or excluded phrases.
 ---
 
 # BACKRONYM
@@ -21,7 +21,7 @@ Honor the user's required and excluded phrases. Default to one internal letter a
 
 ## Check the shortlist
 
-If a shell and Python 3.10+ are available, prefer the bundled checker when this Skill contains `scripts/check`. Use a temporary UTF-8 JSON file containing only the drafts and constraints. Do not include the brief, manuscript or credentials. Write data as JSON, never interpolate it into a shell command. Run from the Skill directory or use an absolute path to the checker.
+If a shell and Python 3.10+ are available, prefer the bundled checker when this Skill contains `scripts/check`. Use a temporary UTF-8 JSON file containing only the drafts, constraints and optional ratings. Keep the brief, manuscript, explanations and credentials out of the checker. Write data as JSON, never interpolate it into a shell command. Run from the Skill directory or use an absolute path to the checker.
 
 ```json
 {"target":"FRIDAY","locks":["Radio Interferometric Data"],"banned":["Fast"],"max_internal":1,"limit":5,"candidates":["Fitting Radio Interferometric Data with Autodiff in Python"]}
@@ -42,6 +42,24 @@ The first letter must start the first word. Follow the target in order. Hyphens 
 `a an and as at by for from in into of on or the to via with`
 
 A positive or unlimited budget also allows skipping content words. Prefer initials, adjacent letters and few skipped words. Match required and excluded phrases as contiguous whole words, folding case and whitespace while preserving punctuation.
+
+## Score and improve
+
+For a critique, score or revision, keep the user's original expansion intact. Identify the most consequential problem and try to fix it with a small edit. Also consider a fresh wording. Respect the same constraints throughout. For a spelling check alone, send just `phrase` in each review. Ask for a brief if needed to judge the science.
+
+Judge every draft against the brief, including your own suggestions. Use `faithful: false` for a contradiction and `faithful: null` for an unconfirmed claim. Omit ratings in both cases. For supported claims use `faithful: true` and score three qualities independently with integers.
+
+- **Precision** (0–4) ranges from generic to specific enough to distinguish this work from similar projects.
+- **Clarity** (0–4) ranges from hard to parse to natural on first reading.
+- **Flair** (0–2) rewards a memorable or apt turn of phrase. Forced wordplay earns zero.
+
+Run the same bundled checker with 1–50 `reviews` in place of `candidates` and omit `limit`. The default `name_weight` gives the name 60% and spelling 40%. Keep the same weighting across comparisons unless the user changes it. Here a team trains a network to estimate galaxy ellipticities from noisy shapes. The second draft mistakes the input for the quantity being estimated.
+
+```json
+{"target":"LENS","max_internal":0,"locks":[],"banned":[],"name_weight":60,"reviews":[{"phrase":"Learning Ellipticities from Noisy Shapes","faithful":true,"precision":4,"clarity":4,"flair":1},{"phrase":"Learning to Estimate Noisy Shapes","faithful":false}]}
+```
+
+The checker returns reviews in input order. Show the original separately, even if rejected. Explain any `issues`. Show available `spelling`, `name` and `overall` scores out of 100. Distinguish computed spelling from your subjective assessment. Rank only eligible revisions by descending `overall`. Give a concrete scientific or editorial reason for the recommendation, and say if the original is best. If the review checker is unavailable, offer qualitative feedback and label manual checks. Never invent scores or compute them by hand.
 
 ## Present the names
 

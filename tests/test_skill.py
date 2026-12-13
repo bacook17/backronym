@@ -53,8 +53,8 @@ class SkillTests(unittest.TestCase):
         self.assertEqual((self.skill / "SKILL.md").read_bytes(), (ROOT / "skills/backronym/SKILL.md").read_bytes())
         package = self.checker / "backronym"
         self.assertEqual({p.name for p in package.iterdir()},
-                         {"__init__.py", "align.py", "types.py", "verification.py"})
-        for module in ("align.py", "types.py", "verification.py"):
+                         {"__init__.py", "align.py", "review.py", "types.py", "verification.py"})
+        for module in ("align.py", "review.py", "types.py", "verification.py"):
             self.assertEqual((package / module).read_bytes(), (ROOT / "src/backronym" / module).read_bytes())
 
     def test_rebuilding_preserves_previous_output(self):
@@ -106,6 +106,29 @@ class SkillTests(unittest.TestCase):
             batch | {"candidates": ["a" * 257]}, batch | {"target": "?"}, batch | {"limit": 0},
         ):
             run = self.check_batch(payload)
+            self.assertEqual(run.returncode, 2, run.stderr)
+            self.assertEqual(run.stdout, b"")
+            self.assertNotIn(b"Traceback", run.stderr)
+
+    def test_review_command_and_bundle_agree_even_on_rejected_original(self):
+        raw = (ROOT / "examples/review.json").read_bytes()
+        command = subprocess.run(
+            [sys.executable, "-m", "backronym.review"], input=raw,
+            capture_output=True, cwd=ROOT, timeout=20,
+        )
+        bundled = self.check_batch(raw)
+        self.assertEqual(command.returncode, 0, command.stderr)
+        self.assertEqual(bundled.returncode, 0, bundled.stderr)
+        report = json.loads(command.stdout)
+        self.assertEqual(json.loads(bundled.stdout), report)
+        self.assertEqual([r["overall"] for r in report["reviews"]], [None, 94, 76])
+
+    def test_review_rejects_duplicate_ratings_and_mixed_modes(self):
+        for bad in (
+            b'{"target":"AB","reviews":[{"phrase":"Alpha Beta","faithful":true,"faithful":null}]}',
+            {"target": "AB", "reviews": [{"phrase": "Alpha Beta"}], "candidates": []},
+        ):
+            run = self.check_batch(bad)
             self.assertEqual(run.returncode, 2, run.stderr)
             self.assertEqual(run.stdout, b"")
             self.assertNotIn(b"Traceback", run.stderr)
