@@ -237,7 +237,12 @@ def _clauses(description: str) -> Iterable[str]:
                 )
                 if rejection:
                     obj = _topic(_END_TOPIC.split(rejection[1], maxsplit=1)[0])
-                    if re.match(r"^(?:it|them)\b", rejection[1]) or (obj and _contains(_affirmed(part), obj)):
+                    # Rejecting a subset of the observed population need
+                    # not retract the technique used to observe it.
+                    if re.match(r"^(?:it|them)\b", rejection[1]) or (obj and re.search(
+                        rf"\b(?:uses?|using|appl(?:y|ies)|via|with|by|considered) (?:the )?{re.escape(obj)}\b",
+                        _affirmed(part),
+                    )):
                         continue
             if text := _affirmed(part):
                 yield text

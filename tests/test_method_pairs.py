@@ -112,3 +112,7 @@ class MethodPairTests(unittest.TestCase):
         brief = ("Use aperture photometry to monitor eclipsing binaries, "
                  "but reject aperture photometry for our final analysis.")
         self.assertFalse(generate(Request("APEB", brief, locks=lock, max_internal=0)).candidates)
+        filtered = ("We monitor eclipsing binaries using aperture photometry, "
+                    "but reject eclipsing binaries with incomplete phase coverage.")
+        result = generate(Request("APEB", filtered, locks=lock, max_internal=0))
+        self.assertEqual(result.candidates[0].phrase, "Aperture Photometry of Eclipsing Binaries")
