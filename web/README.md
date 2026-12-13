@@ -33,6 +33,24 @@ NODE_PATH="$deps/node_modules" node web/tests/router.cjs
 
 The tests substitute an in-memory transport and run the callback and main page scripts with separate DOMs. They cover the two forms, example replay, state validation, challenge verification, duplicate sends, cancellation, errors, revisions and disconnect. No provider credentials or paid service are needed.
 
+### Desktop and mobile browser check
+
+Run the following from the repository root in a development environment. If
+Chromium is already on your PATH as `chromium`, skip the browser download.
+
+```sh
+python -m pip install playwright
+python -m playwright install chromium
+python web/tests/check_layout.py
+```
+
+This check serves the static files in memory and intercepts every page request.
+Headless Chromium tests the two page links, example selection, simulated
+sign-in and callback, cancellation, generation, revision with preserved
+constraints, disconnect and horizontal overflow at 1400, 390 and 320 pixels.
+It requires no account, key or web server. Live provider behavior and physical
+phone browsers still need separate testing.
+
 ## When an attempt goes wrong
 
 Check **Last request details** to tell a provider failure from an empty response, incomplete review, spelling or phrase failure, repeat or scientific judgment. The counts describe the original attempt. Changing constraints locally does not overwrite them. The report lives in the current tab and disappears on reload. A failure in the send dialog also offers **Copy diagnostics**.
