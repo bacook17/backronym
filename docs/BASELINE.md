@@ -42,7 +42,7 @@ For each request and source, the report shows the ordered raw proposals and thei
 
 Elapsed time is measured per source and brief, including proposal collection and validation. The first model load counts toward the elapsed time of the request that triggers it. Manual timings cover only local file reading, parsing and validation. The comparison script makes no network calls.
 
-Each completed run reports two fractions. `pass_rate` counts drafts that pass the spelling and phrase checks individually, including repeats. `unique_yield` counts distinct passing names before applying the display limit. Both use all returned drafts as the denominator. The extra individual checks run outside the timer.
+Each completed run reports two fractions. `pass_rate` counts drafts that pass the spelling and phrase checks individually, including repeats. `unique_yield` counts distinct passing names before applying the display limit. Both divide by the drafts supplied to the checker. Imported responses include all parsed names. The live GGUF adapter passes along at most twice the display limit, capped at 16 drafts. These counts cannot capture alternatives the model considered internally. The extra individual checks run outside the timer.
 
 The top-level `summary` pools counts separately for each source, including `manual` for imported replies. It counts distinct names within each brief, then adds those counts across briefs. Check `ok_runs`, `empty_runs` and `error_runs` alongside the fractions. Errors contribute no drafts. A completed response with no drafts gets null rates. The same applies to a source with no drafts across all completed responses.
 
