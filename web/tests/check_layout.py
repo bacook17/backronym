@@ -45,6 +45,12 @@ def answer(route, requests):
     raise AssertionError(f"Unexpected request to {url.hostname}{url.path}")
 
 
+def decline(route):
+    state = parse_qs(urlsplit(route.request.url).query)["state"][0]
+    target = SITE + "/connect/?error=access_denied&state=" + state
+    route.fulfill(status=302, headers={"Location": target})
+
+
 def fits(page, stage):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), stage
     assert page.evaluate("[...document.querySelectorAll('dialog[open]')].every("
@@ -89,6 +95,16 @@ def check(browser, width, height):
     find("#action").click()
     expect(find("#authorize")).to_be_visible()
     fits(page, "connect")
+    context.route("https://openrouter.ai/auth?*", decline, times=1)
+    with context.expect_page() as declined:
+        find("#authorize").click()
+    expect(find("#loginStatus")).to_contain_text("not completed")
+    expect(declined.value).to_have_url(SITE + "/connect/")
+    declined.value.close()
+    expect(find("#send")).to_be_hidden()
+    fits(page, "declined sign-in")
+    find("#login .close").click()
+    find("#action").click()
     find("#authorize").click()
     expect(find("#send")).to_be_visible()
     find("#provider").select_option(index=1)

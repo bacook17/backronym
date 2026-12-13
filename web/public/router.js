@@ -104,7 +104,7 @@ const router = (() => {
       if (pending !== token || data?.state !== state || token.used) return;
       token.used = true;
       if (Date.now() >= token.expires || typeof data.code !== 'string' ||
-          !data.code || data.code.length > 2048) return finish('Sign-in was not completed.');
+          !data.code || data.code.length > 2048) return finish('Sign-in was not completed. Close this dialog to try again.');
       channel.postMessage({received:true});
       try {
         const result = await post('auth/keys', JSON.stringify({
