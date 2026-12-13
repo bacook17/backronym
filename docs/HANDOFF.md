@@ -108,7 +108,16 @@ If `examples/strict.json` is absent on main, run `git switch feat/strict-names` 
 
 ### Local quickstart
 
-Use Python 3.10 or newer in a virtual environment. Run these commands from the source root.
+Use Python 3.10 or newer. From the source root, build a portable CLI and web archive with the standard library.
+
+```sh
+python tools/build_app.py dist/backronym.pyz
+python -ISB dist/backronym.pyz web --no-browser
+```
+
+Copy the archive to run it elsewhere without pip. Build to a fresh path when updating. The archive uses the machine's Python and includes the offline generator and web assets.
+
+For development, use a virtual environment and run these commands from the source root.
 
 ```sh
 python -m pip install -e .
