@@ -9,7 +9,7 @@ from pathlib import Path
 from backronym import Request, hosted
 from backronym._payload import _response_format
 from backronym.review import _unique_keys
-from v2_naming import messages, training_rows
+from v2_naming import _normalized, messages, training_rows
 
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
@@ -41,17 +41,49 @@ def prompts(projects):
     return {"suite_sha256": signature, "cases": cases, "rules": rules}
 
 
-def naming_rows(naming):
-    projects = load(PROJECTS)
-    protected = [*projects, *(row["project"] for row in load(REFERENCE))]
-    protected.extend(load(path)["project"] for path in (EXAMPLES / "hosted").glob("*.json"))
-    return training_rows(naming, protected)
+def development_projects():
+    projects = [*load(PROJECTS), *(row["project"] for row in load(REFERENCE))]
+    projects.extend(load(p)["project"] for p in (EXAMPLES / "hosted").glob("*.json"))
+    return projects
 
 
-def prepare(directory, naming):
-    projects = load(PROJECTS)
+def evaluation_projects(path):
+    """Reject aliases and accidental reuse of the development projects."""
+    projects = load(path)
+    if not isinstance(projects, list) or not projects or not all(isinstance(p, dict) for p in projects):
+        raise ValueError("Expected a nonempty array of evaluation projects.")
+    targets, descriptions, titles = set(), set(), set()
+    if path.resolve() != PROJECTS.resolve():
+        known = development_projects()
+        for example in load(NAMING):
+            known.append(example["project"])
+            titles.update(_normalized(row["phrase"]) for row in example["reply"]["reviews"])
+        titles.update(_normalized(p["original"]) for p in known if p.get("original"))
+        targets.update(_normalized(p["target"]) for p in known)
+        descriptions.update(_normalized(p["description"]) for p in known)
+    for project in projects:
+        messages(project)
+        target, brief = (_normalized(project[key]) for key in ("target", "description"))
+        if not brief or target in targets or brief in descriptions:
+            raise ValueError("Evaluation target or brief already used or empty.")
+        if "original" in project:
+            original = _normalized(project["original"])
+            if not original or original in titles:
+                raise ValueError("A held-out original is empty or already used.")
+            titles.add(original)
+        targets.add(target)
+        descriptions.add(brief)
+    return projects
+
+
+def naming_rows(naming, projects):
+    return training_rows(naming, [*development_projects(), *projects])
+
+
+def prepare(directory, naming, projects_path=PROJECTS):
+    projects = evaluation_projects(projects_path)
     suite = prompts(projects)
-    rows = naming_rows(naming)
+    rows = naming_rows(naming, projects)
     template = {"suite_sha256": suite["suite_sha256"], "stage": "", "checkpoint": "",
                 "replies": dict.fromkeys(suite["cases"])}
     directory.mkdir(parents=True, exist_ok=False)
@@ -129,6 +161,26 @@ def evaluate(projects, run, judgments=None):
                 "reviewed": reviewed, "kept": kept, "top_kept": first, "any_kept": useful}}
 
 
+def verdict_counts(projects, result, key):
+    """Audit scientific judgments separately from whether a title spells the word."""
+    expected = {p["target"] for p in projects if "original" in p}
+    if (not isinstance(key, dict) or key.get("suite_sha256") != result["suite_sha256"]
+            or not isinstance(key.get("faithful"), dict) or key["faithful"].keys() != expected
+            or any(type(v) is not bool for v in key["faithful"].values())):
+        raise ValueError("Need an independent boolean verdict per original for this exact suite.")
+    counts = {"correct_accept": 0, "correct_flag": 0, "false_alarm": 0, "missed_error": 0,
+              "unassessed": 0, "total": len(expected)}
+    for target, faithful in key["faithful"].items():
+        status = result["cases"][target].get("original")
+        if status == "accepted":
+            counts["correct_accept" if faithful else "missed_error"] += 1
+        elif status == "flagged":
+            counts["false_alarm" if faithful else "correct_flag"] += 1
+        else:
+            counts["unassessed"] += 1
+    return counts
+
+
 def blind(projects, results):
     """Pool distinct titles across runs without model names, scores or rank order."""
     packet = {}
@@ -166,21 +218,30 @@ def main():
     commands.add_parser("demo", help="replay two recorded assistant simulations")
     score = commands.add_parser("compare", help="evaluate saved runs on exactly the same briefs")
     score.add_argument("runs", type=Path, nargs="+")
+    for command in (score, build):
+        command.add_argument("--projects", type=Path, default=PROJECTS, help="local evaluation suite")
+    score.add_argument("--verdicts", type=Path, help="independent scientific key for original titles")
     options = score.add_mutually_exclusive_group()
     options.add_argument("--blind", action="store_true", help="emit a blank independent review packet")
     options.add_argument("--votes", type=Path, help="completed review packet")
     args = parser.parse_args()
     try:
         if args.command == "prepare":
-            result = prepare(args.directory, args.naming)
+            result = prepare(args.directory, args.naming, args.projects)
         elif args.command == "demo":
             result = demo()
         else:
-            projects = load(PROJECTS)
+            if args.blind and args.verdicts:
+                parser.error("Keep the answer key out of the blind review step.")
+            projects = evaluation_projects(args.projects)
             votes = load(args.votes) if args.votes else None
             if args.votes and not isinstance(votes, dict):
                 raise ValueError("Supply a completed review packet.")
             result = [evaluate(projects, load(path), votes) for path in args.runs]
+            if args.verdicts:
+                key = load(args.verdicts)
+                for report in result:
+                    report["original_accuracy"] = verdict_counts(projects, report, key)
             if args.blind:
                 result = blind(projects, result)
     except (ValueError, TypeError, OSError, KeyError, RecursionError) as exc:
