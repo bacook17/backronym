@@ -20,6 +20,28 @@ examples, allowed uses and any restrictions on derivatives or sharing.
 A private experiment and distribution of a model may have different
 conditions. Keep evaluation responses out of the sources.
 
+## Can we use the AI-assisted examples?
+
+**Unresolved.** The [OpenAI consumer terms](https://openai.com/policies/terms-of-use/)
+assign output ownership to the user to the extent allowed by law. They
+also restrict using output to develop competing models. The
+[services agreement](https://openai.com/policies/services-agreement/)
+for business customers has a similar restriction in section 3.3(e).
+Its defined exceptions address certain internal categorization
+models and customization of models through specified OpenAI services.
+Neither gives clear permission for training a downloadable,
+generative astronomy model. We checked both texts on 13 December
+2026. Each listed an effective date of 1 January 2026.
+
+The applicable agreement and whether this project would compete still
+need to be determined. Do not assume either prohibition or permission
+from the software license, a subscription tier or the intention to
+release for free. For an independent route, collect original human
+briefs, proposed titles, corrections and judgments under a documented
+grant covering the intended use. Keep the AI-assisted fixtures for
+development while their status is open. Review even the six repository
+examples before use.
+
 ## Reproduce the audit offline
 
 Install the checkout or use `PYTHONPATH=src`. Start with the private
