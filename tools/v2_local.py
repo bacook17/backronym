@@ -11,14 +11,27 @@ from backronym import hosted
 from backronym.models import _load_model
 from v2 import PROJECTS, evaluation_projects, prompts
 from v2_initials import compile_grammar
+from v2_template import match_template
 
 
-def record(model, projects, stage, checkpoint, *, progress=None, demonstrations=False, initials=False):
+def record(model, projects, stage, checkpoint, *, progress=None, demonstrations=False, initials=False, tokenizer=None):
     suite = prompts(projects, demonstrations=demonstrations, initials=initials)
+    prior = model.chat_handler if tokenizer is not None else None
+    try:
+        return _record(model, projects, stage, checkpoint, suite, progress, initials, tokenizer)
+    finally:
+        if tokenizer is not None:
+            model.chat_handler = prior
+
+
+def _record(model, projects, stage, checkpoint, suite, progress, initials, tokenizer):
     settings = {"temperature": 0.4, "max_tokens": 896, "seed": 42}
     run = {"suite_sha256": suite["suite_sha256"], "stage": stage, "checkpoint": checkpoint,
            "prompt": suite["prompt"], "usage": {},
            "settings": settings, "replies": {}, "failures": {}, "seconds": {}}
+    if tokenizer is not None:
+        run["template"], run["prompt_tokens_sha256"] = match_template(
+            model, tokenizer, suite["cases"].values(), reserve=settings["max_tokens"])
     if initials:
         grammars = {k: compile_grammar(rule["schema"]) for k, rule in suite["rules"].items()}
         run["grammar_sha256"] = {k: pair[1] for k, pair in grammars.items()}
@@ -63,6 +76,8 @@ def main():
     parser.add_argument("stage", choices=("base", "astronomy", "naming", "combined"))
     parser.add_argument("output", type=Path, help="new private JSON file under data/")
     parser.add_argument("--projects", type=Path, default=PROJECTS, help="local evaluation suite")
+    parser.add_argument("--match-tokenizer", type=Path,
+                        help="verify against a trusted local naming tokenizer with thinking disabled")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--initials", action="store_true", help="constrain public development titles by initials")
     mode.add_argument("--demonstrations", action="store_true",
@@ -83,9 +98,9 @@ def main():
     model = _load_model(str(args.model.resolve()))
     try:
         run = record(model, projects, args.stage, h.hexdigest(), demonstrations=args.demonstrations, initials=args.initials,
-                     progress=lambda text: print(text, file=sys.stderr, flush=True))
-    except (OSError, TypeError, KeyError, ValueError) as error:
-        parser.error(str(error))
+                     tokenizer=args.match_tokenizer, progress=lambda text: print(text, file=sys.stderr, flush=True))
+    except (OSError, TypeError, KeyError, ValueError, ImportError, RuntimeError) as error:
+        parser.error(f"Cannot record local run ({type(error).__name__}). Verify tokenizer, template and context.")
     import llama_cpp
     run["runtime"] = {"llama_cpp": llama_cpp.__version__, "context": model.n_ctx()}
     with args.output.open("x", encoding="utf-8") as output:

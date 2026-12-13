@@ -95,3 +95,53 @@ example, at a hypothetical $1 per GPU hour the following scenarios apply.
 These are planning scenarios. No GPU was rented or benchmarked. Add setup,
 validation, naming runs, retries, storage and conversion before budgeting.
 A small approved pilot should measure time and memory before a longer run.
+
+## Match the actual local prompt to the training format
+
+On 13 December 2026 we compared the **token IDs immediately before
+generation** with the prefix used by the naming encoder. The default local
+GGUF prompt was four tokens shorter on every example. The upstream
+tokenizer with thinking disabled inserted an empty thinking block after
+the assistant marker. The default local runtime ended at that marker.
+Having identical system and user messages had hidden the difference.
+
+For a matched experiment, install the optional local runtime and the
+tokenizer dependencies above in the same environment. Use a trusted local
+GGUF and its corresponding upstream tokenizer. This option is for the
+research recorder only. No download or remote service is needed.
+
+```sh
+python tools/v2_local.py /path/to/trusted.gguf base data/matched-base.json \
+  --match-tokenizer data/preflight-tokenizer
+```
+
+The option sets `enable_thinking=False` in the embedded chat template
+and in the upstream tokenizer. It checks the end token, every input ID
+and space for the entire reply before the first prediction. The recorder
+uses the verified prompts and saves their combined digest, both template
+hashes, vocabulary fingerprint and Transformers version. Repeat the check
+for each new export. Use the same setting for both sides of a local
+comparison. The original recordings remain unchanged.
+
+We checked this offline with llama-cpp-python 0.3.38, Transformers 4.57.3
+and the [baseline GGUF](V2-BASELINE.md#reproduction-and-limits). With
+the model in vocabulary-only mode, we intercepted the prompt token lists
+at `create_completion`, before inference. We compared them with the IDs
+from `apply_chat_template` using `add_generation_prompt=True`,
+`enable_thinking=False` and `tokenize=True`. For the 30 prepared naming
+examples we also checked these IDs against the masked prefix returned
+by `encode_naming`. We passed only the system and user messages from
+those examples to the local formatter.
+
+| Conversations | Default exact matches | Matched setting |
+| --- | ---: | ---: |
+| Prepared naming examples | 0/30 | 30/30 |
+| Public development prompts | 0/6 | 6/6 |
+| Public prompts with worked examples | 0/6 | 6/6 |
+
+For the plain public projects the matched prompt token digest is
+`77300244381ff16d498aa05c5326a807d741bab772b71f132c4694b29eba0243`.
+The initials experiment also matched all six and had the same digest.
+The spelling rule changes decoding only. These checks establish input
+compatibility on the tested conversations. Whether this changes the
+quality of the names requires a separate experiment.

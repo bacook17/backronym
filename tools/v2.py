@@ -164,6 +164,15 @@ def evaluate(projects, run, judgments=None):
     prompt = run.get("prompt", {})
     if not isinstance(prompt, dict):
         raise ValueError("Invalid prompt metadata.")
+    if "template" in run or "prompt_tokens_sha256" in run:
+        template = run.get("template")
+        if (run["stage"] == "frontier" or not isinstance(template, dict)
+                or template.get("enable_thinking") is not False
+                or not isinstance(template.get("transformers"), str) or not template["transformers"]
+                or not all(isinstance(h, str) and re.fullmatch("[0-9a-f]{64}", h) for h in (
+                    template.get("template_sha256"), template.get("gguf_template_sha256"),
+                    template.get("backend_sha256"), run.get("prompt_tokens_sha256")))):
+            raise ValueError("Invalid matched template fingerprints.")
     initials = prompt.get("mode") == "initials"
     suite = prompts(projects, demonstrations=prompt.get("mode") == "demonstrations", initials=initials)
     if initials:
@@ -237,6 +246,7 @@ def evaluate(projects, run, judgments=None):
     totals["discarded"] = totals["returned"] - totals["passed"]
     totals["repeats"] = totals["passed"] - totals["distinct"]
     return {"stage": run["stage"], "checkpoint": run["checkpoint"],
+            **({k: run[k] for k in ("template", "prompt_tokens_sha256")} if "template" in run else {}),
             "prompt": suite["prompt"], "settings": run.get("settings"), "runtime": run.get("runtime"),
             "suite_sha256": suite["suite_sha256"], "run_sha256": digest(run),
             "totals": dict(totals), "discard_reasons": dict(reasons),
@@ -247,6 +257,11 @@ def evaluate(projects, run, judgments=None):
 
 def check_comparison(reports, compare_prompts, *, compare_initials=False):
     modes = [report["prompt"]["mode"] for report in reports]
+    local = [r for r in reports if r["stage"] != "frontier"]
+    if len({digest(r.get("template")) for r in local}) > 1:
+        raise ValueError("Use matching local chat templates.")
+    if not compare_prompts and len({r.get("prompt_tokens_sha256") for r in local}) > 1:
+        raise ValueError("Use matching local prompt tokens.")
     if not compare_prompts and not compare_initials:
         if len(set(modes)) > 1:
             raise ValueError("Use --compare-prompts or --compare-initials for different modes.")
