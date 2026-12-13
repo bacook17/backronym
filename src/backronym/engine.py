@@ -65,17 +65,19 @@ def generate(
         drafts = parse_candidates(answers)
     elif model_path is not None:
         drafts = generate_local(req, model_path)
-    else:
-        drafts, focused = offline_drafts(req)
-        if terms_model_path is not None:
-            from . import compose, terms
+    elif terms_model_path is not None:
+        from . import compose, terms
 
-            evidence = terms.extract_terms(req, terms_model_path)
-            general = compose.compose(req, evidence)
-            drafts.extend(general)
-            if focused and not general:
-                method = terms.extract_method(req, terms_model_path)
-                drafts.extend(compose.compose_method(req, method))
+        # Surface a failed model request before generating any offline drafts.
+        evidence = terms.extract_terms(req, terms_model_path)
+        drafts, focused = offline_drafts(req)
+        general = compose.compose(req, evidence)
+        drafts.extend(general)
+        if focused and not general:
+            method = terms.extract_method(req, terms_model_path)
+            drafts.extend(compose.compose_method(req, method))
+    else:
+        drafts, _ = offline_drafts(req)
 
     ranked = rank_drafts(req, drafts)
     return replace(ranked, candidates=ranked.candidates[:req.limit])
