@@ -240,7 +240,8 @@ function updateSelection() {
   prefix.setEnd(range.startContainer, range.startOffset);
   const start = prefix.toString().length + raw.length - raw.trimStart().length;
   const end = start + entry.length;
-  const words = [...phrase.textContent.matchAll(/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu)];
+  // Match the language names recognized by the offline generator as whole terms.
+  const words = [...phrase.textContent.matchAll(/C(?:\+\+|#)(?![\p{L}\p{N}_])|[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/giu)];
   const wholeWords = words.some(word => word.index === start)
     && words.some(word => word.index + word[0].length === end);
   const button = phrase.parentElement.querySelector(".keep-selection");
@@ -477,6 +478,12 @@ async function showEngineStatus() {
     status.textContent = "Local engine unavailable";
     status.dataset.state = "error";
   }
+}
+
+// Offer every finite limit accepted by the API, including those in near-miss hints.
+const unlimited = maxInternal.querySelector('option[value=""]');
+for (let limit = 2; limit <= 16; limit++) {
+  maxInternal.add(new Option(`Up to ${limit} internal letters`, String(limit)), unlimited);
 }
 
 for (const button of exampleButtons) {

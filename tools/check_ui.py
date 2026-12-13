@@ -101,6 +101,35 @@ def check_page(browser, url, width, height):
             assert page.input_value("#locks") == "Silicate Temperatures"
             assert "Interstellar Silicate Temperatures" in first.inner_text()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    for language in ("C++", "C#"):
+        page.fill("#target", "CPR")
+        page.fill("#locks", "")
+        page.fill("#description", f"{language} Pulsar Reconstruction")
+        page.click("#generate")
+        page.get_by_text(f"{language} Pulsar Reconstruction", exact=True).first.wait_for()
+        select_text(first, language)
+        keep.wait_for()
+        select_text(first, "C")
+        keep.wait_for(state="hidden")
+        select_text(first, language)
+        keep.click()
+        assert page.input_value("#locks") == language
+        page.click("#generate")
+        page.wait_for_selector(".result-card")
+        assert first.inner_text() == f"{language} Pulsar Reconstruction"
+
+    page.fill("#target", "DIFFU")
+    page.fill("#description", "Diffusion")
+    page.fill("#locks", "")
+    page.select_option("#max-internal", "3")
+    page.click("#generate")
+    page.locator("#empty-description").filter(has_text="Try allowing 4 internal letters.").wait_for()
+    page.select_option("#max-internal", "4")
+    with page.expect_request(f"{url}api/generate") as submitted:
+        page.click("#generate")
+    assert submitted.value.post_data_json["max_internal"] == 4
+    page.wait_for_selector(".result-card")
+    assert first.inner_text() == "Diffusion"
     assert all(u.startswith(url) for u in requests), requests
     assert not errors, errors
     page.close()
