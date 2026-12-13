@@ -15,10 +15,16 @@ roadmap. Before merging, verify all of the following.
    findings and have changes to the reviewed code checked again.
 3. Confirm all CI jobs passed for the current revision, even when GitHub
    lists no required checks. Recheck the head revision before merging.
-4. Use a pull request and respect repository protections. If GitHub blocks a
-   merge, report the blocker. Never push directly to main, force push, or
-   override failing checks. An agent review does not count as a formal
-   GitHub approval by another account.
+4. Use a pull request. Ben authorizes Codex acting as `bacook17` to use
+   the `owner-only-merges` ruleset's **pull-request-only** exception for
+   eligible internal changes after steps 1–3. GitHub may show `BLOCKED`
+   for the update restriction even when this account can merge. Confirm
+   the exception applies and all other protections are satisfied. Submit
+   the ordinary merge request pinned to the reviewed head SHA.
+5. Stop and report any other blocker or rejected merge. Never push directly
+   to main, force push, bypass checks or required reviews, or change rules
+   to enable a merge. An agent review does not count as a formal GitHub
+   approval by another account.
 
 ## Decisions reserved for Ben
 
