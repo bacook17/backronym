@@ -145,7 +145,8 @@ _END_DETAIL = re.compile(r"\s+\b(?:using|via|with|from|through|for|to|by|and|whi
 _END_METHOD = re.compile(rf"\s+(?:{_RELATION}|\bwhich\b|\bthat\b)\s+")
 _NEGATED = re.compile(
     r"\b(?:without|rather than|instead of|except|not|no|never|cannot|\w+n't|"
-    r"avoid\w*|exclude\w*|omit\w*|neither|nor)\b"
+    r"avoid\w*|exclude\w*|omit\w*|neither|nor|rul(?:e[sd]?|ing) out|reject(?:s|ed|ing)?|"
+    r"(?:we|they) lack|(?:our|this) (?:study|survey|project) lacks)\b"
 )
 _GENERIC = frozenset("analysis astronomical astronomy data method model models project research study work".split())
 _SINGULAR_HEADS = {
@@ -197,9 +198,17 @@ def _affirmed(sentence: str) -> str:
 
 
 def _clauses(description: str) -> Iterable[str]:
-    for sentence in re.split(r"[.!?;\n]|\bbut\b", description, flags=re.IGNORECASE):
-        if text := _affirmed(sentence):
-            yield text
+    for sentence in re.split(r"[.!?;\n]", description):
+        # Preserve the rejection when the object is mentioned before "but".
+        parts = re.split(r"\bbut\b", sentence, flags=re.IGNORECASE)
+        for i, part in enumerate(parts):
+            if i + 1 < len(parts) and re.match(
+                r"\s*(?:we )?(?:reject(?:ed)?|ruled? out|discarded|did not use) (?:it|them)\b",
+                parts[i + 1], re.IGNORECASE,
+            ):
+                continue
+            if text := _affirmed(part):
+                yield text
 
 
 def _mention_forms(phrase: str) -> Iterable[str]:

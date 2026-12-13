@@ -210,10 +210,11 @@ def literal_completions(request: Request) -> list[str]:
 
 _OTHER_WORK = re.compile(
     r"\b(?:prior|earlier|previous|previously|published|other|separate|unrelated|another|comparison|"
-    r"compare|reference|instead|independent study|background|literature)\b"
+    r"compare|reference|instead|independent study|background (?:reading|work|study|research)|literature)\b"
 )
 _DIRECT_METHOD = re.compile(
-    r"^(?:(?:we )?use|we report|we (?:measure|observe|resolve|map|study|track) "
+    r"^(?:(?:we )?use|our (?:survey|project|study|team) uses|we report|"
+    r"we (?:measure|observe|resolve|map|study|track|estimate|reconstruct) "
     r"(?:(?!(?:by|using|via|that|which|to|from|and) )\S+ ){1,12}(?:by|using|via)) "
 )
 _NEW_ACTION = re.compile(
@@ -224,7 +225,7 @@ _NEW_ACTION = re.compile(
 
 def _method_subject(marker: str, tail: str, lock: str) -> bool:
     """Accept an explicit object or purpose. Another sentence is insufficient."""
-    if marker.startswith(("we use ", "use ", "we report ")):
+    if marker.endswith(("use ", "uses ", "report ")):
         purpose = re.match(r"^(?:to \S+|for|of|on) (.+)$", tail)
         if not purpose:
             return False
@@ -248,7 +249,8 @@ def compose_method(request: Request, terms: dict[str, list[str]] | None = None) 
             continue
         tail = clause[marker.end():]
         if methods is None:
-            options = [_ARGUMENT_END.split(tail, maxsplit=1)[0]]
+            # "Mapping of clouds" names a technique followed by its subject.
+            options = [_ARGUMENT_END.split(tail.partition(" of ")[0], maxsplit=1)[0]]
         else:
             options = methods
         for method in options:
