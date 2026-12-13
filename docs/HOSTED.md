@@ -9,7 +9,7 @@ The [standalone web client](../web/README.md) supports direct browser requests t
 - Users choose a model and preview the exact request. The browser sends one confirmed request directly to OpenRouter. No retries, redirects or provider fallback are allowed. The provider must support the requested parameters and the data collection restriction. This setting does not guarantee confidentiality.
 - The model proposes expansions and supplies judgments using a structured reply. The browser checks spelling and phrases, removes duplicates from the shortlist and combines spelling with ratings only for supported names. Users see up to five matching suggestions, each with one score and a short explanation when selected. A high score does not guarantee scientific correctness.
 
-**Verification boundary.** The private preview was checked with simulated OAuth and completion responses. A real account approval and billed completion still need an owner test. No public rollout is implied.
+**Verification boundary.** The private preview was checked with simulated OAuth and completion responses. The owner tried an earlier version with OpenRouter. The latest prompt still needs a live test. No public rollout is implied.
 
 ## Installed app proposal
 
