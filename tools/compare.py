@@ -66,21 +66,25 @@ def run_brief(
         elif terms_model is not None or recordings is not None:
             report["source"] = "terms"
             drafts, focused = offline_drafts(request)
-            report["question"] = "method" if focused else "terms"
-            prompt = build_method_prompt(request) if focused else build_term_prompt(request)
-            digest = hashlib.sha256(prompt.encode("utf-8")).hexdigest()
-            if recordings is not None:
-                saved = recordings.get(request.target)
-                if not isinstance(saved, dict) or saved.get("prompt_sha256") != digest:
-                    raise ValueError("Missing recording or changed project description or prompt.")
-                parse = method_from_reply if focused else terms_from_reply
-                terms = parse(request, saved.get("reply"))
-            else:
-                extract = extract_method if focused else extract_terms
-                terms = extract(request, terms_model)
-            composed = compose_method(request, terms) if focused else compose(request, terms)
-            report.update(prompt_sha256=digest, terms=terms, composed=composed)
-            drafts.extend(composed)
+            saved = recordings.get(request.target) if recordings is not None else None
+            for key, prompt, parse, extract, combine in (
+                ("terms", build_term_prompt, terms_from_reply, extract_terms, compose),
+                ("method", build_method_prompt, method_from_reply, extract_method, compose_method),
+            ):
+                if key == "method" and not focused:
+                    continue
+                digest = hashlib.sha256(prompt(request).encode("utf-8")).hexdigest()
+                if recordings is not None:
+                    item = saved.get(key) if isinstance(saved, dict) else None
+                    if not isinstance(item, dict) or item.get("prompt_sha256") != digest:
+                        raise ValueError("Missing recording or changed project description or prompt.")
+                    terms = parse(request, item.get("reply"))
+                else:
+                    terms = extract(request, terms_model)
+                composed = combine(request, terms)
+                report[key] = {"prompt_sha256": digest, "evidence": terms, "composed": composed}
+                report.setdefault("composed", []).extend(composed)
+                drafts.extend(composed)
         else:
             drafts, _ = offline_drafts(request)
 

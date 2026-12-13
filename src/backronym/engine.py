@@ -95,12 +95,11 @@ def generate(
         if terms_model_path is not None:
             from . import compose, terms
 
+            evidence = terms.extract_terms(req, terms_model_path)
+            drafts.extend(compose.compose(req, evidence))
             if focused:
-                evidence = terms.extract_method(req, terms_model_path)
-                drafts.extend(compose.compose_method(req, evidence))
-            else:
-                evidence = terms.extract_terms(req, terms_model_path)
-                drafts.extend(compose.compose(req, evidence))
+                method = terms.extract_method(req, terms_model_path)
+                drafts.extend(compose.compose_method(req, method))
 
     ranked = rank_drafts(req, drafts)
     return replace(ranked, candidates=ranked.candidates[:req.limit])

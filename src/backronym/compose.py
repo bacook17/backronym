@@ -212,33 +212,38 @@ _OTHER_WORK = re.compile(
     r"\b(?:prior|earlier|previous|previously|published|other|separate|unrelated|another|comparison|"
     r"compare|reference|instead|independent study|background|literature)\b"
 )
-_PROJECT_SUBJECT = re.compile(
-    r"^(?:our goal is to|our project|measure|choose|track|combine|survey|map|study|observe) "
-)
 _DIRECT_METHOD = re.compile(
-    r"^(?:(?:we )?use|.+? so we use|we report|we (?:measure|observe|resolve|map|study|track) "
+    r"^(?:(?:we )?use|we report|we (?:measure|observe|resolve|map|study|track) "
     r"(?:(?!(?:by|using|via|that|which|to|from|and) )\S+ ){1,12}(?:by|using|via)) "
 )
+_NEW_ACTION = re.compile(
+    r" (?:and (?!\S+ of )|(?:or|then|while|before|after|whereas|which|that|against|but|by|using|via) |to \w+ )"
+)
+
+
+def _method_subject(marker: str, tail: str, lock: str) -> bool:
+    """Accept an explicit object or purpose. Another sentence is insufficient."""
+    if marker.startswith(("we use ", "use ", "we report ")):
+        purpose = re.match(r"^(?:to \S+|for|of|on) (.+)$", tail)
+        if not purpose:
+            return False
+        subject = purpose[1]
+    else:
+        subject = marker.rstrip().rsplit(" ", 1)[0]
+    return _contains(_NEW_ACTION.split(subject, maxsplit=1)[0], lock)
 
 
 def compose_method(request: Request, terms: dict[str, list[str]] | None = None) -> list[str]:
-    """Require an active use of a technique near an explicit subject.
+    """Require the locked phrase inside the action or purpose of a technique.
 
     Without model evidence, try the first short noun phrase after the cue.
     """
     lock, = request.locks
     clauses = list(_clauses(request.description))
     methods = _evidence(terms)["methods"] if terms is not None else None
-    for index, clause in enumerate(clauses):
+    for clause in clauses:
         marker = _DIRECT_METHOD.match(clause)
         if not marker or _OTHER_WORK.search(clause):
-            continue
-        nearby = clauses[max(0, index - 1):index + 2]
-        if not any(
-            _contains(context, lock) and not _OTHER_WORK.search(context)
-            and (context == clause or _PROJECT_SUBJECT.match(context))
-            for context in nearby
-        ):
             continue
         tail = clause[marker.end():]
         if methods is None:
@@ -247,6 +252,8 @@ def compose_method(request: Request, terms: dict[str, list[str]] | None = None) 
             options = methods
         for method in options:
             if not (tail == method or tail.startswith(method + " ")):
+                continue
+            if not _method_subject(marker[0], tail[len(method):].strip(), lock):
                 continue
             words = method.split()
             if not 2 <= len(words) <= 4 or words[0] in _LINKS or words[-1] in _LINKS:
