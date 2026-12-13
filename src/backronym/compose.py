@@ -215,7 +215,7 @@ _OTHER_WORK = re.compile(
     r"compare|reference|instead|independent study|background (?:reading|work|study|research)|literature)\b"
 )
 _DIRECT_METHOD = re.compile(
-    r"^(?:(?:we )?use|our (?:survey|project|study|team) uses|we report|"
+    r"^(?:(?:we )?use|our (?:survey|project|study|team|observing program) uses|we report|"
     r"we (?:measure|observe|resolve|map|study|track|estimate|reconstruct) "
     r"(?:(?!(?:by|using|via|that|which|to|from|and) )\S+ ){1,12}(?:by|using|via)) "
 )
@@ -228,7 +228,7 @@ _OBSERVING_ACTION = re.compile(
 )
 _LINK_HAZARD = re.compile(
     r"\b(?:alternatively|calibrat\w*|external|independen\w*|only|otherwise|simulat\w*|"
-    r"synthetic|third-party|their (?:group|study|team)|(?:detector|instrumental|readout) (?:noise|drift))\b"
+    r"synthetic|third-party|future|planned|proposed|their (?:group|study|team)|(?:detector|instrumental|readout) (?:noise|drift))\b"
 )
 _DATA_REFERENCE = r"(?:these|those|the resulting) (data|images|maps|measurements|observations|spectra)"
 _LINKED_GOALS = tuple(re.compile(pattern) for pattern in (
@@ -303,8 +303,14 @@ def _linked_methods(description: str, lock: str) -> Iterable[str]:
     for before, after in pairwise(sentences):
         if not before or not after:
             continue
-        if usage := _linked_usage(before):
+        if (usage := _linked_usage(before)) and not re.search(r"\b(?:and|or|then|while)\b", before):
             method, _ = usage
+            # The first object of "apply this technique" matters. A
+            # different method may be used for the second object.
+            apply = re.match(r"^we apply this (?:technique|method) to (?:the )?(.+)$", after)
+            if apply and apply[1].partition(" and ")[0] == lock.casefold():
+                if not any(_contains(clause, method) for clause in rejected):
+                    yield method
             for frame in _LINKED_GOALS:
                 if (goal := frame.match(after)) and _output_matches(before, goal[1]):
                     action = _OBSERVING_ACTION.match(goal[2])

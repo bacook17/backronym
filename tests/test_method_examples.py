@@ -21,7 +21,7 @@ class MethodTests(unittest.TestCase):
             "WASP": ["Wavelet Analysis of Stellar Pulsations"],
             "DIVA": [],
             "BOSS": [],
-            "RIMS": [],
+            "RIMS": ["Radio Interferometry of Mira Stars"],
             "WAVE": [],
             "RING": [],
         }
@@ -37,7 +37,10 @@ class MethodTests(unittest.TestCase):
                     result = generate(req, terms_model_path="model.gguf")
                 self.assertEqual(chat.call_count, 2)
                 self.assertEqual([c.phrase for c in result.candidates], expected[req.target])
-                self.assertEqual(compose_method(req, method_from_reply(req, content)), expected[req.target])
+                # RIMS comes from the offline link between masers and their spots.
+                # The model-only composer still requires a single explicit clause.
+                only_model = [] if req.target == "RIMS" else expected[req.target]
+                self.assertEqual(compose_method(req, method_from_reply(req, content)), only_model)
 
     def test_focused_question_preserves_general_extraction(self):
         req = Request("TRACE", "Several small observatories gathered public data for this study, "

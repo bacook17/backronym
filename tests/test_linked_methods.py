@@ -21,6 +21,18 @@ class LinkedMethodTests(unittest.TestCase):
         self.assertEqual([name.phrase for name in names], ["Direct Imaging of Volcanic Activity"])
         self.assertEqual(names[0].internal, 0)
 
+    def test_technique_refers_to_the_first_target_only(self):
+        first = "We use optical spectroscopy to measure atmospheric composition. "
+        for second, expected in (
+            ("We apply this method to Mars and obtain images of Venus.", ["Optical Spectroscopy of Mars"]),
+            ("We apply this method to Venus and obtain images of Mars.", []),
+            ("We apply this method to Mars analogues.", []),
+            ("Another team applies this method to Mars.", []),
+        ):
+            with self.subTest(second=second):
+                request = Request("OSM", first + second, locks=("Mars",), max_internal=0)
+                self.assertEqual(compose_method(request), expected)
+
     def test_method_applies_to_the_data_of_the_locked_subject(self):
         request = Request(
             "PCAVS", "We measure spectra of variable stars. "
