@@ -36,3 +36,48 @@ Confirm that the record's license covers the supplied text and that your source 
 The default minimum is 40 whitespace-delimited words per passage. Use `--min-words` to adjust it. The first accepted passage with a given normalized text or source is retained. Versioned arXiv abstract URLs for the same paper share a source identity. Assemble excerpts into one passage per source before running the tool. Input is processed one line at a time, with a digest and source key stored in memory per accepted passage. A run with zero accepted records still writes metrics and empty JSONL files.
 
 Review the category counts and sample the results for boilerplate, near-duplicate prose, and rights metadata. Assemble a representative input across subfields before training, and keep any held-out naming evaluation material outside the corpus.
+
+## Rebuild the first real astronomy snapshot
+
+We used [Cornell's arXiv metadata, version 316](https://www.kaggle.com/datasets/Cornell-University/arxiv/versions/316). The archive contains metadata and abstracts. The goal is to learn the language of astrophysics from passages that connect methods, objects and measurements. The input contains no name-generation labels.
+
+Download the pinned 1.92 GB archive once. The remaining commands work offline. Use fresh output paths and leave room for about 400 MB of derived files. The selector verifies the ZIP digest before reading its JSONL member directly.
+
+```sh
+d=data/astronomy-v316
+mkdir -p "$d/reviewed"
+curl --fail --location 'https://api.kaggle.com/v1/datasets/download/Cornell-University/arxiv?datasetVersionNumber=316' -o "$d/arxiv.zip"
+python tools/select_arxiv.py "$d/arxiv.zip" "$d/reviewed/selected.jsonl" \
+    --sha256 c601dfcb53835899959006fc7ccd783bac8a7102926e24388451ebef4a07985f \
+    > "$d/reviewed/selection.json"
+python tools/prepare_corpus.py "$d/reviewed/selected.jsonl" "$d/reviewed/prepared" --arxiv
+python tools/split_corpus.py "$d/reviewed/prepared" "$d/reviewed/splits"
+```
+
+Compare the output counts and file digests to [the recorded run](arxiv-v316.json). Keep text, paper-level metadata and weights out of Git. If the download changes, investigate the difference before accepting a new checksum.
+
+### What gets through
+
+1. Keep records tagged with any of the six astronomy subfields or the legacy `astro-ph` category, including cross-listings. The selector uses the highest listed revision for the source URL and carries comments into the attribution field. It checks the paper's declared license even though [arXiv has a separate metadata policy](https://info.arxiv.org/help/oa/metadataPolicy.html).
+2. Of 3,294,281 records, 399,696 had astronomy tags. The selector skipped 341,226 for license reasons, eight for control characters, 55 with possible withdrawal or retraction notices and 162 for other status notices. The latter include explicit administrative removals despite positive license fields, possible supersession, disputed rights and substantial text overlap. Notice detection scans titles, comments and abstracts. It can discard legitimate science and miss indirect notices.
+3. Preparation removed 91 abstracts under 40 words and one exact duplicate with different credit. The first eligible record supplies attribution for the retained text. The duplicate records (2602.02586v1 and 2602.02621v1) list identical authors and licenses with different titles and comments. Review their notices before use. The remaining 58,153 abstracts contain 11,957,993 whitespace-delimited words. Of those abstracts, 56,326 list CC BY 4.0 and 1,827 list CC0 1.0.
+
+### Keep validation separate
+
+The splitter checks the source, digest, license, CC BY credit and line correspondence for every prepared passage. It groups identical source identities and texts that match after Unicode NFKC normalization, case folding and removal of whitespace and punctuation. Only the grouping key changes. The written abstracts retain mathematical notation. Groups are assigned using SHA-256 of the lexicographically first source identity. The default validation target is 10% of groups. With two or more groups, each side gets at least one group. A single group stays in training.
+
+Each of `train.jsonl` and `validation.jsonl` has a corresponding `*.provenance.jsonl` file. Join with `split_line` for the new file, `train_line` for the original prepared file and `input_line` for the selected metadata. Keep validation passages out of training. Reserve a separate set of project descriptions to check whether names improve.
+
+The resulting files contain **52,313 training abstracts** (10,761,083 words) and **5,840 validation abstracts** (1,196,910 words). A second pass over the written files verified all line numbers within each split, passage digests, word counts and attribution fields. It found zero shared arXiv paper IDs or matching normalized text fingerprints between the two sets. This does not rule out paraphrases.
+
+### Practical size and quality checks
+
+Using the [trial Qwen3 tokenizer](TRIALS.md#conditions-and-limits) with `llama-cpp-python==0.3.38`, the training passages total 15,911,228 tokens and validation totals 1,770,243. We counted each UTF-8 passage separately with `tokenize(text.encode(), add_bos=False, special=False)`. A 512-token cutoff would truncate 842 training and 91 validation passages. All fit individually in 1,024 tokens before adding any formatting. These measurements inform resource estimates and depend on the tokenizer.
+
+We checked the selected metadata and raw text against the archive and verified the written passages after whitespace normalization. Keep the raw selection. In TeX, joining lines can change the scope of a percent-sign comment. An approximate search for repeated five-word sequences in the preliminary 58,313 passages flagged four pairs with high overlap. None crossed the split. The final filter removed 160 passages from that run and kept the remaining assignments. The screen can miss paraphrases and overlapping excerpts.
+
+### Checks still needed
+
+We compared 690 overlapping paper IDs from the first page of [an arXiv OAI query](https://oaipmh.arxiv.org/oai?verb=ListRecords&metadataPrefix=arXiv&set=physics:astro-ph&from=2025-01-01&until=2025-01-31) with the selected abstracts passing the length filter. All declared licenses agreed after normalizing URL schemes and trailing slashes. For 217 papers the abstract strings differed after collapsing whitespace. Examples included Greek letters represented as TeX in the ZIP and Unicode in the OAI feed. We have not established the reason for every difference. Matching by paper ID alone does not verify the revision.
+
+This snapshot is a candidate for review. Check near duplicates, corrections, language, source revisions, notices and attribution before approving training. The license sample covers a small, nonrandom slice of records. No fine-tuning or redistribution is implied by preparation.
