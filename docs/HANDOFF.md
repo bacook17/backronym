@@ -12,6 +12,8 @@ An astronomer has a name in mind before the project has a formal title. They wan
 
 **Where to resume.** The offline app, CLI and Python library run today. The [current candidate corpus](CORPUS.md#candidate-after-the-second-review) contains 58,140 astronomy abstracts awaiting final review. In [24 fictional cases](TRIALS.md#asking-the-model-about-the-science), adding the experimental model produced the same shortlists as the revised offline rules. Both found names for 16 projects. No specialized model has been trained or selected.
 
+**Local vocabulary experiment.** [Adding related astronomy terms](VOCABULARY.md) produced zero spelling matches on three fictional briefs. The same model without hints also produced zero. These results cover one small model and leave the website unchanged.
+
 ## 1. The 2019 origin
 
 Cook wrote [ACRONYM — Acronym CReatiON for You and Me](https://arxiv.org/abs/1903.12180v1) in graduate school at the Center for Astrophysics, Harvard & Smithsonian. The preprint appeared in astro-ph.IM on 28 March 2019. The manuscript is dated April 1. It was a working Python tool wrapped in an April Fools paper about the hours astronomers spend naming surveys, simulations, software and meetings.

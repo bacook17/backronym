@@ -1,0 +1,17 @@
+[
+  {
+    "target": "RING",
+    "description": "We use radio imaging of nearby galaxies to map neutral hydrogen.",
+    "max_internal": 1
+  },
+  {
+    "target": "DART",
+    "description": "We detect and characterize transient radio sources in a time series of sky images.",
+    "max_internal": 1
+  },
+  {
+    "target": "STAR",
+    "description": "We infer the temperatures and radii of stars from optical spectra and photometry.",
+    "max_internal": 1
+  }
+]
