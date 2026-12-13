@@ -324,3 +324,49 @@ test('an incomplete copy cannot hide a complete review for the same title',async
   const report=JSON.parse($('report').textContent);
   assert.deepEqual([report.returned,report.distinct,report.ranked],[3,1,1]);
 });
+test('declined sign-in clears the callback and never exchanges a code', async t=>{
+  const {w,$,calls}=init(t);
+  $('account').click();
+  await waitFor(()=>!$('authorize').hidden);
+  const state=new URL($('authorize').href).searchParams.get('state');
+  const cb=page(root+'connect/?error=access_denied&code=ignored&state='+state,true);
+  t.after(()=>cb.close());
+  cb.eval(read('connect/return.js'));
+  assert.equal(cb.location.search,'');
+  assert.match(cb.document.getElementById('status').textContent,/Try connecting again/);
+  await tick();
+  $('login').close();
+  assert.equal($('account').textContent,'Connect OpenRouter');
+  assert.equal(calls.length,0);
+  assert.ok(!$('authorize').hasAttribute('href'));
+  w.dispatchEvent(new w.Event('pagehide'));
+});
+
+test('a stalled completion times out once and the next send needs fresh consent', async t=>{
+  const {w,$,calls,connect,replies}=init(t);
+  await connect();
+  const schedule=w.setTimeout.bind(w);
+  let timeout;
+  w.setTimeout=(fn,ms,...args)=>{
+    if(ms===120000){timeout=fn;return 0;}
+    return schedule(fn,ms,...args);
+  };
+  replies(()=>new Promise((resolve,reject)=>{
+    const signal=calls.at(-1).signal;
+    signal.addEventListener('abort',()=>reject(signal.reason),{once:true});
+  }));
+  const pending=$('confirm').onclick();
+  await waitFor(()=>!!timeout);
+  timeout();
+  await pending;
+  assert.equal(calls.length,2);
+  assert.ok(calls[1].signal.aborted);
+  assert.match($('sendStatus').textContent,/timed out.*No automatic retry/);
+  assert.ok($('confirm').disabled);
+  await $('confirm').onclick();
+  assert.equal(calls.length,2);
+  $('send').close();
+  $('action').click();
+  assert.ok($('send').open);
+  assert.equal(calls.length,2);
+});

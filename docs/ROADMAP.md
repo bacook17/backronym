@@ -6,6 +6,8 @@ The [original product plan](PLAN.md) is a snapshot of the agreed scope. Update t
 
 ## Current priorities
 
+See the [V1 verification record](V1-CHECKS.md) for results and the remaining real-account checks.
+
 - [x] V1 starts with [assistant-led naming and revision](SCORING.md) using the shared checker. Keep the old generator as a control for tests.
 - [x] Track mechanical acceptance, duplicate drafts and shortlist limits separately.
 - [ ] Evaluate scientific usefulness on new projects with and without required phrases.

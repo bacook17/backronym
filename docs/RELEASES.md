@@ -8,7 +8,7 @@ The intermediate dates are working targets. V1 and V2 preparation run in paralle
 
 | Due in 2026 | Work to finish |
 | --- | --- |
-| Dec 15 | Bring Ben the base-model options, licensing checks, compute requirements and cost estimate for a decision. Resolve the protected-branch merge path. Prepare the astronomy and naming datasets and reserve unseen test cases. |
+| Dec 15 | Bring Ben the base-model options, licensing checks, compute requirements and cost estimate for a decision. Prepare the astronomy and naming datasets and reserve unseen test cases. |
 | Dec 18 | Complete V1 across Python, command line, both Skills and the website. Verify the real account flow and clean installs. |
 | Dec 23 | Complete authorized training runs for astronomy language and backronym generation. Compare with the unmodified model and frontier reference on the same unseen projects. |
 | Dec 26 | Finalize V2. Verify the downloadable weights, offline installation, scientific examples, failures and reproducible results. Freeze the software and measurements before drafting. |
@@ -22,6 +22,8 @@ The main risk is the time between the first approved training run and a useful o
 From January 1 until the submission window, keep the completed release on hold. No development, training, evaluation or writing is scheduled. In March, confirm the announcement calendar and submit the approved December manuscript in the window below. Coordinate the public software and model release with the April 1 launch. The schedule itself does not authorize spending, submission or public distribution.
 
 ## V1 software
+
+The [verification record](V1-CHECKS.md) distinguishes local, simulated and live tests.
 
 An astronomer should be able to generate new names, score an existing expansion, and revise a favorite without losing the constraints. V1 ends with polished software and documentation. Save reproducible examples and measurements throughout development. Defer all manuscript drafting until V2 is final.
 
