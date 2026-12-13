@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://openrouter.ai; script-src 'self'; style-src 'self'; img-src 'self' data:; form-action 'none'; object-src 'none'; base-uri 'none'">
+<title>BACKRONYM · Astronomy naming lab</title>
+<link rel="stylesheet" href="style.css">
+<script src="align.js" defer></script><script src="cases.js" defer></script><script src="router.js" defer></script><script src="lab.js" defer></script></head>
+<body>
+<header><div class="wrap bar"><div class="brand"><svg viewBox="0 0 50 50" aria-hidden="true"><circle cx="25" cy="25" r="16" fill="#4434b3"/><ellipse cx="25" cy="25" rx="24" ry="7" stroke="#9485ff" stroke-width="2.7" fill="none" transform="rotate(-33 25 25)"/><path d="M22 12Q23 22 32 22Q23 23 22 32Q21 23 12 22Q21 22 22 12" fill="white"/></svg>BACKRONYM</div>
+<nav><button id="how">How it works</button><button id="account" class="outline">Connect OpenRouter</button></nav></div></header>
+<main class="wrap">
+<div class="title"><h1>Astronomy naming lab</h1>
+<nav class="mode" aria-label="Switch pages">
+<a href="#generate" id="generate" aria-current="page">Generate names<span>Start from a brief</span></a>
+<a href="#review" id="revise">Score &amp; improve<span>Start from a name</span></a>
+</nav></div>
+<div class="grid">
+<section class="card controls">
+<div class="row"><h2 id="formTitle">New project</h2><label class="inline"><select id="case" aria-label="Load an example"></select></label></div>
+<label>Target acronym<input id="target" maxlength="16" placeholder="e.g. FRIDAY" autocomplete="off" spellcheck="false"></label>
+<label>What does the project do?<textarea id="brief" rows="4" placeholder="We estimate asteroid masses from their gravitational deflections during close encounters." maxlength="12000" aria-describedby="briefTip"></textarea></label>
+<p id="briefTip" class="fine" hidden>Try adding what you measure or build and how.</p>
+<label hidden id="originalRow">Existing expansion<textarea id="original" rows="2" maxlength="256" placeholder="Enter an expansion to score it as you type"></textarea></label>
+<details id="advanced"><summary>Advanced options <span id="summary"></span></summary><div class="pair">
+<label>Keep phrases<input id="locks" maxlength="1450" placeholder="Required words"></label>
+<label>Exclude<input id="banned" maxlength="1450" placeholder="Words to avoid"></label></div>
+<small>Separate phrases with commas.</small>
+<label>Spelling flexibility<select id="budget"><option value="0">Initials only</option><option value="1">Allow 1 internal letter</option><option value="2">Allow 2 internal letters</option><option value="3">Allow 3 internal letters</option><option value="">Unlimited internal letters</option></select></label>
+</details>
+<button id="action" class="primary">Generate names</button>
+<p id="notice" role="status" class="hint"></p>
+<div class="extras"><button id="new">Clear form</button><button id="ask">Use a different assistant</button></div>
+</section>
+<div class="right">
+<section class="sky">
+<svg id="chart" viewBox="0 0 640 300" preserveAspectRatio="xMaxYMin slice" aria-hidden="true">
+<defs><radialGradient id="planet" cx=".27" cy=".15"><stop stop-color="#beb4ff"/><stop offset=".55" stop-color="#756ee4"/><stop offset="1" stop-color="#43368f"/></radialGradient></defs>
+<g transform="translate(550 56) rotate(-26)" fill="none" stroke="#d4d0ff" stroke-width=".8">
+<ellipse rx="290" ry="94" opacity=".35"/><ellipse rx="244" ry="74" stroke-dasharray="2 6"/><ellipse rx="156" ry="46" opacity=".65"/><circle r="25" fill="url(#planet)" stroke="none"/><path d="M-48 0a48 9 0 0 0 96 0" stroke-width="2"/><circle cx="-156" r="4" fill="#fff"/><circle cx="-186" cy="48" r="2" fill="#c1b6ff"/></g></svg>
+<div class="eyebrow" id="source"></div><div id="word"></div><div id="expansion"></div>
+<div id="detail"></div>
+</section>
+<section class="card results" id="results"><div class="row"><h2 id="heading">Model drafts</h2><select id="model" aria-label="Recorded model"><option value="astra">GPT-6.3 Astra</option><option value="qwen">Qwen3-1.7B</option></select></div>
+<p id="origin"></p>
+<div id="guidance" role="status" hidden>
+<p id="explain"></p><p id="question"></p>
+<button id="editBrief">Add detail</button>
+<button id="relax" hidden></button>
+</div>
+
+<div id="rows" aria-live="polite"></div>
+<div class="row" id="actions"><button id="copy">Copy name</button><button hidden id="improve">Score &amp; improve</button></div>
+<details id="diagnostics" hidden><summary>Last request details</summary>
+<p class="fine">Only in this tab. This summary excludes your brief, titles, login and key. It describes the settings when you sent the request.</p>
+<pre id="report"></pre><button id="copyReport">Copy diagnostics</button> · <button id="reportIssue">Report a problem</button></details>
+</section></div></div>
+<footer>Private V1 preview · <a href="https://github.com/bacook17/backronym" rel="noopener noreferrer" target="_blank">GitHub</a> · <button id="read">Scoring guide</button> · <button id="problem">Report a problem</button></footer>
+</main>
+<dialog id="guide"><form method="dialog"><button class="close">Close</button></form>
+<h2>How it works</h2>
+<p>Describe your project and choose a word. The model suggests names. The app checks which letters spell your word, removes duplicates and ranks the strongest options. Select a name to see why it fits.</p>
+<h3>How scoring works</h3>
+<p>One score out of 100 combines wording and fit to your project (60%) with spelling (40%). Clean initials score highest. Internal letters and skipped words lower the score. Spelling alone is shown for examples without a model review. Scores are suggestions, so choose whichever name you like.</p>
+<h3>Fine-tune the wording</h3>
+<p>Open Advanced options to keep or exclude phrases and set a spelling limit. Edits recheck the current suggestions for free. Only a confirmed request sends your brief to OpenRouter.</p>
+</dialog>
+<dialog id="bridge"><form method="dialog"><button class="close">Close</button></form><h2>Ask your assistant</h2>
+<p>Copy this prompt into ChatGPT, Claude or another assistant. Share only text you’re comfortable sending to that service. Your account’s usual limits apply.</p>
+<label>Prompt<textarea id="prompt" rows="5" readonly></textarea></label><button id="clip" class="outline">Copy prompt</button>
+<label>Assistant reply<textarea id="reply" rows="5" maxlength="65536" placeholder="Paste the JSON reply here"></textarea></label>
+
+<p id="error" role="alert"></p><button id="import" class="primary">Check drafts</button></dialog>
+<dialog id="login" aria-labelledby="loginTitle">
+<form method="dialog"><button class="close">Close</button></form>
+<h2 id="loginTitle">Connect OpenRouter</h2>
+<div id="signin"><p>Sign in on OpenRouter in a new tab. Confirm a spending limit and expiry there. We suggest <b>$1 for one hour</b>. You can change both before approving.</p>
+<p>Keep this tab open. Connecting sends no project text and runs no model. Your access key stays in this tab’s memory.</p>
+<a id="authorize" class="primary" target="_blank" rel="noopener noreferrer" hidden>Continue to OpenRouter</a></div>
+<div id="signed" hidden><p>Connected for this tab. Disconnecting or refreshing forgets the key here. To revoke it on OpenRouter, visit <a href="https://openrouter.ai/settings/keys" rel="noopener noreferrer" target="_blank">API keys</a>.</p>
+<button id="disconnect" class="outline">Disconnect</button></div>
+<p id="loginStatus" role="status"></p></dialog>
+<dialog id="send" aria-labelledby="sendTitle">
+<form method="dialog"><button class="close" id="back">Cancel</button></form>
+<h2 id="sendTitle">Review request</h2>
+<p id="requestSummary"></p>
+<label>OpenRouter model<select id="provider"><option value="">Choose a model</option></select></label>
+<p class="fine" id="rates"></p>
+<p>OpenRouter will bill your account at the selected <a href="https://openrouter.ai/models" target="_blank" rel="noopener noreferrer">model’s rate</a>. Your project text goes directly to OpenRouter and the provider. Send only material you can share.</p>
+<p class="fine">One request · Up to 4,096 output tokens · No fallback or retries · Providers permitting data collection excluded</p>
+<details><summary>Exact request</summary><pre id="payload"></pre></details>
+<p id="sendStatus" role="status"></p>
+<button id="copyError" hidden>Copy diagnostics</button> <button id="errorIssue" hidden>Report a problem</button><button class="primary" id="confirm" disabled>Send to OpenRouter</button>
+</dialog>
+<dialog id="issue" aria-labelledby="issueHeading">
+<form method="dialog"><button class="close">Close</button></form>
+<h2 id="issueHeading">Report a problem</h2>
+<p>GitHub issues are <b>public</b>. Keep private data, authorization links and API keys out of your report. You can review or cancel the draft on GitHub before submitting.</p>
+<label id="shareRow"><input id="share" type="checkbox"> Include the last request summary below</label>
+<pre id="issuePreview"></pre>
+<p class="fine">Only the text above goes to GitHub when you open the draft. Your project text, names and model reply stay out of the report.</p>
+<a class="primary" id="compose" target="_blank" rel="noopener noreferrer">Open draft on GitHub</a>
+</dialog>
+</body></html>

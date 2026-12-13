@@ -46,7 +46,7 @@ See [where people will use BACKRONYM](ENDPOINTS.md) for the shared workflow and 
 
 - [x] [Package the Skill locally](SKILL.md) for Codex and Claude Code. Check discovery, installation, parity with the library, local upgrades and removal in temporary profiles. The checker uses an existing Python interpreter.
 - [ ] Test Skill activation and public upgrades in both hosts. Follow up on the [Linux runtime experiment](SKILL.md#could-the-checker-work-without-a-python-installation) with clean-machine and cross-platform checks. Confirm licensing, verify public discovery and obtain approval before submitting.
-- [ ] Try the public demo on unfamiliar briefs only after the model offers useful names beyond the rules. Check queue behavior and costs. Evaluate [visitor authorization](HOSTED.md#possible-public-website-connection) separately from the free demo and the installed app.
+- [ ] Try the public demo on unfamiliar briefs only after the model offers useful names beyond the rules. Check queue behavior and costs. Evaluate [visitor authorization](HOSTED.md#browser-client) separately from the free demo and the installed app.
 - [ ] Link the plugin, public demo, PyPI package, source and model downloads from the project page and paper as each becomes available.
 
 ## Next work
@@ -60,5 +60,6 @@ See [where people will use BACKRONYM](ENDPOINTS.md) for the shared workflow and 
 - [ ] Export and check the chosen model in a standard checkpoint and a quantized format. Add opt-in, verified one-time downloads and a disconnected startup test.
 - [ ] Choose a code license and confirm weights, corpus and distribution terms before a public release.
 - [ ] Prepare the Python package, public model card and a quota-limited website demo. Recheck free hosting eligibility, current costs and privacy disclosures before enabling a remote service.
-- [ ] Evaluate an [optional hosted model using the researcher's own OpenRouter account](HOSTED.md). Keep the default offline. Require preview, explicit consent and spending approval before enabling a paid integration.
+- [x] Add a [browser client](../web/README.md) with separate naming and review forms, direct OpenRouter authorization and simulated tests. A live owner trial is pending.
+- [ ] In the installed app, evaluate an [optional hosted model using the researcher's own OpenRouter account](HOSTED.md). Keep the default offline. Require preview, explicit consent and spending approval before enabling a paid integration.
 - [ ] Write a short arXiv software note with real examples, practical limitations and installation instructions.

@@ -1,0 +1,316 @@
+// Unit tests only. Node 22+, jsdom 26.1.0. Every fetch is intercepted.
+const fs = require('node:fs');
+const path = require('node:path');
+const {JSDOM} = require('jsdom');
+const assert = require('node:assert/strict');
+const {createHash} = require('node:crypto');
+const test = require('node:test');
+const read = file=>fs.readFileSync(path.join(__dirname,'../public/',file),'utf8');
+const root='https://backronym.example/';
+const tick=()=>new Promise(resolve=>setTimeout(resolve,10));
+async function waitFor(fn){
+  for(let i=0;i<100&&!fn();i++)await tick();
+  assert.ok(fn());
+}
+function page(url,callback=false){
+  const {window:w}=new JSDOM(read(callback?'connect/index.html':'index.html'),{url,runScripts:'outside-only'});
+  Object.assign(w,{BroadcastChannel,TextEncoder,TextDecoder,AbortController});
+  Object.defineProperty(w,'crypto',{value:crypto});
+  w.HTMLElement.prototype.scrollIntoView=()=>{};
+  w.HTMLDialogElement.prototype.showModal=function(){this.open=true};
+  w.HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new w.Event('close'))};
+  return w;
+}
+const rating={faithful:true,precision:3,clarity:4,flair:1,reason:'A good fit.'};
+const example={phrase:'Bayesian Estimates of Asteroid Masses',...rating};
+const fake='sk-or-'+crypto.randomUUID();
+function init(t){
+  const w=page(root), calls=[], $=id=>w.document.getElementById(id);
+  let respond=()=>Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify({reviews:[example]})}}],usage:{cost:0.002}});
+  w.fetch=async(url,init)=>{
+    calls.push({url,...init});
+    if(url.endsWith('/auth/keys'))return Response.json({key:fake});
+    return respond();
+  };
+  w.eval([...w.document.scripts].map(el=>read(el.getAttribute('src'))).join('\n'));
+  t.after(()=>{w.dispatchEvent(new w.Event('pagehide'));w.close()});
+  const set=(id,v,type='input')=>{$(id).value=v;$(id).dispatchEvent(new w.Event(type))};
+  const brief=()=>{set('target','BEAM');set('brief','We use Bayesian inference for asteroid masses.')};
+  const choose=()=>set('provider','openai/gpt-5.4-mini','change');
+  async function connect(){
+    brief();
+    $('action').click();
+    await waitFor(()=>!$('authorize').hidden);
+    const auth=new URL($('authorize').href), params=auth.searchParams;
+    assert.equal(auth.origin,'https://openrouter.ai');
+    assert.equal(params.get('callback_url'),root+'connect/');
+    assert.equal(params.get('limit'),'1.00');
+    assert.equal(params.get('expiration'),'1-hour');
+    assert.equal(params.get('code_challenge_method'),'S256');
+    assert.ok(!auth.href.includes('asteroid'));
+    const state=params.get('state');
+    const bc=new BroadcastChannel('backronym-'+state);
+    bc.postMessage({state:'unexpected',code:'bad'});
+    await tick();
+    assert.equal(calls.length,0);
+    const cb=page(root+'connect/?code=once&state='+state,true);
+    let cleaned;
+    cb.close=()=>{cleaned=cb.location.search};
+    cb.eval(read('connect/return.js'));
+    await waitFor(()=>$('send').open&&cleaned==='');
+    cb.dispatchEvent(new cb.Event('pagehide'));
+    cb.clearTimeout(1);
+    bc.postMessage({state,code:'again'});bc.close();
+    await tick();
+    assert.equal(calls.length,1);
+    const exchange=JSON.parse(calls[0].body);
+    assert.equal(exchange.code,'once');
+    assert.equal(createHash('sha256').update(exchange.code_verifier).digest('base64url'),params.get('code_challenge'));
+    assert.equal(calls[0].headers.Authorization,undefined);
+    assert.equal($('confirm').disabled,true);
+    choose();
+  }
+  return {w,$,set,calls,connect,choose,replies:fn=>respond=fn};
+}
+test('distinct forms, optional controls and all saved replies',async t=>{
+  const {w,$,set,calls}=init(t);
+  assert.ok($('originalRow').hidden);
+  assert.ok(!$('advanced').open);
+  assert.ok($('advanced').contains($('locks'))&&$('advanced').contains($('banned')));
+  for(const [name,expected] of [['FRIDAY',10],['DUST',6],['MIST',8],['LENS',8],['ORBIT',10],['PULSE',10]]){
+    set('case',name,'change');
+    assert.equal($('rows').children.length,Math.min(expected,5));
+    set('model','qwen','change');
+    assert.equal($('rows').querySelectorAll('button').length,name==='PULSE'?1:0);
+  }
+  w.location.hash='review';await tick();
+  assert.equal($('originalRow').hidden,false);
+  set('case','BEAM','change');
+  assert.match($('detail').textContent,/Brightness was used/);
+  $('rows').children[1].click();
+  assert.equal($('rows').querySelector('[aria-pressed=true] .points').textContent,'88/100');
+  w.location.hash='generate';await tick();
+  assert.equal($('target').value,'PULSE');
+  assert.equal($('original').value,'');
+  assert.equal(calls.length,0);
+});
+test('sign in once, preview the exact request, one simulated completion, revise and disconnect',async t=>{
+  const {w,$,connect,calls,replies}=init(t);
+  await connect();
+  const body=$('payload').textContent;
+  assert.equal(calls.length,1);
+  $('confirm').click();$('confirm').click();
+  await waitFor(()=>!$('send').open);
+  assert.equal(calls.length,2);
+  const call=calls[1];
+  assert.equal(call.url,'https://openrouter.ai/api/v1/chat/completions');
+  assert.equal(call.body,body);
+  assert.equal(call.credentials,'omit');
+  assert.equal(call.redirect,'error');
+  assert.equal(call.headers.Authorization,'Bearer '+fake);
+  const payload=JSON.parse(body);
+  assert.equal(payload.provider.allow_fallbacks,false);
+  assert.equal(payload.response_format.json_schema.strict,true);
+  assert.ok(!payload.messages[1].content.includes('original'));
+  assert.equal($('rows').querySelector('[aria-pressed=true] .points').textContent,'88/100');
+  assert.ok(!w.document.documentElement.innerHTML.includes(fake));
+  assert.equal(w.localStorage.length+w.sessionStorage.length,0);
+  $('improve').click();await tick();
+  assert.equal($('original').value,example.phrase);
+  const review={original:{...rating,faithful:false,reason:'This describes the wrong method.'},reviews:[example,{...example,phrase:'Incorrect'}]};
+  replies(()=>Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify(review)}}]}));
+  $('action').click();$('confirm').click();
+  await waitFor(()=>!$('send').open);
+  assert.equal(calls.length,3);
+  assert.match($('detail').textContent,/wrong method/);
+  assert.equal($('rows').querySelector('[aria-pressed=true] .points'),null);
+  assert.equal(JSON.parse($('report').textContent).passed,1);
+  $('account').click();$('disconnect').click();
+  assert.equal($('account').textContent,'Connect OpenRouter');
+});
+test('changed brief invalidates consent, provider errors never retry or echo credentials',async t=>{
+  const {$,set,calls,connect,replies}=init(t);
+  await connect();
+  set('brief','An edited project');$('confirm').click();
+  assert.equal(calls.length,1);
+  assert.match($('sendStatus').textContent,/changed/);
+  for(const status of [402,429,503,200,401]){
+    $('send').close();
+    replies(()=>Response.json({error:{message:fake,code:status}},{status}));
+    $('action').click();$('confirm').click();
+    await waitFor(()=>!$('back').disabled);
+    assert.match($('sendStatus').textContent,/No automatic retry/);
+    assert.ok(!$('sendStatus').textContent.includes(fake));
+  }
+  assert.equal(calls.length,6);
+  assert.equal($('account').textContent,'Connect OpenRouter');
+});
+test('invalid request is stopped before login, and no approval survives closing the dialog',async t=>{
+  const {$,calls,w,connect,set}=init(t);
+  $('action').click();
+  assert.ok(!$('login').open);
+  await connect();
+  $('send').close();
+  await $('confirm').onclick();
+  assert.equal(calls.length,1);
+  w.location.hash='review';await tick();
+  set('target','BEAM');set('brief','An asteroid project');
+  $('action').click();
+  assert.equal($('send').open,false);
+  set('original','Bayesian Estimates of Asteroid Masses');
+  set('locks','Asteroid Masses');set('banned','Masses');
+  $('action').click();
+  assert.ok($('advanced').open&&!$('send').open);
+  set('banned','');
+  $('action').click();
+  assert.ok($('send').open);
+  w.dispatchEvent(new w.Event('pagehide'));
+  await $('confirm').onclick();
+  assert.equal(calls.length,1);
+});
+function feed(replies,reply){
+  replies(()=>Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify(reply)}}],
+    usage:{prompt_tokens:523,completion_tokens:174,cost:0.001}}));
+}
+test('mixed response shows just the good names and one reason',async t=>{
+  const {$,connect,replies,calls,set}=init(t);
+  await connect();
+  $('send').close();set('brief','asteroid masses');$('action').click();
+  assert.ok(!$('briefTip').hidden);
+  const question='How are masses estimated?';
+  feed(replies,{question,reviews:[example,
+    {...example,phrase:'Brightness Estimates of Asteroid Masses',faithful:false},
+    {...example,phrase:'Benchmarking Estimates of Asteroid Masses',faithful:null},
+    {...example,phrase:'Bayesian Estimation of Asteroid Masses',clarity:56}, null]});
+  await $('confirm').onclick();
+  assert.equal(calls.length,2);
+  assert.equal($('rows').querySelector('[aria-pressed=true] .points').textContent,'88/100');
+  assert.equal($('detail').textContent,example.reason);
+  assert.ok($('guidance').hidden);
+  assert.equal($('rows').children.length,1);
+  const r=JSON.parse($('report').textContent);
+  assert.deepEqual([r.ranked,r.poorFit,r.incomplete,r.unreadable],[1,2,1,1]);
+  assert.equal(r.completion_tokens,174);
+  assert.equal(calls.length,2);
+});
+test('save no project text, no raw provider text, no key and require opt-in to attach diagnostics',async t=>{
+  const {$,connect,replies,calls}=init(t);
+  await connect();
+  feed(replies,{question:'Which instrument?',reviews:[]});
+  await $('confirm').onclick();
+  assert.match($('expansion').textContent,/No matching names yet/);
+  assert.match($('guidance').textContent,/Which instrument/);
+  assert.equal(JSON.parse($('report').textContent).returned,0);
+  $('reportIssue').click();
+  const url=()=>new URL($('compose').href);
+  assert.equal(url().origin,'https://github.com');
+  assert.equal(url().pathname,'/bacook17/backronym/issues/new');
+  assert.ok(!$('share').checked&&!url().searchParams.get('body').includes('returned'));
+  $('share').click();
+  const body=url().searchParams.get('body');
+  assert.ok(body.includes('returned')&&!body.includes(fake));
+  assert.doesNotMatch(body,/BEAM|asteroid|instrument|once|state/i);
+  $('issue').close();
+  assert.ok(!$('compose').hasAttribute('href'));
+  $('action').click();
+  replies(()=>Response.json({error:{code:404,message:fake}}));
+  await $('confirm').onclick();
+  assert.ok(!$('errorIssue').hidden);
+  assert.equal(JSON.parse($('report').textContent).providerCode,404);
+  assert.ok(!$('report').textContent.includes(fake));
+  assert.equal(calls.length,3);
+});
+test('legacy unknown fit returns one prompt for detail, without extra lists',async t=>{
+  const {$,connect,replies}=init(t);
+  await connect();
+  feed(replies,{reviews:[{...example,faithful:null,reason:'Requires confirmation.'}]});
+  await $('confirm').onclick();
+  assert.equal($('rows').children.length,0);
+  assert.ok(!$('guidance').hidden);
+  assert.match($('explain').textContent,/measuring/);
+  assert.equal(JSON.parse($('report').textContent).ranked,0);
+});
+test('a near miss is rechecked only on request without another API call',async t=>{
+  const {$,connect,set,replies,calls}=init(t);
+  await connect();
+  $('send').close();
+  set('target','FRIDAY');set('budget','0');
+  set('brief','We fit radio interferometric data with autodiff in Python.');
+  $('action').click();
+  feed(replies,{reviews:[{...example,phrase:'Fitting Radio Interferometric Data with Autodiff in Python'}]});
+  await $('confirm').onclick();
+  assert.equal($('budget').value,'0');
+  assert.ok(!$('relax').hidden);
+  assert.equal($('rows').children.length,0);
+  $('relax').click();
+  assert.equal($('budget').value,'1');
+  assert.equal($('rows').querySelectorAll('.points').length,1);
+  assert.equal(calls.length,2);
+  assert.equal(JSON.parse($('report').textContent).spellingFailures,1);
+});
+test('manual review still asks for a critique, replaces the last report and checks the original',async t=>{
+  const {$,connect,w,set,replies}=init(t);
+  await connect();$('send').close();
+  w.location.hash='review';await tick();
+  set('case','BEAM','change');
+  $('action').click();
+  feed(replies,{original:rating,reviews:[]});
+  await $('confirm').onclick();
+  assert.ok(!$('diagnostics').hidden);
+  $('ask').click();
+  assert.match($('prompt').value,/Assess the unchanged original/);
+  set('reply',JSON.stringify({original:{...rating,phrase:$('original').value},reviews:[example]}));
+  $('import').click();
+  assert.ok($('diagnostics').hidden);
+  assert.equal($('report').textContent,'');
+});
+test('one ranked list shows one score per suggestion, with free selection',async t=>{
+  const {$,connect,replies,calls}=init(t);
+  await connect();
+  feed(replies,{reviews:[
+    {...example,precision:2},
+    {...example,phrase:'Bayesian Estimation of Asteroid Masses',precision:4,reason:'Clear method.'}
+  ]});
+  await $('confirm').onclick();
+  for(const id of ['specific','weight','counts','all'])assert.equal($(id),null);
+  assert.equal($('rows').children.length,2);
+  assert.equal($('rows').querySelectorAll('.points').length,2);
+  assert.equal($('detail').textContent,'Clear method.');
+  $('rows').children[1].click();
+  assert.equal($('expansion').textContent,example.phrase);
+  assert.equal($('detail').textContent,example.reason);
+  assert.equal(calls.length,2);
+});
+test('phone users can leave review and generate without an existing name',async t=>{
+  const {w,$,connect,calls}=init(t);
+  w.location.hash='review';await tick();
+  assert.ok($('original').required);
+  assert.equal($('revise').getAttribute('aria-current'),'page');
+  assert.match($('generate').textContent,/Start from a brief/);
+  assert.match($('revise').textContent,/Start from a name/);
+  // jsdom does not evaluate viewport media queries. Apply all max-width
+  // rules that match a 375px phone in their original cascade order.
+  const css=w.document.createElement('style');
+  css.textContent=read('style.css');
+  w.document.head.append(css);
+  const phone=w.document.createElement('style');
+  phone.textContent=Array.from(css.sheet.cssRules,rule=>{
+    if(!rule.media)return rule.cssText;
+    const limit=rule.conditionText.match(/max-width:\s*(\d+)px/);
+    return limit&&Number(limit[1])>=375?Array.from(rule.cssRules,r=>r.cssText).join('\n'):'';
+  }).join('\n');
+  css.replaceWith(phone);
+  for(const id of ['generate','revise']){
+    for(let el=$(id);el;el=el.parentElement)assert.notEqual(w.getComputedStyle(el).display,'none',id);
+  }
+  $('generate').click();
+  await waitFor(()=>$('originalRow').hidden);
+  assert.equal($('original').required,false);
+  assert.equal($('generate').getAttribute('aria-current'),'page');
+  assert.equal($('action').textContent,'Generate names');
+  await connect();
+  assert.ok(!$('payload').textContent.includes('"original":'));
+  await $('confirm').onclick();
+  assert.equal(calls.length,2);
+  assert.equal($('expansion').textContent,example.phrase);
+});
