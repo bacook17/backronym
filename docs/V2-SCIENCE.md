@@ -64,9 +64,15 @@ Keep both development sets out of training. We used the
 on all 18 brief and title combinations. No eight-word brief span or
 complete title matched the 30 prepared naming conversations, 761 direct
 astronomy candidates or 83 validation passages. This check can miss
-paraphrases. Repeat it on new teaching material. Use `v2_overlap.phrases`
-on the two project lists below, then `scan` with `naming_texts` and
-each prose split separately.
+paraphrases. Repeat it on new teaching material using the current
+checkout. The two private input fingerprints should match the
+`expected` values for controls and pairs in the recipe below.
+
+```sh
+python tools/v2_overlap.py data/direct/splits --direct \
+  --projects data/controls.json --pairs data/science-only/pairs.json \
+  --naming data/naming-candidate.json
+```
 
 ## Reproduce the two local runs
 
