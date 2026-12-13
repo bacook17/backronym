@@ -2,6 +2,8 @@
 
 **Keep the offline generator as the default.** In one pass on five fictional astronomy briefs, the frontier agent gave 44 distinct expansions that passed the mechanical checks. The compact local model gave one. A fresh sixth request also exposed a weakness in the revised offline generator. None of these checks measures whether an astronomer would choose a name.
 
+The table captures [commit 72e5ec9](https://github.com/bacook17/backronym/tree/72e5ec9). Replaying the files with a later version can change the offline results. See the follow-up below.
+
 ## What came back
 
 Each entry is **distinct eligible names / drafts received** before the five-name display limit. Eligibility requires the target letters, spelling budget, required phrases and exclusions. Duplicates count once in the numerator. The [five briefs](../examples/briefs.json) were visible during development. The offline rules were revised using their failures. The [sixth brief](../examples/baseline/extra.json) was separate from that work.
@@ -47,6 +49,16 @@ Repeat the last command with the Qwen directory and label to check MIST locally.
 - Timings are single observations on a shared Linux machine with a two-CPU quota, four inference threads and an 8 GiB memory limit. The first five used one process with cached weights. Peak process RSS reached 2,379,032 KiB (2.27 GiB). FRIDAY and the independent MIST run include model loading. The two processes overlapped during PULSE and MIST. Times include validation and recording replies. Laptop performance remains unknown.
 - There was no fine-tuning. The models had different runtimes and output controls. These six cases are for debugging and cannot establish model superiority across astronomy.
 
-## Next implementation decision
+## Follow-up on names that end in a required phrase
 
-Try having the program identify missing initials around a locked phrase and offer words grounded in the brief. For MIST, “Silicate Temperatures” covers ST. The description supplies “maps” and “interstellar” for MI. Test that process on fresh subjects before touching the training budget. Preserve the open-weight training goal and keep astronomy prose adaptation separate from teaching the naming task.
+With “Silicate Temperatures” kept, ST accounts for the end of MIST. The updated app recognizes that making maps is the action and interstellar dust clouds are the subject. It can suggest **Mapping Interstellar Silicate Temperatures** and **Maps of Interstellar Silicate Temperatures**. Choose **Dust temperatures** in the web app to try it.
+
+We also wrote [six more projects](../examples/strict.json) with feasible names. The previous version found CIDER and CORE. The first change that fixed MIST still missed the other four. After reading those failures, we taught it to recognize solar layers and to connect a map of a distribution with the observed material. It gained MINE (“Mapping Interstellar Neon Emission”) and ECHO (“Estimating Coronal Heating of Outflows”). These are development examples. They were used to improve the rules.
+
+Two examples still return no strict match. TRACE needs the program to move “afterglow” before “color evolution.” BOLD requires connecting an optical observation with line diagnostics later in the sentence. Its brief explicitly excludes Bayesian modeling. A plausible name is “Binning Optical Line Diagnostics.”
+
+```sh
+python tools/compare.py --briefs examples/strict.json > strict.json
+```
+
+The next question is whether a compact model can propose scientifically supported terms and relationships for these cases without needing a separate rule for each sentence pattern. Keep the spelling checks in Python and the naming task separate from adapting a model to astronomy prose.
