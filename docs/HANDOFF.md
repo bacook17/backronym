@@ -12,7 +12,9 @@ An astronomer has a name in mind before the project has a formal title. They wan
 
 **V2 branch, 13 December.** Keep all V2 work off main. [Training and evaluation](V2.md) now covers verified prose, separate naming examples, held-out prompts, masked training labels, local inference and blind comparison. No weights have been updated. Next, expand reviewed naming examples, reserve private test projects, compare base model and compute options with Ben and resolve the source-access question before training.
 
-**V1 status.** Start with the [verification record](V1-CHECKS.md) for tested workflows and remaining account and distribution checks.
+**Current comparison.** On [six fictional development projects](V2-BASELINE.md), two independent AI editors accepted first choices for six projects from the assistant and zero from the unchanged local model. Eighteen of twenty local drafts failed hard rules. Work on constructing and revising names separately from domain language. The [tokenizer and compute checks](V2-PREFLIGHT.md) counted 15.91 million training-candidate tokens without updating weights.
+
+**V1 status.** [Main at b256946](https://github.com/bacook17/backronym/commit/b256946) includes the poster design and More options. This V2 branch diverged earlier. Check deployment independently. Start with the [verification record](V1-CHECKS.md) for tested workflows and remaining account and distribution checks.
 
 **Where to resume.** The offline app, CLI and Python library run today. Check the [astronomy corpus review](CORPUS.md) for the latest counts and exclusions before using the data. In [24 fictional cases](TRIALS.md#asking-the-model-about-the-science), adding the experimental model produced the same shortlists as the revised offline rules. Both found names for 17 projects. The [cross-sentence experiment](TRIALS.md#connecting-two-sentences) found five supported titles and one wrong one with a stricter question on ten pairs. The model still assigned Saturn's observations to Titan even with a verbatim quote. Both question variants remain outside the app. No specialized model has been trained or selected.
 
