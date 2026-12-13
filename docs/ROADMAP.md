@@ -39,6 +39,8 @@ See [where people will use BACKRONYM](ENDPOINTS.md) for the shared workflow and 
 
 ## Next work
 
+These tasks span both software versions. Follow the release order above. The final paper task starts only after V2 is finalized.
+
 - [ ] Try asking for the relationship between a method and its subject, with evidence. Check that any additional names make a correct scientific claim and help on fresh project descriptions.
 - [ ] Improve variety and let users pin a phrase to particular target letters.
 - [ ] Measure memory and time to a useful name on a reference laptop with a suitable local model.
@@ -49,4 +51,4 @@ See [where people will use BACKRONYM](ENDPOINTS.md) for the shared workflow and 
 - [ ] Choose a code license and confirm weights, corpus and distribution terms before a public release.
 - [ ] Prepare the Python package, public model card and a quota-limited website demo. Recheck free hosting eligibility, current costs and privacy disclosures before enabling a remote service.
 - [ ] Evaluate an [optional hosted model using the researcher's own OpenRouter account](HOSTED.md). Keep the default offline. Require preview, explicit consent and spending approval before enabling a paid integration.
-- [ ] Once V2 is final, write the arXiv software note with real examples, practical limitations and installation instructions.
+- [ ] Write a short arXiv software note with real examples, practical limitations and installation instructions.
