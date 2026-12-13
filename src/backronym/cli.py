@@ -1,0 +1,178 @@
+"""Command-line entry point for generating names and launching the local app."""
+
+import argparse
+import json
+import sys
+from dataclasses import asdict
+from pathlib import Path
+
+from .types import Request, Result
+
+
+def _max_internal(value: str) -> int | None:
+    if value.lower() == "any":
+        return None
+    try:
+        count = int(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError("expected a non-negative integer or 'any'") from None
+    if count < 0:
+        raise argparse.ArgumentTypeError("expected a non-negative integer or 'any'")
+    return count
+
+
+def _generation_parser(prog: str) -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog=prog,
+        description="Find astronomy project names that spell a chosen word.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=(
+            "Examples:\n"
+            "  backronym FRIDAY 'Fit radio interferometric data with autodiff'\n"
+            "  backronym FRIDAY --file abstract.txt --lock 'Radio Interferometric Data'\n"
+            "  backronym generate WEB -\n"
+            "  backronym web --help"
+        ),
+    )
+    parser.add_argument("target", metavar="TARGET", help="word the name should spell")
+    description = parser.add_mutually_exclusive_group(required=True)
+    description.add_argument(
+        "description", nargs="?", metavar="DESCRIPTION", help="project text, or '-' for stdin"
+    )
+    description.add_argument("--file", metavar="PATH", help="read a UTF-8 project description")
+    parser.add_argument(
+        "--lock", action="append", default=[], metavar="PHRASE",
+        help="keep a word or phrase (repeatable)",
+    )
+    parser.add_argument(
+        "--ban", action="append", default=[], metavar="WORD", help="exclude a word (repeatable)"
+    )
+    parser.add_argument(
+        "--max-internal", type=_max_internal, default=1, metavar="N|any",
+        help="allow up to N internal letters, 0 for initials only, or any (default: 1)",
+    )
+    parser.add_argument(
+        "--limit", type=int, choices=range(1, 11), default=5, metavar="1..10",
+        help="maximum names to return (default: 5)",
+    )
+    parser.add_argument("--json", action="store_true", help="print generation results as JSON")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--model", metavar="PATH", help="generate with a local GGUF model")
+    mode.add_argument(
+        "--prompt", action="store_true", help="export a prompt for a manual model comparison"
+    )
+    mode.add_argument(
+        "--answers", metavar="PATH", help="validate and rank answers from a UTF-8 JSON file"
+    )
+    return parser
+
+
+def _port(value: str) -> int:
+    try:
+        port = int(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError("expected a port from 0 to 65535") from None
+    if not 0 <= port <= 65535:
+        raise argparse.ArgumentTypeError("expected a port from 0 to 65535")
+    return port
+
+
+def _web_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="backronym web", description="Launch the local browser app."
+    )
+    parser.add_argument(
+        "--port", type=_port, default=7860,
+        help="local port or 0 to choose one automatically (default: 7860)",
+    )
+    parser.add_argument("--model", metavar="PATH", help="generate with a local GGUF model")
+    parser.add_argument("--no-browser", action="store_true", help="skip opening a browser tab")
+    return parser
+
+
+def _read_utf8(path: str) -> str:
+    try:
+        return Path(path).read_text(encoding="utf-8")
+    except UnicodeDecodeError:
+        raise ValueError(f"{path!r} must be a UTF-8 text file") from None
+
+
+def _print_result(result: Result, as_json: bool) -> None:
+    if as_json:
+        print(json.dumps(asdict(result), ensure_ascii=False))
+        return
+
+    for index, candidate in enumerate(result.candidates, start=1):
+        selected = set(candidate.positions)
+        marked = "".join(
+            f"[{character}]" if offset in selected else character
+            for offset, character in enumerate(candidate.phrase)
+        )
+        unit = "letter" if candidate.internal == 1 else "letters"
+        print(f"{index}. {marked} ({candidate.internal} internal {unit})")
+    if result.message:
+        print(result.message)
+
+
+def _run_generation(args: argparse.Namespace) -> None:
+    if args.file == "-" or args.description == "-":
+        description = sys.stdin.read()
+    elif args.file is not None:
+        description = _read_utf8(args.file)
+    else:
+        description = args.description
+
+    request = Request(
+        target=args.target,
+        description=description,
+        locks=tuple(args.lock),
+        banned=tuple(args.ban),
+        max_internal=args.max_internal,
+        limit=args.limit,
+    )
+    if args.prompt:
+        from .engine import validate
+        from .models import build_prompt
+
+        print(build_prompt(validate(request)))
+        return
+
+    from .engine import generate
+
+    answers = _read_utf8(args.answers) if args.answers is not None else None
+    result = generate(request, model_path=args.model, answers=answers)
+    _print_result(result, args.json)
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Run the command and return its process exit status."""
+    arguments = sys.argv[1:] if argv is None else argv
+    command = arguments[0] if arguments else None
+    if command == "web":
+        parser = _web_parser()
+        arguments = arguments[1:]
+    elif command == "generate":
+        parser = _generation_parser("backronym generate")
+        arguments = arguments[1:]
+    else:
+        parser = _generation_parser("backronym")
+
+    try:
+        args = parser.parse_args(arguments)
+    except SystemExit as exc:
+        return exc.code
+
+    try:
+        if command == "web":
+            from .server import serve
+
+            serve(port=args.port, model_path=args.model, open_browser=not args.no_browser)
+        else:
+            _run_generation(args)
+    except (ValueError, RuntimeError, OSError) as exc:
+        print(f"{parser.prog}: error: {exc}", file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        print(f"{parser.prog}: interrupted", file=sys.stderr)
+        return 130
+    return 0
