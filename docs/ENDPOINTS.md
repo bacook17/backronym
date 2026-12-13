@@ -15,12 +15,12 @@ BACKRONYM should offer a compact astronomy model if it earns its place, or a hos
 | User interface | Open weights | Frontier model |
 | --- | --- | --- |
 | Claude Code and Codex Skills | Call the local Python package with the astronomy model installed. | By default, ask the assistant already in the session. Optionally call the package with a user-selected OpenRouter model. |
-| Python package, CLI and local browser app | Download from the Hub once and work disconnected. | The [optional OpenRouter mode](HOSTED.md) would use the researcher's account after consent. |
+| Python package, CLI and local browser app | Download from the Hub once and work disconnected. | The [Python and CLI OpenRouter mode](HOSTED.md) requires explicit consent. The loopback app stays offline. |
 | Public web page | Try the astronomy model in a shared, quota-limited Hugging Face Space if eligible. | The [private preview](../web/README.md) connects to OpenRouter with the visitor’s own account. |
 
 The assistant's own model is an additional execution path. It lets the Skill work without installing weights or entering a second API key. Calling the local package requires tool access and explicit setup. A local model call from a hosted assistant does not make the conversation private. Use the standalone offline app for confidential work.
 
-**Available today.** The Python package runs from source with offline rules, imported replies and experimental local GGUF support. The [locally installable Skill](SKILL.md) uses the host model and includes the same Python spelling checks. The separate web preview includes OpenRouter. A specialized model, managed downloads, public demo and plugin catalog listing are pending. The offline rules also provide a useful control for assessing the model.
+**Available today.** The Python package runs from source with offline rules, imported replies and experimental local GGUF support. The [locally installable Skill](SKILL.md) uses the host model and includes the same Python spelling checks. The Python package, CLI and separate web preview support OpenRouter. A specialized model, managed downloads, public demo and plugin catalog listing are pending. The offline rules also provide a useful control for assessing the model.
 
 **Distribution.** Aim for one astronomy model family, with a standard checkpoint and a compact GGUF edition for personal computers. Test both versions on the same examples. Raw weights alone cannot enforce the application's checks. The project page and arXiv note should link to the demo, plugin installation, package, weights and source as they become available.
 

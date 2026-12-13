@@ -80,12 +80,14 @@ function render(){
   text('heading',reviewing?'Name review':'Suggestions');
   text('origin',live|| (using?'Recorded example · Spelling only':imported===beam.assessment?'Recorded example':imported?'Imported suggestions':''));
   $('origin').hidden=!$('origin').textContent;
-  let seen=new Set(), rows=raw.map((draft,i)=>{
-    const d=score(draft,r),key=backronymFold(d.phrase);
-    if(!d.problems.length){d.duplicate=seen.has(key);seen.add(key)}
-    return {...d,i};
-  });
-  const passed=rows.filter(d=>!d.problems.length), unique=passed.filter(d=>!d.duplicate);
+  const rows=raw.map((draft,i)=>({...score(draft,r),i}));
+  const passed=rows.filter(d=>!d.problems.length), byName=new Map();
+  for(const draft of passed){
+    const key=backronymFold(draft.phrase), previous=byName.get(key);
+    // An incomplete review must not hide a later usable copy of the same title.
+    if(!previous||(previous.overall===null&&draft.overall!==null))byName.set(key,draft);
+  }
+  const unique=[...byName.values()].sort((a,b)=>a.i-b.i);
   const matchesOnly=unique.filter(d=>d.faithful!==false&&d.faithful!==null&&
     (!original||backronymFold(original)!==backronymFold(d.phrase)));
   matchesOnly.sort((a,b)=>(b.overall??b.spelling)-(a.overall??a.spelling));

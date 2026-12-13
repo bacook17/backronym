@@ -19,6 +19,16 @@ Choose a word and describe an astronomy project. BACKRONYM suggests names that s
 
 Already have a name? [Score it and ask for revisions](docs/SCORING.md). Try “Score and improve LENS, Learning to Estimate Noisy Shapes. We infer galaxy ellipticities from noisy shapes. Use initials only.” The checker measures spelling. The assistant critiques the science and wording.
 
+## Use your own OpenRouter account
+
+With the package installed, try this free preview. It works without credentials.
+
+```sh
+backronym LENS 'Infer galaxy ellipticities from noisy shapes.' --openrouter openai/gpt-5.4-mini --preview
+```
+
+For a live request, set `OPENROUTER_API_KEY` in your environment, remove `--preview`, and review the request. Type `SEND` to authorize one billable call. Add `--original 'Learning to Estimate Noisy Shapes'` to score and revise a name. See [Python and CLI examples, privacy and costs](docs/HOSTED.md#python-and-command-line). The [standalone browser client](web/README.md) uses your OpenRouter login.
+
 ## Try it locally
 
 With Python 3.10 or newer, build a single file for the offline CLI and web app from the checkout.

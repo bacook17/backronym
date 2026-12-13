@@ -23,12 +23,14 @@ def _max_internal(value: str) -> int | None:
 def _generation_parser(prog: str) -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog=prog,
+        allow_abbrev=False,
         description="Find astronomy project names that spell a chosen word.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=(
             "Examples:\n"
             "  backronym FRIDAY 'Fit radio interferometric data with autodiff'\n"
             "  backronym FRIDAY --file abstract.txt --lock 'Radio Interferometric Data'\n"
+            "  backronym LENS 'Estimate galaxy shapes' --openrouter openai/gpt-5.4-mini --preview\n"
             "  backronym generate WEB -\n"
             "  backronym web --help"
         ),
@@ -69,6 +71,18 @@ def _generation_parser(prog: str) -> argparse.ArgumentParser:
     )
     mode.add_argument(
         "--answers", metavar="PATH", help="validate and rank answers from a UTF-8 JSON file"
+    )
+    mode.add_argument(
+        "--openrouter", metavar="MODEL",
+        help="choose an OpenRouter model using OPENROUTER_API_KEY (requires confirmation)",
+    )
+    parser.add_argument(
+        "--original", metavar="NAME",
+        help="score and improve this expansion with --openrouter",
+    )
+    parser.add_argument(
+        "--preview", action="store_true",
+        help="print the exact --openrouter request without sending or spending",
     )
     return parser
 
@@ -126,6 +140,62 @@ def _print_result(result: Result, as_json: bool) -> None:
         print("Repeat the command with --observed-object followed by your answer in quotes.")
 
 
+def _confirm_openrouter(payload: str) -> bool:
+    print(
+        "OpenRouter and its provider will receive the target, brief, phrase constraints "
+        "and any original name. Your account may be charged for one request.",
+        payload,
+        "Type SEND to submit this request, or press Enter to cancel.",
+        sep="\n", file=sys.stderr, flush=True,
+    )
+    return sys.stdin.readline().strip() == "SEND"
+
+
+def _display_text(value: str) -> str:
+    """Keep untrusted model text from controlling the terminal."""
+    return "".join(char if char.isprintable() else " " for char in value)
+
+
+def _confirm_recheck(limit: int) -> bool:
+    unit = "letter" if limit == 1 else "letters"
+    print(
+        f"No exact match. Allow skipped words and up to {limit} internal {unit}? "
+        "Type YES to recheck these names locally for free.",
+        file=sys.stderr, flush=True,
+    )
+    return sys.stdin.readline().strip() == "YES"
+
+
+def _run_openrouter(request: Request, args: argparse.Namespace) -> None:
+    from .hosted import preview, run
+
+    if args.preview:
+        print(preview(request, model=args.openrouter, original=args.original))
+        return
+
+    result = run(
+        request, model=args.openrouter, original=args.original, confirm=_confirm_openrouter,
+        recheck=_confirm_recheck,
+    )
+    if args.json:
+        print(json.dumps(result))
+        return
+
+    def show(label: str, item: dict) -> None:
+        title = _display_text(item["marked"] or item["phrase"])
+        score = f" ({item['score']}/100)" if item["score"] is not None else ""
+        print(f"{label} {title}{score}")
+        print(f"   {_display_text(item['reason'])}")
+
+    print(f"OpenRouter · {_display_text(args.openrouter)}")
+    if result["original"]:
+        show("Original", result["original"])
+    for index, item in enumerate(result["suggestions"], 1):
+        show(f"{index}.", item)
+    if not result["suggestions"]:
+        print(_display_text(result["question"] or "No matching suggestions."))
+
+
 def _run_generation(args: argparse.Namespace) -> None:
     if args.file == "-" or args.description == "-":
         description = sys.stdin.read()
@@ -143,6 +213,9 @@ def _run_generation(args: argparse.Namespace) -> None:
         limit=args.limit,
         observed_object=args.observed_object,
     )
+    if args.openrouter is not None:
+        _run_openrouter(request, args)
+        return
     if args.prompt:
         from .engine import validate
         from .models import build_prompt
@@ -174,6 +247,14 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         args = parser.parse_args(arguments)
+        if command != "web":
+            if args.openrouter is None and (args.original is not None or args.preview):
+                parser.error("--original and --preview require --openrouter MODEL")
+            if args.openrouter is not None and not args.preview:
+                if args.file == "-" or args.description == "-":
+                    parser.error("Use --file PATH or a brief argument. Confirmation needs stdin.")
+                if not sys.stdin.isatty() or not sys.stderr.isatty():
+                    parser.error("OpenRouter requires an interactive terminal. Try --preview.")
     except SystemExit as exc:
         return exc.code
 
