@@ -21,3 +21,4 @@ build/
 models/
 data/
 local/
+web/tests/node_modules/

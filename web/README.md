@@ -23,12 +23,11 @@ The model list and reference rates in `router.js` are a dated snapshot. Recheck 
 
 ## Test without an OpenRouter account
 
-Node 22+ and jsdom are development dependencies only. From the repository root on a POSIX system:
+Node 22+ and jsdom are development dependencies only. From the repository root, run the following commands. The Ubuntu Python 3.12 job uses the same commands with Node 24 before running the Python and browser comparison.
 
 ```sh
-deps=$(mktemp -d)
-npm install --prefix "$deps" --ignore-scripts --no-audit --no-fund jsdom@26.1.0
-NODE_PATH="$deps/node_modules" node web/tests/router.cjs
+npm ci --prefix web/tests --ignore-scripts --no-audit --no-fund
+node web/tests/router.cjs
 ```
 
 The tests substitute an in-memory transport and run the callback and main page scripts with separate DOMs. They cover the two forms, example replay, state validation, challenge verification, duplicate sends, cancellation, errors, revisions and disconnect. No provider credentials or paid service are needed.
