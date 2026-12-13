@@ -2,6 +2,7 @@
 """Compare draft sources on the same astronomy naming briefs."""
 
 import argparse
+from collections import Counter
 from dataclasses import asdict
 from datetime import datetime, timezone
 import hashlib
@@ -37,6 +38,40 @@ def export_prompts(briefs: list[Request], directory: Path) -> None:
         path = directory / f"{request.target}.prompt.txt"
         with path.open("x", encoding="utf-8", newline="\n") as output:
             output.write(build_prompt(request))
+
+
+def draft_metrics(raw: int, passed: int, eligible: int, shown: int) -> dict:
+    """Distinguish failed checks from repeats and the user's display limit."""
+    return {
+        "raw_count": raw,
+        "passed_count": passed,
+        "rejected_count": raw - passed,
+        "duplicate_count": passed - eligible,
+        "eligible_count": eligible,
+        "omitted_count": eligible - shown,
+        "verified_count": shown,
+        "pass_rate": passed / raw if raw else None,
+        "unique_yield": eligible / raw if raw else None,
+    }
+
+
+def summarize(briefs: list[dict]) -> dict:
+    """Pool counts by source so each draft has equal weight."""
+    totals = {}
+    for brief in briefs:
+        for run in brief["runs"]:
+            counts = totals.setdefault(run["source"], Counter())
+            counts[run["status"]] += 1
+            if run["status"] != "error":
+                for key in ("raw_count", "passed_count", "eligible_count", "verified_count"):
+                    counts[key] += run[key]
+    return {
+        source: {
+            "ok_runs": c["ok"], "empty_runs": c["empty"], "error_runs": c["error"],
+            **draft_metrics(c["raw_count"], c["passed_count"], c["eligible_count"], c["verified_count"]),
+        }
+        for source, c in totals.items()
+    }
 
 
 def run_brief(
@@ -88,22 +123,28 @@ def run_brief(
         else:
             drafts, _ = offline_drafts(request)
 
-        report.update(raw_proposals=drafts, raw_count=len(drafts))
+        report["raw_proposals"] = drafts
         result = rank_drafts(request, drafts)
-        report["eligible_count"] = len(result.candidates)
         ranked = [
             {"rank": rank, **asdict(candidate)}
             for rank, candidate in enumerate(result.candidates[:request.limit], start=1)
         ]
         report.update(
             status="ok" if ranked else "empty",
-            verified_count=len(ranked),
             validated_results=ranked,
             message=result.message,
         )
     except (OSError, ValueError, RuntimeError) as error:
         report.update(status="error", error=str(error))
     report["elapsed_seconds"] = perf_counter() - started
+    if report["status"] != "error":
+        # Check each distinct input in isolation, outside the timed comparison.
+        # Counting normalized strings alone could admit overlong or invalid variants.
+        passed = sum(
+            count for draft, count in Counter(drafts).items()
+            if rank_drafts(request, [draft]).candidates
+        )
+        report.update(draft_metrics(len(drafts), passed, len(result.candidates), len(ranked)))
     return report
 
 
@@ -159,6 +200,7 @@ def main() -> int:
             runs.append(run_brief(request, terms_model=args.terms_model, recordings=recordings))
         failed |= any(run["status"] == "error" for run in runs)
         report["briefs"].append({"request": asdict(request), "runs": runs})
+    report["summary"] = summarize(report["briefs"])
     print(json.dumps(report, indent=2))
     return int(failed)
 

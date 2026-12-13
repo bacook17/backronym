@@ -85,6 +85,11 @@ class CompareTest(unittest.TestCase):
             self.assertIn("error", run)
             self.assertIsNone(run["verified_count"])
         self.assertEqual(runs["ORBIT"]["raw_response"], "malformed")
+        self.assertIsNone(runs["DUST"]["pass_rate"])
+        self.assertEqual(runs["LENS"]["pass_rate"], 0)
+        summary = report["summary"]["manual"]
+        self.assertEqual((summary["ok_runs"], summary["empty_runs"], summary["error_runs"]), (1, 2, 2))
+        self.assertEqual((summary["raw_count"], summary["pass_rate"], summary["unique_yield"]), (4, .5, .25))
 
     def test_reports_an_unavailable_gguf_without_losing_the_heuristic(self):
         model = self.directory / "missing.gguf"
@@ -92,6 +97,8 @@ class CompareTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1, result.stderr)
         report = json.loads(result.stdout)
         self.assertEqual(report["model_path"], str(model))
+        self.assertEqual(report["summary"]["gguf"]["error_runs"], 5)
+        self.assertIsNone(report["summary"]["gguf"]["unique_yield"])
         for brief in report["briefs"]:
             heuristic, gguf = brief["runs"]
             self.assertEqual(heuristic["source"], "heuristic")
@@ -110,6 +117,29 @@ class CompareTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         run = json.loads(result.stdout)["briefs"][0]["runs"][1]
         self.assertEqual((run["raw_count"], run["eligible_count"], run["verified_count"]), (4, 2, 1))
+        self.assertEqual((run["passed_count"], run["rejected_count"]), (3, 1))
+        self.assertEqual((run["duplicate_count"], run["omitted_count"]), (1, 1))
+        self.assertEqual((run["pass_rate"], run["unique_yield"]), (.75, .5))
+
+    def test_invalid_whitespace_variant_is_rejected_even_if_normalized_name_passes(self):
+        drafts = [FRIDAY, FRIDAY.replace(" ", " " * 257)]
+        (self.directory / "FRIDAY.answers.json").write_text(json.dumps(drafts), encoding="utf-8")
+        result = self.compare("--answers", self.directory)
+        summary = json.loads(result.stdout)["summary"]["manual"]
+        self.assertEqual((summary["passed_count"], summary["rejected_count"], summary["duplicate_count"]),
+                         (1, 1, 0))
+
+    def test_recorded_first_five_draft_counts(self):
+        examples = SCRIPT.parents[1] / "examples" / "baseline"
+        for model, raw, passed, eligible, shown in (("astra", 44, 44, 44, 25), ("qwen", 35, 2, 1, 1)):
+            with self.subTest(model=model):
+                result = self.compare("--answers", examples / model)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                counts = json.loads(result.stdout)["summary"]["manual"]
+                self.assertEqual((counts["raw_count"], counts["passed_count"], counts["eligible_count"],
+                                  counts["verified_count"]), (raw, passed, eligible, shown))
+                self.assertEqual(counts["pass_rate"], passed / raw)
+                self.assertEqual(counts["unique_yield"], eligible / raw)
 
     def test_term_replay_combines_offline_names_and_rejects_changed_briefs(self):
         examples = SCRIPT.parents[1] / "examples"
