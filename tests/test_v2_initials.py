@@ -74,6 +74,13 @@ class InitialsTest(unittest.TestCase):
             altered = dict(report, prompt={**report["prompt"], field: "different"})
             with self.assertRaisesRegex(ValueError, "Mismatched"):
                 v2.check_comparison([first, altered], False, compare_initials=True)
+        run["runtime"]["gguf_file_type"] = "15"
+        staged = dict(run, stage="naming", checkpoint="c" * 64)
+        control = v2.evaluate(self.projects, run)
+        v2.check_comparison([control, v2.evaluate(self.projects, staged)], False)
+        staged["grammar_sha256"] = dict(staged["grammar_sha256"], SPIN="d" * 64)
+        with self.assertRaisesRegex(ValueError, "grammar"):
+            v2.check_comparison([control, v2.evaluate(self.projects, staged)], False)
         del run["grammar_sha256"]["SPIN"]
         with self.assertRaises(ValueError):
             v2.evaluate(self.projects, run)

@@ -126,6 +126,10 @@ def main():
     model = _load_model(str(args.model.resolve()))
     import llama_cpp
     runtime = {"llama_cpp": llama_cpp.__version__, "context": model.n_ctx()}
+    for key in ("file_type", "quantization_version", "architecture"):
+        value = model.metadata.get("general." + key)
+        if value is not None:
+            runtime["gguf_" + key] = value
     try:
         with journal(args.output, resume=args.resume) as log:
             run = record(model, projects, args.stage, h.hexdigest(),
