@@ -48,6 +48,8 @@ class SkillTests(unittest.TestCase):
             plugin = json.loads(manifest.read_text(encoding="utf-8"))
             self.assertEqual(plugin["name"], "backronym")
             self.assertEqual(entry["name"], plugin["name"])
+            self.assertEqual(plugin["license"], "MIT")
+        self.assertEqual((self.plugin / "LICENSE").read_bytes(), (ROOT / "LICENSE").read_bytes())
         self.assertTrue((self.plugin / "README.md").is_file())
         icon = (self.plugin / ".claude-plugin/icon.png").read_bytes()
         self.assertEqual(icon, (ROOT / "skills/backronym.png").read_bytes())

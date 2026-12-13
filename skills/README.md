@@ -38,3 +38,5 @@ Expect one ranked list with a score and a short reason for each suggestion. The 
 The Skill works with the model and permissions of your existing session. There is no BACKRONYM account, API key or separate model download. Your assistant's normal usage charges and data handling still apply. Avoid providing confidential project details to an online assistant without permission.
 
 The included checker uses Python 3.10 or newer and the standard library. When local execution is available it checks the target, spelling budget and phrase constraints. It needs no package installation. Without those tools, the assistant can check by hand and give qualitative feedback only.
+
+The packaged Skill includes the MIT license in `LICENSE`.

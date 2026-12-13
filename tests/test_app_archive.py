@@ -25,6 +25,7 @@ class AppArchiveTests(unittest.TestCase):
         self.package = self.checkout / "src" / "backronym"
         self.builder = self.checkout / "tools" / "build_app.py"
         shutil.copytree(ROOT / "src" / "backronym", self.package, symlinks=True)
+        shutil.copyfile(ROOT / "LICENSE", self.checkout / "LICENSE")
         self.builder.parent.mkdir()
         shutil.copyfile(ROOT / "tools" / "build_app.py", self.builder)
         self.archive = self.directory / "separate folder" / "offline app.pyz"
@@ -50,6 +51,7 @@ class AppArchiveTests(unittest.TestCase):
         built = self.build()
         self.assertEqual(built.returncode, 0, built.stderr)
         with ZipFile(self.archive) as archive:
+            self.assertEqual(archive.read("LICENSE"), (ROOT / "LICENSE").read_bytes())
             for name in ("private_draft.py", "static/private.svg", ".env", "cached.pyc"):
                 self.assertNotIn(f"backronym/{name}", archive.namelist())
         shutil.rmtree(self.checkout)
@@ -94,6 +96,9 @@ print(json.dumps({
             name: hashlib.sha256((ROOT / "src/backronym/static" / name).read_bytes()).hexdigest()
             for name in ASSETS
         })
+
+    def test_static_website_keeps_the_software_license(self):
+        self.assertEqual((ROOT / "web/public/LICENSE.txt").read_bytes(), (ROOT / "LICENSE").read_bytes())
 
     def test_refuses_overwrite_and_preserves_existing_archive(self):
         built = self.build()

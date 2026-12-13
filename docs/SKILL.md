@@ -133,4 +133,4 @@ We installed a local test copy with the runtime under `scripts/native/linux-x86_
 
 ### Public distribution
 
-Public listing needs separate approval. The build includes the website’s planet mark as a square 512-pixel plugin icon. Claude Code’s directory checks still require a license. The owner must decide licensing before submission. Public installation, automatic activation and public upgrades still need testing. See the [distribution plan](ENDPOINTS.md).
+Public listing needs separate approval. The build includes the website’s planet mark as a square 512-pixel plugin icon. Both plugin manifests declare MIT and the plugin includes the full license. Claude Code 2.1.346 passed local strict validation and its directory profile on 13 December 2026. The directory performs additional safety and policy reviews at submission. Public installation, automatic activation and public upgrades still need testing. See the [distribution plan](ENDPOINTS.md).
