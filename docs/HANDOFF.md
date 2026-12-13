@@ -2,7 +2,7 @@
 
 **Owner** · B. A. Cook (Ben Cook, `bacook17`)
 
-**Snapshot** · 13 December 2026 · Python prototype `0.1.0.dev0` · [GitHub repository](https://github.com/bacook17/backronym)
+**Snapshot** · 13 December 2026 · Python prototype `0.1.0.dev1` · [GitHub repository](https://github.com/bacook17/backronym)
 
 **Working expansion** · **B**uilding **A**cronyms from **C**ontext and **K**eywords — **R**everse **O**ptimization of **N**ames for **Y**ou and **M**e
 
