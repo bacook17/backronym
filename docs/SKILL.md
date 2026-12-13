@@ -70,4 +70,12 @@ On Linux we used temporary profiles with Codex CLI 0.172.0-alpha.2 and Claude Co
 
 Both hosts also picked up changed instructions after reinstalling a fresh build at `0.1.0-dev.0` and after upgrading to `0.1.0-dev.1`. Claude Code kept old files in its cache and loaded the correct replacement after reinstalling.
 
+### Could the checker work without a Python installation?
+
+A private Linux x86-64 experiment bundled CPython 3.12.14 with the unchanged checker. We traced the standard library files loaded by the DUST example above, copied 53 modules and the interpreter into a local runtime, and ran its Python with `-ISB` against the staged `scripts/check` directory. The compressed archive was about 11.3 MiB, or 30.7 MiB unpacked.
+
+We moved the directory to a new path containing spaces and ran the bundled checker with only an empty `PATH` in the environment. Its output, errors and exit status matched the reference for all 49 draft names, 14 invalid inputs and three additional checks covering Unicode, a byte order mark and an empty list. This tests the checker in isolation. The plugin above still requires Python for automatic verification. Before distributing a runtime, review licenses, security updates and signing, and test complete installations on machines without Python across operating systems.
+
+### Public distribution
+
 Public listing needs separate approval. Claude Code's directory checks still require a license and recommend an icon. The owner must decide licensing before submission. Public installation, automatic activation and public upgrades still need testing. See the [distribution plan](ENDPOINTS.md).
