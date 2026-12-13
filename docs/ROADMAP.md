@@ -10,11 +10,18 @@ The [original product plan](PLAN.md) is a snapshot of the agreed scope. Update t
 - [x] Frontier prompt, Agent Skill, JSON import and optional local GGUF integration.
 - [x] Corpus preparation from local, explicitly licensed astronomy passages with provenance and duplicate checks.
 
+## First round of feedback
+
+- [x] Save [first-pass frontier and local replies](TRIALS.md) for five fictional projects and one fresh example. Include download size, memory, time and examples of scientific errors.
+- [x] Let users select words in a suggested name and keep them for the next round.
+- [x] Handle common negation, preserve C++ and C#, and show the smallest spelling change that could help.
+- [x] Use words from the description to fill in missing initials before a required phrase. Test MIST and six additional examples.
+
 ## Next work
 
-- [ ] Save responses from a frontier model for the five [baseline briefs](BASELINE.md). Run the verifier on the raw drafts. Identify examples that miss the science or make poor use of internal letters.
-- [ ] Run a small chat model on the same examples using real GGUF weights. Record download size, memory and time to a first useful name on a reference laptop.
-- [ ] Improve candidate diversity and lock handling using failed examples. Show the exact rule preventing a near match. Add explicit letter anchors for locks.
+- [ ] Try extracting actions, subjects and modifiers with a small model. Check that the proposed words describe what the project does and preserve explicit exclusions.
+- [ ] Improve variety and let users pin a phrase to particular target letters.
+- [ ] Measure memory and time to a useful name on a reference laptop with a suitable local model.
 - [ ] Show an editable brief extracted from a local PDF. Keep all text on the device.
 - [ ] Assemble a rights-reviewed corpus across astronomy subfields. Spot-check normalization, scientific notation, duplicates and source attribution.
 - [ ] Adapt a compact model to astronomical prose. Teach the naming and revision task separately. Keep only changes that help on the example briefs.

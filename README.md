@@ -7,10 +7,71 @@ Choose a word and describe an astronomy project. BACKRONYM suggests names that s
 
 > **F**itting **R**adio **I**nterferometric **D**ata with **A**utodiff in P**y**thon
 
-[Project history and agent handoff](docs/HANDOFF.md) · [Original plan](docs/PLAN.md) · [Development checklist](docs/ROADMAP.md) · [Frontier model comparison](docs/BASELINE.md) · [Original ACRONYM paper](https://arxiv.org/abs/1903.12180)
+[Project history and agent handoff](docs/HANDOFF.md) · [Original plan](docs/PLAN.md) · [Development checklist](docs/ROADMAP.md) · [First model comparison](docs/TRIALS.md) · [Original ACRONYM paper](https://arxiv.org/abs/1903.12180)
 
-## Start here
+**Early prototype.** The built-in generator uses an astronomy vocabulary and phrase templates. It works offline and can return an empty list, especially for difficult targets or unfamiliar science. You can also supply local model weights or check names drafted by a separate model. No BACKRONYM model has been trained yet. Always review the science before using a suggestion.
 
-Read the [engineering handoff](docs/HANDOFF.md) for the history, design, worked examples and next steps. The first runnable prototype is on [the implementation branch](https://github.com/bacook17/backronym/tree/feat/naming-app). Its README covers installation, offline use and testing.
+![Offline interface showing highlighted FRIDAY suggestions](docs/images/local-example.png)
 
-This project is in early development. The current generator uses astronomy vocabulary and phrase templates. No project-specific model has been trained yet.
+## Try it locally
+
+Use Python 3.10 or newer. From the root of this checkout, ideally in a virtual environment, run
+
+```sh
+python -m pip install .
+backronym web
+```
+
+The app opens a local browser tab at `http://127.0.0.1:7860/`. Try the radio example, then change the spelling limit to initials only. The Y in Python is internal, so that expansion disappears. Use `--no-browser` to print the URL without opening it or `--port 0` to choose a free port. Press Ctrl+C to stop the server.
+
+To reuse part of a name, highlight whole words in a suggestion and choose **Keep selection**. Click **Generate names** to apply your edits. Each kept phrase has a remove button. You can also type phrases into the form, separated by commas.
+
+All assets and the default generator ship in the package. After installation, the app needs no account, network service or model download. On a completely offline machine with a source checkout, use `PYTHONPATH=src python -m backronym web` in a POSIX shell. On Windows PowerShell, set `$env:PYTHONPATH = "src"` first and run `python -m backronym web`.
+
+## Command line
+
+```sh
+backronym FRIDAY 'A Python package that fits radio interferometric visibilities using automatic differentiation.' \
+  --lock 'Radio Interferometric Data' --ban Fast --max-internal 1
+
+backronym FRIDAY 'A search for faint rings in disks around young stellar objects' --max-internal 0
+
+backronym BEAR 'A tool for retrieving exoplanet atmospheres from transmission spectra using Bayesian inference' --json
+```
+
+Pass `--file abstract.txt` instead of a description, or use `-` to read from standard input. Input is UTF-8 text. For the reserved word `web`, use `backronym generate WEB 'your brief'`. Run `backronym --help` to see all options.
+
+- **Lock a phrase** with `--lock`. Repeat the option for more than one. Each phrase must occur as consecutive whole words, ignoring case and whitespace. Use `--ban` to exclude terms.
+- **Set the spelling limit** with `--max-internal 0` for initials only, a positive number for an internal-letter budget, or `any` to remove the limit. The default is one. The first letter comes from the start of the first word. In strict mode, every content word must contribute its initial, and common connecting words can be skipped. In relaxed mode, skipping content words incurs a ranking penalty.
+- **Check model output** with `--prompt` to export instructions and `--answers names.json` to validate a reply such as `{"candidates":["Faint Ring Identification in Disks Around YSOs"]}`. These are separate commands using the same brief. No external API is called. Share only material you intend to give another service. See the [baseline examples](docs/BASELINE.md) and [Agent Skill](skills/backronym/SKILL.md).
+- **Use an existing local GGUF** with `python -m pip install '.[local]'`, then `backronym web --model /path/to/chat-model.gguf`. The optional runtime may require native build tools. Use a trusted chat model with a compatible template and JSON output. Models are supplied by the user.
+
+## Python
+
+```python
+from backronym import Request, generate
+
+brief = Request(
+    target="FRIDAY",
+    description="A search for faint rings in disks around young stellar objects",
+    max_internal=0,
+)
+result = generate(brief)
+for name in result.candidates:
+    print(name.phrase, name.positions)
+if not result.candidates:
+    print(result.message)
+```
+
+Each candidate carries zero-based character offsets into its original phrase and an internal-letter count. The same validation runs for local drafts, GGUF responses and imported suggestions. A valid spelling guarantees neither scientific accuracy nor good prose.
+
+## Development
+
+```sh
+python -m pip install -e .
+python -m unittest discover -s tests -v
+```
+
+Tests run without network access or trained weights. Tests of the optional inference runtime use a stand-in. For the optional UI check, install Playwright and Chromium in a development environment and run `python tools/check_ui.py`. The [corpus guide](docs/CORPUS.md) describes preparing licensed astronomy prose for later adaptation.
+
+Keep unpublished drafts, corpus exports, credentials, and weights outside tracked files. The [plan](docs/PLAN.md) records the intended product and costs at planning time. Follow the [checklist](docs/ROADMAP.md) for current scope.

@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 330">
+  <defs>
+    <radialGradient id="nebula">
+      <stop stop-color="#6352b6" stop-opacity=".47"/>
+      <stop offset=".55" stop-color="#4d397d" stop-opacity=".32"/>
+      <stop offset="1" stop-color="#38356e" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="planet" cx=".22" cy=".15" r=".89">
+      <stop stop-color="#b3a7fa"/>
+      <stop offset=".23" stop-color="#7967c6"/>
+      <stop offset=".51" stop-color="#463975"/>
+      <stop offset=".83" stop-color="#21183a"/>
+      <stop offset="1" stop-color="#121026"/>
+    </radialGradient>
+    <linearGradient id="orbit" x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#a2a3ee" stop-opacity=".06"/>
+      <stop offset=".48" stop-color="#a2a3ee" stop-opacity=".53"/>
+      <stop offset="1" stop-color="#c5b2ff" stop-opacity=".1"/>
+    </linearGradient>
+    <linearGradient id="rings" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop stop-color="#a594d3" stop-opacity=".16"/>
+      <stop offset=".38" stop-color="#c6b4fa" stop-opacity=".76"/>
+      <stop offset=".7" stop-color="#9386d8" stop-opacity=".36"/>
+      <stop offset="1" stop-color="#8c86c8" stop-opacity=".15"/>
+    </linearGradient>
+    <pattern id="grain" width="4" height="4" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r=".48" fill="#daccff" opacity=".42"/>
+      <circle cx="3" cy="3" r=".37" fill="#16122d" opacity=".72"/>
+    </pattern>
+    <clipPath id="planet-edge">
+      <circle cx="425" cy="166" r="71"/>
+    </clipPath>
+    <g id="star">
+      <path d="M0-8C.55-2.1 2.1-.55 8 0 2.1.55.55 2.1 0 8-.55 2.1-2.1.55-8 0-2.1-.55-.55-2.1 0-8Z" fill="currentColor"/>
+    </g>
+  </defs>
+
+  <ellipse cx="431" cy="164" rx="275" ry="160" fill="url(#nebula)"/>
+  <g fill="#d0c7ff" opacity=".35">
+    <circle cx="94" cy="104" r="1.1"/><circle cx="116" cy="232" r=".7"/><circle cx="158" cy="63" r="1.2"/>
+    <circle cx="172" cy="268" r="1"/><circle cx="190" cy="121" r=".7"/><circle cx="197" cy="216" r="1"/>
+    <circle cx="210" cy="31" r=".8"/><circle cx="239" cy="76" r=".8"/><circle cx="245" cy="142" r=".9"/>
+    <circle cx="261" cy="242" r=".7"/><circle cx="276" cy="310" r="1"/><circle cx="285" cy="59" r="1.5"/>
+    <circle cx="303" cy="279" r=".8"/><circle cx="315" cy="86" r=".6"/><circle cx="318" cy="218" r="1.6"/>
+    <circle cx="345" cy="57" r=".8"/><circle cx="348" cy="279" r="1.2"/><circle cx="358" cy="152" r=".7"/>
+    <circle cx="382" cy="22" r="1"/><circle cx="391" cy="293" r="1.3"/><circle cx="413" cy="67" r=".8"/>
+    <circle cx="440" cy="36" r="1.2"/><circle cx="450" cy="264" r=".7"/><circle cx="459" cy="293" r="1"/>
+    <circle cx="484" cy="56" r=".8"/><circle cx="499" cy="81" r="1.2"/><circle cx="506" cy="246" r=".8"/>
+    <circle cx="533" cy="36" r="1"/><circle cx="543" cy="179" r="1.4"/><circle cx="546" cy="219" r="1.2"/>
+    <circle cx="568" cy="265" r=".8"/><circle cx="576" cy="44" r=".8"/><circle cx="586" cy="109" r="1"/>
+    <circle cx="594" cy="224" r="1"/><circle cx="602" cy="176" r=".8"/><circle cx="615" cy="103" r="1.3"/>
+    <circle cx="631" cy="51" r=".8"/><circle cx="659" cy="85" r="1"/><circle cx="645" cy="243" r="1.2"/>
+    <circle cx="660" cy="173" r=".8"/><circle cx="620" cy="291" r=".9"/>
+  </g>
+  <g fill="none" stroke="url(#orbit)" transform="rotate(-23 425 166)">
+    <ellipse cx="425" cy="166" rx="238" ry="106"/>
+    <ellipse cx="425" cy="166" rx="210" ry="86"/>
+    <ellipse cx="425" cy="166" rx="176" ry="64" stroke-dasharray="2 4"/>
+    <ellipse cx="425" cy="166" rx="257" ry="122" stroke-dasharray="2 5"/>
+  </g>
+  <g fill="none" stroke="#b5a8ef" stroke-opacity=".21">
+    <path d="M425 49v25m0 183v23m-154-114h40m233 0h39" stroke-dasharray="3 4"/>
+    <path d="M422 49h6m-6 231h6m-157-117v6m312-6v6"/>
+  </g>
+  <g transform="rotate(-23 425 166)" fill="none" stroke="url(#rings)">
+    <ellipse cx="425" cy="166" rx="149" ry="38" stroke-width="1.2"/>
+    <ellipse cx="425" cy="166" rx="140" ry="33" stroke-width="4"/>
+    <ellipse cx="425" cy="166" rx="130" ry="28" stroke-width="2.2"/>
+    <ellipse cx="425" cy="166" rx="120" ry="25"/>
+  </g>
+  <circle cx="425" cy="166" r="71" fill="url(#planet)" stroke="#998cdb" stroke-opacity=".4"/>
+  <g clip-path="url(#planet-edge)">
+    <circle cx="425" cy="166" r="71" fill="url(#grain)" opacity=".46"/>
+    <g fill="none" stroke="#c4b5ff" opacity=".19">
+      <path d="M347 138c52 26 103 7 141-47m-150 58c52 24 122 2 157-49m-150 58c55 26 131-4 157-48"/>
+      <path d="M338 174c69 23 137-2 168-52m-159 60c59 14 126-4 160-51m-160 63c70 11 134-15 158-49"/>
+      <path d="M353 205c55 9 131-20 159-55m-154 67c71 1 127-28 156-61m-148 72c63 1 116-26 142-55"/>
+    </g>
+  </g>
+  <g transform="rotate(-23 425 166)" fill="none" stroke="url(#rings)">
+    <path d="M276 166a149 38 0 0 0 298 0" stroke-width="1.2"/>
+    <path d="M285 166a140 33 0 0 0 280 0" stroke-width="4"/>
+    <path d="M295 166a130 28 0 0 0 260 0" stroke-width="2.2"/>
+    <path d="M305 166a120 25 0 0 0 240 0"/>
+  </g>
+  <use href="#star" x="278" y="107" color="#ccbbff"/>
+  <use href="#star" x="576" y="76" color="#b6c4ff"/>
+  <use href="#star" x="593" y="199" color="#ccc1ff"/>
+  <use href="#star" transform="translate(521 257) scale(.55)" color="#cabdff"/>
+  <use href="#star" transform="translate(346 244) scale(.44)" color="#b0bcff"/>
+  <use href="#star" transform="translate(214 176) scale(.48)" color="#b0bcff"/>
+  <circle cx="217" cy="206" r="3.1" fill="#c6b7fb"/>
+  <circle cx="217" cy="206" r="7.5" fill="none" stroke="#b8a9f1" stroke-opacity=".38"/>
+  <circle cx="620" cy="130" r="2.3" fill="#b5b1f4"/>
+  <circle cx="620" cy="130" r="5.9" fill="none" stroke="#b8a9f1" stroke-opacity=".42"/>
+</svg>

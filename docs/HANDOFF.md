@@ -10,7 +10,7 @@ An astronomer has a name in mind before the project has a formal title. They wan
 
 **Build that naming tool.** Give the astronomer control over the words they care about and how far to bend the spelling. Let them try it immediately on the web and use it privately on a laptop. The longer-term goal is a downloadable, open-weight model fluent in the language of astrophysics, accompanied by a polished Python package and a short, memorable arXiv software paper.
 
-**Where to resume.** A functioning offline prototype, tests and model interfaces exist. The default generator uses rules and a small vocabulary. No specialized model has been trained. Reproduce the two FRIDAY examples below, then run the same small set of briefs through a frontier model and a compact local model. Use the failures to decide what to improve first.
+**Where to resume.** A functioning offline prototype, tests and model interfaces exist. The default generator uses rules and a small vocabulary. No specialized model has been trained. The [first comparison](TRIALS.md) is complete. Reproduce the two FRIDAY examples below and replay the saved replies. The [follow-up examples](TRIALS.md#follow-up-on-names-that-end-in-a-required-phrase) show which names still give the offline rules trouble.
 
 ## 1. The 2019 origin
 
@@ -76,9 +76,9 @@ The first implementation was divided across six GPT-6.2 Sol agents in separate G
 | Model paths | `src/backronym/models.py`, `skills/backronym/SKILL.md` | Export a prompt, import a JSON answer, or invoke a user-supplied chat GGUF through the optional llama.cpp Python binding. |
 | User interfaces | `src/backronym/cli.py`, `server.py`, `static/` | Command line, text files, stdin and a loopback-only web app with local assets, examples, letter highlighting, copy and refinement. |
 | Corpus | `tools/prepare_corpus.py`, `docs/CORPUS.md` | Stream local JSONL, check category and license metadata, deduplicate, and write text, provenance and counts. Three synthetic sample passages exercise the pipeline. |
-| Checks | `tests/`, `tools/check_ui.py`, `.github/workflows/tests.yml` | Unit and integration tests, optional Chromium checks, and a proposed GitHub Actions matrix. |
+| Checks | `tests/`, `tools/check_ui.py`, `.github/workflows/tests.yml` | Unit and integration tests, optional Chromium checks and a GitHub Actions matrix. |
 
-**Important boundaries.** The app accepts text. The Skill can use a manuscript already accessible to its host, but PDF extraction in the app is pending. Word locks preserve contiguous wording and order, ignoring case and whitespace. Pinning a phrase to particular target letters is pending. No real corpus has been gathered, no frontier responses recorded, no live GGUF inference verified, and no package, weights or hosted service published.
+**Important boundaries.** The app accepts text. The Skill can use a manuscript already accessible to its host, but PDF extraction in the app is pending. Word locks preserve contiguous wording and order, ignoring case and whitespace. Pinning a phrase to particular target letters is pending. The app lets users select whole words in a result, keep them for the next round and remove them by keyboard. The [first comparison](TRIALS.md) records real frontier responses and local GGUF inference. No real training corpus has been gathered. No package, weights or hosted service have been published.
 
 ## 5. How the engine makes a decision
 
@@ -92,7 +92,9 @@ The first implementation was divided across six GPT-6.2 Sol agents in separate G
 
 ## 6. Open the project and reproduce the current behavior
 
-**Git checkpoint.** [bacook17/backronym](https://github.com/bacook17/backronym) is the new repository. The plan and this handoff are on `main`. The first implementation was assembled on `feat/naming-app`. While its pull request is open, use the feature branch to run the prototype. After merge, use the latest `main`. Preserve the separate [2019 ACRONYM repository](https://github.com/bacook17/acronym) as a historical reference.
+**Merge authority.** Read [AGENTS.md](../AGENTS.md) before integrating work. Ben authorizes Codex to merge routine internal changes after an independent agent review, resolution of significant findings and passing CI. External contributions, major architecture changes, model and training decisions, spending, releases, deployment and permissions require his explicit approval. This delegation does not change GitHub access or override branch protections.
+
+**Git checkpoint.** [bacook17/backronym](https://github.com/bacook17/backronym) is the new repository. The plan and this handoff are on `main`. The [first implementation](https://github.com/bacook17/backronym/pull/1) is on `feat/naming-app`. The second iteration on `feat/model-trials` builds on it with comparisons, offline vocabulary changes and selectable phrases. The third iteration on `feat/strict-names` adds the MIST example and uses the project description to supply missing initials before a required phrase. While under review, use the latest feature branch to run the prototype. After merge, use the latest `main`. Preserve the separate [2019 ACRONYM repository](https://github.com/bacook17/acronym) as a historical reference.
 
 ```sh
 git clone https://github.com/bacook17/backronym.git
@@ -102,7 +104,7 @@ git status --short --branch
 git log -5 --oneline
 ```
 
-If `src/backronym/engine.py` is absent on main, run `git switch feat/naming-app` after cloning. On an existing checkout, check for uncommitted work first. Coordinate future work with focused branches and pull requests. When delegating, use Sol-level or stronger coding agents where available, with one integrator responsible for shared contracts and end-to-end checks.
+If `examples/strict.json` is absent on main, run `git switch feat/strict-names` after cloning. On an existing checkout, check for uncommitted work first. Coordinate future work with focused branches and pull requests. When delegating, use Sol-level or stronger coding agents where available, with one integrator responsible for shared contracts and end-to-end checks.
 
 ### Local quickstart
 
@@ -128,15 +130,15 @@ for item in generate(brief).candidates:
 
 The expected expansion is **B**ayesian **E**xoplanet **A**tmosphere **R**etrieval. Character offsets index the returned phrase, not the input brief.
 
-**Verification record.** All 55 tests passed on Linux with Python 3.12 using an installed wheel in a fresh virtual environment and with Python 3.13 from source. A separate headless Chromium check passed at widths of 1400, 390 and 320 pixels. It tested generation, letter highlighting, copying, exclusion and regeneration, the strict empty state, example switching, horizontal fit and local-only page requests. The script is `tools/check_ui.py` and requires Playwright and Chromium. The screenshot is `docs/images/local-example.png`. Windows, macOS, hosted CI and real model performance remain unverified.
+**Verification record.** The first prototype passed all five hosted checks across Linux, Windows and macOS. The second iteration was also checked locally on Linux with Python 3.12 and 3.13. A separate headless Chromium check passed at widths of 1400, 390 and 320 pixels. It tested generation, letter highlighting, copying, exclusion and regeneration, the strict empty state, example switching, horizontal fit and local-only page requests. The script is `tools/check_ui.py` and requires Playwright and Chromium. The screenshot is `docs/images/local-example.png`. The new browser checks cover keeping a phrase across letter highlights, regeneration and keyboard removal. Real model timings are for a shared Linux machine. A laptop trial is pending.
 
 ## 7. The model and data strategy
 
 There are three distinct jobs. A model that writes plausible astrophysics prose may still struggle to spell a prescribed word. A model that spells it perfectly may invent a telescope or method.
 
-**First, establish a frontier baseline.** Use the five fictional cases in `docs/BASELINE.md` covering FRIDAY, LENS, DUST, ORBIT and PULSE. Export prompts with `--prompt` or `backronym.models.build_prompt`. Give each to a fresh frontier model session. Record the raw answer before editing it. Import it with `--answers` or `generate(brief, answers=text)`. The expected JSON shape is `{"candidates":["one expansion","another expansion"]}`. Reapply exactly the same locks, bans and letter limits. A standalone workflow is in `skills/backronym/SKILL.md`. The application makes no hosted model calls. Keep private material out of this comparison.
+**First, reproduce the frontier baseline.** Use [the five fictional cases](../examples/briefs.json) covering FRIDAY, LENS, DUST, ORBIT and PULSE. Export prompts with `--prompt` or `backronym.models.build_prompt`. Give each to a fresh frontier model session. Record the raw answer before editing it. Import it with `--answers` or `generate(brief, answers=text)`. The expected JSON shape is `{"candidates":["one expansion","another expansion"]}`. Reapply exactly the same locks, bans and letter limits. A standalone workflow is in `skills/backronym/SKILL.md`. The application makes no hosted model calls. Keep private material out of this comparison.
 
-**Second, test a compact open model.** A reasonable starting candidate is [Qwen3-1.7B](https://huggingface.co/Qwen/Qwen3-1.7B). A [4B instruction model](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507) is a possible quality comparison. No base model has been selected. Check license, redistribution, template and runtime compatibility. From a source checkout, `python -m pip install '.[local]'` enables the optional binding. Provide a trusted model file via `--model /path/to/model.gguf`. The current provider uses a cached CPU session, a 4,096-token context and JSON output. Measure actual memory, loading time and time to useful names. No automatic downloads exist yet.
+**Second, test a compact open model.** The [Qwen3-1.7B](https://huggingface.co/Qwen/Qwen3-1.7B) trial gave only one distinct eligible name across the five original briefs. Keep it as a comparison point. A [4B instruction model](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507) is a possible quality comparison. No base model has been selected. Check license, redistribution, template and runtime compatibility. From a source checkout, `python -m pip install '.[local]'` enables the optional binding. Provide a trusted model file via `--model /path/to/model.gguf`. The current provider uses a cached CPU session, a 4,096-token context and JSON output. Measure actual memory, loading time and time to useful names. No automatic downloads exist yet.
 
 **Third, adapt the model if needed.** Use ordinary scientific prose for continued language-model training. For example, a paper about galaxy quenching can teach relationships between star formation, gas depletion, feedback and environment. It cannot establish which mechanism a new project studies. The user's brief remains the authority. Follow domain adaptation with a smaller set of worked naming and revision instructions if needed. Low-rank fine-tuning is a candidate technique. Keep the original checkpoint for comparison and verify the compressed export. [AstroLLaMA](https://arxiv.org/abs/2309.06126) is background on astronomy domain adaptation, not a result for this task.
 
@@ -163,7 +165,7 @@ The working target is **zero recurring hosting cost** under available free tiers
 
 ## 9. Next session and release criteria
 
-**First assignment for the next agent.** Establish which checkout contains the full work. Reproduce the examples and run the tests. Resolve remote access if available. Then complete a small, reproducible baseline comparison before changing the generator or training on a large corpus.
+**First assignment for the next agent.** Check the newest open pull request and read [the saved results](TRIALS.md). Run the tests. Try MIST with “Silicate Temperatures” locked, then run `python tools/compare.py --briefs examples/strict.json`. Read the missed TRACE and BOLD examples. Try asking a compact model for the action, object and modifiers supported by the description. Have Python check the spelling. Include new subjects to guard against tuning to the examples.
 
 1. Keep each fictional brief, model identity and version, settings, raw drafts and validated output together. Reuse the existing five cases. Include one new unfamiliar target as a sanity check. Do not report invented measurements.
 2. Inspect the failure point. If useful terms are missing, improve domain coverage. If the raw pool rarely spells the word, improve how difficult letters are planned or repair near misses. If excellent drafts are buried, improve deterministic selection and diversity. If an invented claim slips through, strengthen evidence handling.
