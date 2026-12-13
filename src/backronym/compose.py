@@ -145,6 +145,7 @@ _METHOD_HEADS = frozenset(
     "analysis astrometry averages imaging inference interferometry lensing mapping masking "
     "observations optimization photometry polarimetry spectroscopy spectropolarimetry timing tomography".split()
 )
+_PAIR_ACTION = r"(?:stud(?:y|ies)|measures?|monitors?|observes?|maps?|tracks?|images?|resolves?|analy[sz]es?)"
 _PAIR_HAZARD = re.compile(
     r"\b(?:earlier|prior|previous\w*|published|separate|other|their (?:work|team|project)|third-party|future|"
     r"planned|hypothetical|simulated|proposed|reject\w*|instead|unrelated|ruled? out|comparison (?!sources|stars)|compare\w*)\b"
@@ -173,7 +174,7 @@ def _rejects_pair(request: Request, method: str, subject: str) -> bool:
             tail = use[2].strip()
             if re.search(rf"\b(?:rather than|instead of|not(?: for)?) (?:the )?{s}\b", tail):
                 return True
-            allocation = re.match(r"((?:only|exclusively) )?(?:for|to study) (only )?(.+)", tail)
+            allocation = re.match(rf"((?:only|exclusively) )?(?:on|for|to {_PAIR_ACTION}) (only )?(.+)", tail)
             if allocation and (use[1] or allocation[1] or allocation[2]):
                 # Keep lists of objects together. A new action or technique
                 # introduces a different allocation.
@@ -198,7 +199,7 @@ def _supports_pair(request: Request, method: str, subject: str) -> bool:
     method_key = method.casefold().replace("’", "'")
     m = re.escape(method_key)
     s = re.escape(subject.casefold().replace("’", "'"))
-    action = r"(?:stud(?:y|ies)|measures?|monitors?|observes?|maps?|tracks?|images?|resolves?|analy[sz]es?)"
+    action = _PAIR_ACTION
     owner = r"(?:(?:we|our (?:team|survey|project)) (?:will )?)?"
     # Permit short measurement phrases such as "map temperature gradients in"
     # without stepping across a second action or technique.

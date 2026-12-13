@@ -37,6 +37,7 @@ class ClarificationTests(unittest.TestCase):
 
     def test_exclusive_assignment_needs_an_edit(self):
         for allocation in (
+            "only to observe horizontal branch stars and optical photometry for blue stragglers",
             "only for horizontal branch stars and optical photometry for blue stragglers",
             "for horizontal branch stars rather than blue stragglers",
             "for horizontal branch stars but not blue stragglers",
@@ -68,7 +69,8 @@ class ClarificationTests(unittest.TestCase):
                 generate(replace(request, observed_object="hot Jupiters"))
 
     def test_distinguish_shared_objects_from_a_second_technique(self):
-        for first in ("We only use ultraviolet spectroscopy for", "We use the ultraviolet spectroscopy only for"):
+        for first in ("We only use ultraviolet spectroscopy for", "We only use ultraviolet spectroscopy on",
+                      "We use the ultraviolet spectroscopy only for"):
             request = Request("USBS", f"{first} horizontal branch stars and use optical photometry for blue stragglers.",
                               locks=("Ultraviolet Spectroscopy", "Blue Stragglers"))
             self.assertIsNone(generate(request).clarification)
