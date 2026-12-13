@@ -18,6 +18,8 @@ An astronomer has a name in mind before the project has a formal title. They wan
 
 **Short-brief replay.** [Four fictional projects](HOSTED-EXAMPLES.md) kept at least one match each after removing the minimum number of suggestions. The assistant trials exercise prompt wording and local checks. Real provider performance is still unverified.
 
+**Data rights.** [The access and licensing review](CORPUS.md#access-licenses-and-sharing) distinguishes CC0 metadata, paper licenses, Kaggle service terms and future model rights. Keep the hosted snapshot private. Prefer direct arXiv metadata acquisition for a redistributable dataset. No dataset or weight release is approved.
+
 **Local vocabulary experiment.** [Adding related astronomy terms](VOCABULARY.md) produced zero spelling matches on three fictional briefs. The same model without hints also produced zero. These results cover one small model and leave the website unchanged.
 
 ## 1. The 2019 origin
