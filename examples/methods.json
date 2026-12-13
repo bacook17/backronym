@@ -1,0 +1,50 @@
+[
+  {
+    "target": "WASP",
+    "description": "Use wavelet analysis to follow changes in the amplitude and frequency of stellar pulsations across four years of space photometry of red giants.",
+    "locks": [
+      "Stellar Pulsations"
+    ],
+    "max_internal": 0
+  },
+  {
+    "target": "DIVA",
+    "description": "We resolve thermal hot spots on Io by direct imaging through near-infrared filters. Our goal is to track volcanic activity from one observing season to the next.",
+    "locks": [
+      "Volcanic Activity"
+    ],
+    "max_internal": 0
+  },
+  {
+    "target": "BOSS",
+    "description": "Choose a survey strategy for finding young supernovae. Each simulation of a sky coverage and revisit schedule is expensive, so we use Bayesian optimization to decide which schedule to simulate next.",
+    "locks": [
+      "Survey Strategy"
+    ],
+    "max_internal": 0
+  },
+  {
+    "target": "RIMS",
+    "description": "Measure how the rings of silicon monoxide masers around Mira stars expand and contract over a pulsation cycle. We use radio interferometry to resolve individual maser spots.",
+    "locks": [
+      "Mira Stars"
+    ],
+    "max_internal": 0
+  },
+  {
+    "target": "WAVE",
+    "description": "Combine independent radial velocity estimates for each galaxy in a redshift catalog. We report weighted averages using inverse variance weights. We do not use wavelet analysis.",
+    "locks": [
+      "Velocity Estimates"
+    ],
+    "max_internal": 0
+  },
+  {
+    "target": "RING",
+    "description": "An earlier study used radio interferometry to resolve compact sources in nearby galaxies. Our project maps diffuse neutral hydrogen in the same galaxies by single-dish radio imaging with a scanning telescope.",
+    "locks": [
+      "Nearby Galaxies"
+    ],
+    "max_internal": 0
+  }
+]

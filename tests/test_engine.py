@@ -3,7 +3,7 @@
 import json
 import unittest
 from dataclasses import replace
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from backronym import Request, generate
 from backronym.engine import validate
@@ -69,6 +69,40 @@ class TestGenerate(unittest.TestCase):
             self.assertEqual(model.call_count, 1)
         with self.assertRaises(ValueError):
             generate(RADIO, model_path="example.gguf", answers="[]")
+
+    def test_merges_drafts_with_the_same_spelling_and_constraint_checks(self):
+        request = Request("abc", "Analyze binary clouds", locks=("Cloud",),
+                          banned=("Brisk",), max_internal=0)
+        terms = {"subjects": ["binary clouds"]}
+        extract_terms = Mock(return_value=terms)
+        compose = Mock(return_value=[
+            "alpha binary cloud", "Alpha Bright Cloud", "Alpha Brisk Cloud",
+            "Alpha Bright Comet", "Alpha Bright Cloud Dust",
+        ])
+        with (
+            patch("backronym.terms.extract_terms", extract_terms),
+            patch("backronym.compose.compose", compose),
+            patch("backronym.engine.propose", return_value=["Alpha Binary Cloud"]),
+        ):
+            result = generate(request, terms_model_path="terms.gguf")
+        extract_terms.assert_called_once_with(validate(request), "terms.gguf")
+        compose.assert_called_once_with(validate(request), terms)
+        self.assertEqual([item.phrase for item in result.candidates], [
+            "Alpha Binary Cloud", "Alpha Bright Cloud",
+        ])
+
+    def test_terms_model_errors_do_not_fall_back(self):
+        compose = Mock()
+        with (
+            patch("backronym.terms.extract_terms", side_effect=RuntimeError("broken")),
+            patch("backronym.compose.compose", compose),
+            self.assertRaisesRegex(RuntimeError, "broken"),
+        ):
+            generate(RADIO, terms_model_path="terms.gguf")
+        compose.assert_not_called()
+        for options in ({"model_path": "model.gguf"}, {"answers": "[]"}):
+            with self.subTest(options=options), self.assertRaisesRegex(ValueError, "Choose one"):
+                generate(RADIO, terms_model_path="terms.gguf", **options)
 
     def test_manual_candidates_ranked_and_limited(self):
         response = json.dumps(["Alpha Binary Cloud Data", "Alpha Bright Cloud", "Abacus"])

@@ -7,7 +7,7 @@ Choose a word and describe an astronomy project. BACKRONYM suggests names that s
 
 > **F**itting **R**adio **I**nterferometric **D**ata with **A**utodiff in P**y**thon
 
-[Project history and agent handoff](docs/HANDOFF.md) · [Original plan](docs/PLAN.md) · [Development checklist](docs/ROADMAP.md) · [First model comparison](docs/TRIALS.md) · [Original ACRONYM paper](https://arxiv.org/abs/1903.12180)
+[Project history and agent handoff](docs/HANDOFF.md) · [Availability and planned releases](docs/ENDPOINTS.md) · [Original plan](docs/PLAN.md) · [Development checklist](docs/ROADMAP.md) · [First model comparison](docs/TRIALS.md) · [Original ACRONYM paper](https://arxiv.org/abs/1903.12180)
 
 **Early prototype.** The built-in generator uses an astronomy vocabulary and phrase templates. It works offline and can return an empty list, especially for difficult targets or unfamiliar science. You can also supply local model weights or check names drafted by a separate model. No BACKRONYM model has been trained yet. Always review the science before using a suggestion.
 
@@ -45,6 +45,7 @@ Pass `--file abstract.txt` instead of a description, or use `-` to read from sta
 - **Set the spelling limit** with `--max-internal 0` for initials only, a positive number for an internal-letter budget, or `any` to remove the limit. The default is one. The first letter comes from the start of the first word. In strict mode, every content word must contribute its initial, and common connecting words can be skipped. In relaxed mode, skipping content words incurs a ranking penalty.
 - **Check model output** with `--prompt` to export instructions and `--answers names.json` to validate a reply such as `{"candidates":["Faint Ring Identification in Disks Around YSOs"]}`. These are separate commands using the same brief. No external API is called. Share only material you intend to give another service. See the [baseline examples](docs/BASELINE.md) and [Agent Skill](skills/backronym/SKILL.md).
 - **Use an existing local GGUF** with `python -m pip install '.[local]'`, then `backronym web --model /path/to/chat-model.gguf`. The optional runtime may require native build tools. Use a trusted chat model with a compatible template and JSON output. Models are supplied by the user.
+- **Try extracting science terms locally** with `backronym web --terms-model /path/to/chat-model.gguf`. The same option works on the command line, or call `generate(request, terms_model_path="/path/to/chat-model.gguf")`. Python assembles and checks the names. In [24 examples](docs/TRIALS.md#asking-the-model-about-the-science) the offline rules alone produced the same shortlists with less computation. This option is experimental.
 
 ## Python
 

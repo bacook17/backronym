@@ -10,7 +10,7 @@ An astronomer has a name in mind before the project has a formal title. They wan
 
 **Build that naming tool.** Give the astronomer control over the words they care about and how far to bend the spelling. Let them try it immediately on the web and use it privately on a laptop. The longer-term goal is a downloadable, open-weight model fluent in the language of astrophysics, accompanied by a polished Python package and a short, memorable arXiv software paper.
 
-**Where to resume.** A functioning offline prototype, tests and model interfaces exist. The default generator uses rules and a small vocabulary. No specialized model has been trained. The [first comparison](TRIALS.md) is complete. Reproduce the two FRIDAY examples below and replay the saved replies. The [follow-up examples](TRIALS.md#follow-up-on-names-that-end-in-a-required-phrase) show which names still give the offline rules trouble.
+**Where to resume.** The offline app, CLI and Python library run today. The [first local corpus](CORPUS.md#rebuild-the-first-real-astronomy-snapshot) contains 58,153 astronomy abstracts awaiting final review. In [24 fictional cases](TRIALS.md#asking-the-model-about-the-science), adding the experimental model produced the same shortlists as the revised offline rules. Both found names for 16 projects. No specialized model has been trained or selected.
 
 ## 1. The 2019 origin
 
@@ -72,8 +72,8 @@ The first implementation was divided across six GPT-6.2 Sol agents in separate G
 | --- | --- | --- |
 | Public API | `src/backronym/types.py`, `engine.py`, `__init__.py` | Immutable requests and results. One pipeline validates input, chooses a provider, rejects invalid names, deduplicates and ranks. |
 | Spelling | `src/backronym/align.py` | Dynamic programming finds a least-cost legal alignment in a proposed phrase. Whole-word checks enforce required and forbidden terms. |
-| Local suggestions | `src/backronym/suggest.py` | A small English astronomy vocabulary, phrase extraction and templates propose up to 80 drafts. There is no default model download. |
-| Model paths | `src/backronym/models.py`, `skills/backronym/SKILL.md` | Export a prompt, import a JSON answer, or invoke a user-supplied chat GGUF through the optional llama.cpp Python binding. |
+| Local suggestions | `src/backronym/suggest.py`, `compose.py` | Astronomy vocabulary, templates and words from the brief. Try additional combinations for strict locked names. No model download is required. |
+| Model paths | `src/backronym/models.py`, `terms.py`, `skills/backronym/SKILL.md` | Export a prompt, import JSON answers, or use a local chat GGUF to draft names or extract scientific terms. |
 | User interfaces | `src/backronym/cli.py`, `server.py`, `static/` | Command line, text files, stdin and a loopback-only web app with local assets, examples, letter highlighting, copy and refinement. |
 | Corpus | `tools/select_arxiv.py`, `tools/prepare_corpus.py`, `tools/split_corpus.py`, [corpus guide](CORPUS.md) | Prepare licensed astronomy abstracts, retain credit and separate validation by source and text. |
 | Checks | `tests/`, `tools/check_ui.py`, `.github/workflows/tests.yml` | Unit and integration tests, optional Chromium checks and a GitHub Actions matrix. |
@@ -83,7 +83,7 @@ The first implementation was divided across six GPT-6.2 Sol agents in separate G
 ## 5. How the engine makes a decision
 
 1. Normalize the request. Targets currently contain 2–16 ASCII letters. Descriptions are limited to 12,000 characters. The caller may set up to 12 locks and 12 exclusions, an internal-letter limit, and a shortlist size of 1–10. The default is five results with one internal letter allowed.
-2. Choose one draft source. The default uses local rules. Explicit `model_path` selects GGUF. Explicit `answers` imports JSON. Failures do not trigger a silent switch to another provider. Reject oversized or malformed candidate text and check each complete locked or banned phrase.
+2. Choose one draft source. The default uses local rules. Explicit `model_path` selects direct GGUF drafting. Explicit `terms_model_path` combines offline drafts with suggestions assembled from model-extracted terms. Explicit `answers` imports JSON. Failures do not trigger a silent switch to another provider. Reject oversized or malformed candidate text and check each complete locked or banned phrase.
 3. Align the letters in order, starting at the first word's initial. At zero, each content word must supply its initial. Common connectors such as “of” may contribute or be skipped. A positive limit also permits skipping content words. Hyphens separate words. The unlimited mode still requires ordered letters and the first initial.
 4. Score the best spelling. Each internal letter costs 4. Entering a word internally or jumping within it adds 5 plus the gap length. Skipping a content word costs 30. Tie breaks favor fewer internal letters, then earlier character positions. The engine adds the draft's zero-based rank and sorts by increasing total. These are adjustable engineering choices.
 5. Return the phrase, original character offsets, and internal count. The local app uses `GET /api/status` and `POST /api/generate`. Both CLI and web consume the same Python results. Only the mechanical constraints are guaranteed. No automatic scientific fact checker or learned ranking model exists.
@@ -94,7 +94,7 @@ The first implementation was divided across six GPT-6.2 Sol agents in separate G
 
 **Merge authority.** Read [AGENTS.md](../AGENTS.md) before integrating work. Ben authorizes Codex to merge routine internal changes after an independent agent review, resolution of significant findings and passing CI. External contributions, major architecture changes, model and training decisions, spending, releases, deployment and permissions require his explicit approval. This delegation does not change GitHub access or override branch protections.
 
-**Git checkpoint.** [bacook17/backronym](https://github.com/bacook17/backronym) is the new repository. The plan and this handoff are on `main`. The [first implementation](https://github.com/bacook17/backronym/pull/1) is on `feat/naming-app`. The second iteration on `feat/model-trials` builds on it with comparisons, offline vocabulary changes and selectable phrases. The third iteration on `feat/strict-names` adds the MIST example and uses the project description to supply missing initials before a required phrase. While under review, use the latest feature branch to run the prototype. After merge, use the latest `main`. Preserve the separate [2019 ACRONYM repository](https://github.com/bacook17/acronym) as a historical reference.
+**Git checkpoint.** Start with the latest reviewed `main` at [bacook17/backronym](https://github.com/bacook17/backronym). Check active branches and pull requests before starting a change. The [2019 ACRONYM repository](https://github.com/bacook17/acronym) remains a separate historical reference.
 
 ```sh
 git clone https://github.com/bacook17/backronym.git
@@ -155,7 +155,11 @@ It outputs `train.jsonl`, `provenance.jsonl` and `metrics.json`. Revisions of an
 
 ## 8. Distribution and cost
 
+[The distribution plan](ENDPOINTS.md) describes the common naming workflow. The local app and public demo are intended to share one specialized model family. The assistant plugin uses the model in the user's existing session. Package the Skill as a first-class way to try BACKRONYM before any weights are ready.
+
 **The preferred release has several ways in.** GitHub holds the code, tests and documentation. PyPI distributes a lightweight package. A public Hugging Face Hub repository would distribute a standard checkpoint, tokenizer, model card and a tested quantized GGUF edition under compatible licenses. If using an adapter, provide a ready-to-run merged model where permitted. A local runner such as Ollama can use the weights independently. The application supplies the spelling checks and editing controls.
+
+**Optional hosted access from the installed app.** The [OpenRouter proposal](HOSTED.md) would let a researcher use a personal API key and choose a hosted model. The user previews the exact request before sending it and pays through their own account. This is separate from the key-free public demo. No network integration is enabled.
 
 For ordinary users the eventual goal is a single setup command followed by `backronym web`. Show the exact download size, fetch only the selected file on request, pin a revision, verify the digest and reuse the cache without network checks. Support an externally supplied file on disconnected computers. Keep manual prompt export separate and never send local inputs to a remote fallback automatically.
 
@@ -165,7 +169,7 @@ The working target is **zero recurring hosting cost** under available free tiers
 
 ## 9. Next session and release criteria
 
-**First assignment for the next agent.** Check the newest open pull request and read [the saved results](TRIALS.md). Run the tests. Try MIST with “Silicate Temperatures” locked, then run `python tools/compare.py --briefs examples/strict.json`. Read the missed TRACE and BOLD examples. Try asking a compact model for the action, object and modifiers supported by the description. Have Python check the spelling. Include new subjects to guard against tuning to the examples.
+**First assignment for the next agent.** Run the [24-example replay](BASELINE.md#compare-local-term-extraction). Try a small model on the relationship between a technique and the subject it is applied to, with supporting words from the brief. Can it recover DIVA or RIMS while rejecting the unrelated technique in WAVE and the earlier study in RING? Compare with the same software running without weights. In parallel, review the [corpus checks](CORPUS.md#checks-still-needed). Leave model selection, training, paid calls and publishing for Ben.
 
 1. Keep each fictional brief, model identity and version, settings, raw drafts and validated output together. Reuse the existing five cases. Include one new unfamiliar target as a sanity check. Do not report invented measurements.
 2. Inspect the failure point. If useful terms are missing, improve domain coverage. If the raw pool rarely spells the word, improve how difficult letters are planned or repair near misses. If excellent drafts are buried, improve deterministic selection and diversity. If an invented claim slips through, strengthen evidence handling.

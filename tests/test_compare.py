@@ -110,3 +110,46 @@ class CompareTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         run = json.loads(result.stdout)["briefs"][0]["runs"][1]
         self.assertEqual((run["raw_count"], run["eligible_count"], run["verified_count"]), (4, 2, 1))
+
+    def test_term_replay_combines_offline_names_and_rejects_changed_briefs(self):
+        examples = SCRIPT.parents[1] / "examples"
+        recordings = examples / "terms" / "qwen.json"
+        strict = examples / "strict.json"
+        run = self.compare("--terms-replay", recordings, "--briefs", strict)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        cases = {b["request"]["target"]: b["runs"] for b in json.loads(run.stdout)["briefs"]}
+        for target in ("BOLD", "TRACE"):
+            offline, combined = cases[target]
+            self.assertEqual(combined["source"], "terms")
+            self.assertTrue(combined["composed"])
+            self.assertEqual(combined["validated_results"], offline["validated_results"])
+        modified = json.loads(strict.read_text(encoding="utf-8"))[0]
+        modified["description"] = "An unrelated project."
+        path = self.directory / "modified.json"
+        path.write_text(json.dumps([modified]), encoding="utf-8")
+        failed = self.compare("--briefs", path, "--terms-replay", recordings)
+        self.assertEqual(failed.returncode, 1)
+        self.assertIn("changed", json.loads(failed.stdout)["briefs"][0]["runs"][1]["error"])
+
+    def test_all_saved_term_replies_match_their_prompts(self):
+        examples = SCRIPT.parents[1] / "examples"
+        recordings = examples / "terms" / "qwen.json"
+        seen = set()
+        for name in ("briefs", "strict", "baseline/extra", "new-briefs", "methods"):
+            run = self.compare("--terms-replay", recordings, "--briefs", examples / f"{name}.json")
+            self.assertEqual(run.returncode, 0, run.stderr)
+            for brief in json.loads(run.stdout)["briefs"]:
+                target = brief["request"]["target"]
+                self.assertNotIn(target, seen)
+                seen.add(target)
+                self.assertNotEqual(brief["runs"][1]["status"], "error")
+        self.assertEqual(seen, set(json.loads(recordings.read_text(encoding="utf-8"))))
+
+    def test_term_mode_cannot_silently_replace_a_broken_model(self):
+        run = self.compare("--terms-model", self.directory / "missing.gguf")
+        self.assertEqual(run.returncode, 1)
+        for item in json.loads(run.stdout)["briefs"]:
+            baseline, error = item["runs"]
+            self.assertNotEqual(baseline["status"], "error")
+            self.assertEqual(error["status"], "error")
+            self.assertIn("Cannot access local GGUF model", error["error"])

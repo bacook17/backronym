@@ -468,6 +468,8 @@ async function showEngineStatus() {
     const { mode } = await response.json();
     if (mode === "gguf") {
       status.textContent = "Local GGUF model";
+    } else if (mode === "terms") {
+      status.textContent = "Local terms + rules";
     } else if (mode === "heuristic") {
       status.textContent = "Local heuristic prototype";
     } else {

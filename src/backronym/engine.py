@@ -47,19 +47,60 @@ def validate(request: Request) -> Request:
     )
 
 
+def offline_drafts(req: Request) -> tuple[list[str], bool]:
+    """Try clause composition only for strict requests without a match."""
+    drafts = propose(req)
+    if req.max_internal == 0 and req.locks and not any(align(req.target, draft, 0) for draft in drafts):
+        from .compose import literal_completions
+
+        drafts.extend(literal_completions(req))
+    focused = needs_method(req, drafts)
+    if focused:
+        from .compose import compose_method
+
+        drafts.extend(compose_method(req))
+    return drafts, focused
+
+
+def needs_method(req: Request, drafts: list[str]) -> bool:
+    """Ask one narrower question when a literal locked suffix is still unsolved."""
+    if req.max_internal != 0 or len(req.locks) != 1:
+        return False
+    lock = req.locks[0]
+    initials = "".join(word[0] for word in lock.split()).upper()
+    return (
+        len(req.target) > len(initials) and req.target.endswith(initials)
+        and lock.casefold() in req.description.casefold()
+        and not rank_drafts(req, drafts).candidates
+    )
+
+
 def generate(
-    request: Request, *, model_path: str | None = None, answers: str | None = None
+    request: Request,
+    *,
+    model_path: str | None = None,
+    answers: str | None = None,
+    terms_model_path: str | None = None,
 ) -> Result:
     """Return a validated shortlist. Only an explicit model path loads a local model."""
     req = validate(request)
-    if model_path is not None and answers is not None:
-        raise ValueError("Choose either a local model or supplied answers.")
+    if sum(source is not None for source in (model_path, answers, terms_model_path)) > 1:
+        raise ValueError("Choose one of a local model, a terms model or supplied answers.")
     if answers is not None:
         drafts = parse_candidates(answers)
     elif model_path is not None:
         drafts = generate_local(req, model_path)
     else:
-        drafts = propose(req)
+        drafts, focused = offline_drafts(req)
+        if terms_model_path is not None:
+            from . import compose, terms
+
+            evidence = terms.extract_terms(req, terms_model_path)
+            general = compose.compose(req, evidence)
+            drafts.extend(general)
+            if focused and not general:
+                method = terms.extract_method(req, terms_model_path)
+                drafts.extend(compose.compose_method(req, method))
 
     ranked = rank_drafts(req, drafts)
     return replace(ranked, candidates=ranked.candidates[:req.limit])

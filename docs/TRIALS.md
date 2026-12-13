@@ -55,10 +55,35 @@ With “Silicate Temperatures” kept, ST accounts for the end of MIST. The upda
 
 We also wrote [six more projects](../examples/strict.json) with feasible names. The previous version found CIDER and CORE. The first change that fixed MIST still missed the other four. After reading those failures, we taught it to recognize solar layers and to connect a map of a distribution with the observed material. It gained MINE (“Mapping Interstellar Neon Emission”) and ECHO (“Estimating Coronal Heating of Outflows”). These are development examples. They were used to improve the rules.
 
-Two examples still return no strict match. TRACE needs the program to move “afterglow” before “color evolution.” BOLD requires connecting an optical observation with line diagnostics later in the sentence. Its brief explicitly excludes Bayesian modeling. A plausible name is “Binning Optical Line Diagnostics.”
+At [e892c06](https://github.com/bacook17/backronym/tree/e892c06), two examples still had no strict match. TRACE needed the program to move “afterglow” before “color evolution.” BOLD required connecting an optical observation with line diagnostics later in the sentence. Its brief explicitly excludes Bayesian modeling. [The next iteration](#asking-the-model-about-the-science) solved both.
 
 ```sh
 python tools/compare.py --briefs examples/strict.json > strict.json
 ```
 
-The next question is whether a compact model can propose scientifically supported terms and relationships for these cases without needing a separate rule for each sentence pattern. Keep the spelling checks in Python and the naming task separate from adapting a model to astronomy prose.
+These failures motivated the next test. Can a compact model propose scientifically supported terms and relationships while Python checks the spelling?
+
+## Asking the model about the science
+
+**The revised offline tool found a name for 16 of 24 projects. Adding the small model produced the same 24 shortlists, including eight empty ones.** We now ship the useful improvements in the default path. The local AI option remains experimental.
+
+Instead of asking Qwen to spell a title, we asked it to copy actions, subjects, modifiers and methods from the description. Python discards absent phrases and tries to assemble a name from words that occur together in a suitable part of the description. For some difficult requests we also asked which method the project uses to study the locked subject. We tested the same construction rules with ordinary words from the brief to isolate how much the model helped.
+
+| Fictional projects | Earlier rules | Revised offline | Revised plus Qwen |
+| --- | ---: | ---: | ---: |
+| [First five](../examples/briefs.json) and [MIST](../examples/baseline/extra.json) | 6/6 | 6/6 | 6/6 |
+| [Strict phrases](../examples/strict.json) | 4/6 | 6/6 | 6/6 |
+| [Six additional briefs](../examples/new-briefs.json) | 3/6 | 3/6 | 3/6 |
+| [Methods and exclusions](../examples/methods.json) | 0/6 | 1/6 | 1/6 |
+
+The earlier rules are the original proposal function at [e892c06](https://github.com/bacook17/backronym/tree/e892c06). Counts are projects with at least one name passing the spelling and phrase checks. These small sets informed development. They cannot tell us how often astronomers will like the results.
+
+- **TRACE** now produces “Tracking Rapid Afterglow Color Evolution.” The phrase “color evolution of gamma-ray burst afterglows” supplies the word that belongs before the lock.
+- **BOLD** now yields “Binning Optical Line Diagnostics.” Qwen put “bin” in its method list. The surrounding sentence shows it acts as a verb.
+- **WASP** gives “Wavelet Analysis of Stellar Pulsations.” A focused question returned “wavelet analysis,” which the broad prompt missed as a method. A simple check of the words after “Use” worked as well.
+- **WAVE** exposed a risk. One reply listed “wavelet analysis” despite the explicit denial. The focused reply correctly gave “weighted averages.” The program declines to join words across separate sentences here. That also costs plausible names on DIVA, BOSS and RIMS. RING mentions a method used by another group.
+- **SAGE, DRIFT and PLANE** still get no names. **TREAT** passes but redundantly mentions both extrasolar planets and exoplanets. Read the actual outputs when judging progress.
+
+The [recordings](../examples/terms/qwen.json) contain the model's reply, prompt digest and elapsed seconds for each call. We used the same Qwen3-1.7B GGUF file, CPU runtime and context length as above, JSON schema, temperature zero, seed 42, and up to 320 output tokens for the general question or 80 for the method question. The median general call on the first 18 projects took 10.86 seconds. Other CPU jobs overlapped, especially for the final six. Timings are indicative only. No model was trained or selected for release.
+
+[Replay all four groups](BASELINE.md#compare-local-term-extraction) without downloading weights. The next test should ask for the **relationship** between a method and its subject, with supporting text. Require a benefit over the inexpensive rules before making a download part of the usual workflow.

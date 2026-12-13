@@ -1,0 +1,41 @@
+[
+  {
+    "target": "CARP",
+    "description": "Compile a catalog of asteroid rotation periods from repeated brightness measurements of main belt asteroids. Use optical photometry only and exclude radar observations.",
+    "locks": ["Rotation Periods"],
+    "max_internal": 0
+  },
+  {
+    "target": "SAGE",
+    "description": "Survey nearby galaxies in the 21 cm line of neutral hydrogen to measure emission from atomic gas across their disks.",
+    "locks": ["Gas Emission"],
+    "banned": ["Molecular"],
+    "max_internal": 0
+  },
+  {
+    "target": "BATS",
+    "description": "Combine ultraviolet, optical and near-infrared spectra of astronomical transients for a broadband analysis of how their continua change after peak brightness.",
+    "locks": ["Transient Spectra"],
+    "max_internal": 0
+  },
+  {
+    "target": "TREAT",
+    "description": "Use transmission spectroscopy during transits to search for water absorption in the atmospheres of close-in exoplanets.",
+    "locks": ["Transmission Spectroscopy"],
+    "banned": ["Discovery"],
+    "max_internal": 2
+  },
+  {
+    "target": "DRIFT",
+    "description": "Detect and flag terrestrial radio interference in data from surveys for fast radio transients before searching for astrophysical bursts.",
+    "locks": ["Radio Interference"],
+    "max_internal": 1
+  },
+  {
+    "target": "PLANE",
+    "description": "Compare the arrival directions of high-energy neutrino events with simulated isotropic skies to test for large-scale anisotropy.",
+    "locks": ["Neutrino Events"],
+    "banned": ["Localization"],
+    "max_internal": 2
+  }
+]

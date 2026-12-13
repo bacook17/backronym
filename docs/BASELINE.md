@@ -47,3 +47,18 @@ Compare the raw and verified counts, then read the shortlist for scientific fit.
 ## First recorded run
 
 See [the model comparison](TRIALS.md) for the saved responses and offline replay commands. The report separates `raw_count` (drafts), `eligible_count` (distinct matches before the limit) and `verified_count` (names shown). Inspect the wording of each result before judging quality.
+
+## Compare local term extraction
+
+To see whether the small model helps beyond the offline rules, replay the 24 fictional briefs from the repository root. The reports go into a new local directory.
+
+```sh
+mkdir -p data/replays
+for set in briefs baseline/extra strict new-briefs methods
+do
+  python tools/compare.py --briefs "examples/$set.json" \
+    --terms-replay examples/terms/qwen.json > "data/replays/${set##*/}.json"
+done
+```
+
+Use `--terms-model /path/to/chat.gguf` in place of `--terms-replay examples/terms/qwen.json` for live local inference. The comparison includes the normal offline proposals in both runs. The second run shows extracted evidence, proposals under `composed` and the resulting shortlist. After an unsuccessful general attempt, a strict request with a single literal locked suffix may also trigger a focused question about the method. Replays check each prompt digest. A missing or changed prompt is an error. Timings in replay reports measure local processing only.

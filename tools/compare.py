@@ -4,14 +4,18 @@
 import argparse
 from dataclasses import asdict
 from datetime import datetime, timezone
+import hashlib
 import json
 from pathlib import Path
 from time import perf_counter
 
 from backronym import Request
-from backronym.engine import rank_drafts, validate
+from backronym.compose import compose, compose_method
+from backronym.terms import (
+    build_method_prompt, build_term_prompt, extract_method, extract_terms, method_from_reply, terms_from_reply,
+)
+from backronym.engine import offline_drafts, rank_drafts, validate
 from backronym.models import build_prompt, generate_local, parse_candidates
-from backronym.suggest import propose
 
 
 BRIEFS = Path(__file__).resolve().parents[1] / "examples" / "briefs.json"
@@ -36,7 +40,8 @@ def export_prompts(briefs: list[Request], directory: Path) -> None:
 
 
 def run_brief(
-    request: Request, *, answers_dir: Path | None = None, model: str | None = None
+    request: Request, *, answers_dir: Path | None = None, model: str | None = None,
+    terms_model: str | None = None, recordings: dict | None = None,
 ) -> dict:
     started = perf_counter()
     report = {
@@ -58,8 +63,30 @@ def run_brief(
         elif model is not None:
             report["source"] = "gguf"
             drafts = generate_local(request, model)
+        elif terms_model is not None or recordings is not None:
+            report["source"] = "terms"
+            drafts, focused = offline_drafts(request)
+            saved = recordings.get(request.target) if recordings is not None else None
+            for key, prompt, parse, extract, combine in (
+                ("terms", build_term_prompt, terms_from_reply, extract_terms, compose),
+                ("method", build_method_prompt, method_from_reply, extract_method, compose_method),
+            ):
+                if key == "method" and (not focused or report["composed"]):
+                    continue
+                digest = hashlib.sha256(prompt(request).encode("utf-8")).hexdigest()
+                if recordings is not None:
+                    item = saved.get(key) if isinstance(saved, dict) else None
+                    if not isinstance(item, dict) or item.get("prompt_sha256") != digest:
+                        raise ValueError("Missing recording or changed project description or prompt.")
+                    terms = parse(request, item.get("reply"))
+                else:
+                    terms = extract(request, terms_model)
+                composed = combine(request, terms)
+                report[key] = {"prompt_sha256": digest, "evidence": terms, "composed": composed}
+                report.setdefault("composed", []).extend(composed)
+                drafts.extend(composed)
         else:
-            drafts = propose(request)
+            drafts, _ = offline_drafts(request)
 
         report.update(raw_proposals=drafts, raw_count=len(drafts))
         result = rank_drafts(request, drafts)
@@ -88,25 +115,35 @@ def main() -> int:
     parser.add_argument("--answers", type=Path, metavar="DIR", help="import <TARGET>.answers.json files")
     parser.add_argument("--answers-model", help="record the manual model name and version")
     parser.add_argument("--model", metavar="GGUF", help="run a local GGUF model file")
+    terms = parser.add_mutually_exclusive_group()
+    terms.add_argument("--terms-model", metavar="GGUF", help="compare rules with local term extraction plus rules")
+    terms.add_argument("--terms-replay", type=Path, metavar="JSON", help="replay recorded term extraction replies")
     args = parser.parse_args()
     if args.answers_model and args.answers is None:
         parser.error("--answers-model requires --answers")
 
     try:
         briefs = load_briefs(args.briefs)
+        recordings = None
+        if args.terms_replay is not None:
+            recordings = json.loads(args.terms_replay.read_text(encoding="utf-8"))
+            if not isinstance(recordings, dict):
+                raise ValueError("Term recordings must be keyed by target.")
         if args.export_prompts is not None:
             export_prompts(briefs, args.export_prompts)
     except (OSError, TypeError, ValueError, RecursionError) as error:
         parser.error(str(error))
 
     heuristic = args.heuristic or args.export_prompts is None
-    if not heuristic and args.answers is None and args.model is None:
+    if not heuristic and all(arg is None for arg in (args.answers, args.model, args.terms_model, recordings)):
         return 0
 
     report = {
         "run_at_utc": datetime.now(timezone.utc).isoformat(),
         "answers_model": args.answers_model,
         "model_path": args.model,
+        "terms_model": args.terms_model,
+        "terms_replay": str(args.terms_replay) if args.terms_replay is not None else None,
         "briefs": [],
     }
     failed = False
@@ -118,6 +155,8 @@ def main() -> int:
             runs.append(run_brief(request, answers_dir=args.answers))
         if args.model is not None:
             runs.append(run_brief(request, model=args.model))
+        if args.terms_model is not None or recordings is not None:
+            runs.append(run_brief(request, terms_model=args.terms_model, recordings=recordings))
         failed |= any(run["status"] == "error" for run in runs)
         report["briefs"].append({"request": asdict(request), "runs": runs})
     print(json.dumps(report, indent=2))

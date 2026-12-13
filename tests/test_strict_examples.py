@@ -13,6 +13,8 @@ class StrictExamplesTest(unittest.TestCase):
     def test_strict_names_from_project_descriptions(self):
         rows = json.loads((EXAMPLES / "strict.json").read_text(encoding="utf-8"))
         expected = {
+            "TRACE": "Tracking Rapid Afterglow Color Evolution",
+            "BOLD": "Binning Optical Line Diagnostics",
             "MINE": "Mapping Interstellar Neon Emission",
             "ECHO": "Estimating Coronal Heating of Outflows",
             "CIDER": "Calibrating Infrared Detectors with Exposure Ramps",
