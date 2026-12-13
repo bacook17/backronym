@@ -31,6 +31,7 @@ class HostedExamples(unittest.TestCase):
                     self.assertEqual(len(result["suggestions"]), expected)
                     self.assertEqual(result["question"], "")
                     if target == "MARS":
+                        self.assertIs(raw["original"]["faithful"], False)
                         self.assertTrue(rank_drafts(req, [original]).candidates)
                         self.assertEqual(result["original"]["phrase"], original)
                         self.assertIsNone(result["original"]["score"])
