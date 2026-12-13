@@ -39,7 +39,7 @@ The app opens a local browser tab at `http://127.0.0.1:7860/`. Try the radio exa
 
 To reuse part of a name, highlight whole words in a suggestion and choose **Keep selection**. Click **Generate names** to apply your edits. Each kept phrase has a remove button. You can also type phrases into the form, separated by commas.
 
-The offline generator needs no account, network service or model download. The optional GGUF modes require a separate `llama-cpp-python` installation and a local model file.
+The offline generator needs no account, network service or model download. The `-ISB` command above isolates the portable app from installed packages. For optional GGUF inference, use the installed `backronym` command with `llama-cpp-python` and a local model file.
 
 ## Command line
 
