@@ -73,6 +73,33 @@ class PairedLockTests(unittest.TestCase):
         relaxed = replace(req, max_internal=1, banned=("of",))
         self.assertEqual(generate(relaxed).candidates[0].phrase, "Weighted averages for Velocity Estimates")
 
+    def test_rejections_scoped_to_a_different_target_or_group(self):
+        for extra in (
+            "We do not use aperture photometry to study detector noise.",
+            "Another team did not use aperture photometry for eclipsing binaries.",
+        ):
+            req = Request("APEB", "We use aperture photometry to monitor eclipsing binaries. " + extra,
+                          locks=LOCKS, max_internal=0)
+            self.assertTrue(generate(req).candidates)
+
+    def test_preserve_supplied_phenomena_and_sources(self):
+        for target, first, link, last in (
+            ("GLGC", "Gravitational Lensing", "by", "Galaxy Clusters"),
+            ("NOGS", "Neutrino Observations", "from", "Galactic Sources"),
+        ):
+            title = f"{first} {link} {last}"
+            req = Request(target, title.lower() + ".", locks=(first, last), max_internal=0)
+            self.assertEqual(generate(req).candidates[0].phrase, title)
+
+    def test_preserve_single_lock_names_with_compound_subjects(self):
+        for target, subject, brief in (
+            ("WABS", "Barnard's Star", "We measure the rotational periods of Barnard's star using wavelet analysis."),
+            ("WASP", "Stellar Pulsations", "Use wavelet analysis to follow changes in the amplitude "
+             "and frequency of stellar pulsations across four years of space photometry of red giants."),
+        ):
+            req = Request(target, brief, locks=("Wavelet Analysis", subject), max_internal=0)
+            self.assertEqual(generate(req).candidates[0].phrase, f"Wavelet Analysis of {subject}")
+
     def test_other_locks_still_use_the_general_search(self):
         req = Request("FRIDAY", "A Python package that fits parametric models directly to radio "
                       "interferometric visibilities using automatic differentiation.",

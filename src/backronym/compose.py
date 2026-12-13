@@ -3,7 +3,7 @@
 from dataclasses import replace
 import re
 
-from .align import align, matches_constraints
+from .align import _WORD as _ALIGN_WORD, align, matches_constraints
 from .suggest import (
     _ACTIVITIES, _LINKS, _OBSERVED_SITE, _PLATFORMS, _PRODUCT_VERBS, _SITE, _WORD,
     _case_title, _clauses, _compound, _contains, _locked_object, _site_modifier,
@@ -157,9 +157,18 @@ def _supports_pair(request: Request, method: str, subject: str) -> bool:
     method_key = method.casefold().replace("’", "'")
     m = re.escape(method_key)
     s = re.escape(subject.casefold().replace("’", "'"))
-    rejected = rf"\b(?:reject(?:ed|s)?|rul(?:e[sd]?|ing) out|(?:not|never) (?:use|using)) (?:the )?{m}\b"
-    if re.search(rejected, request.description.casefold().replace("’", "'")):
-        return False
+    rejected = re.compile(
+        rf"^(?:(?:we|our (?:project|team|survey)) )?(?:reject(?:ed|s)?|rul(?:e[sd]?|ing) out|"
+        rf"(?:(?:do|does|did) )?(?:not|never) (?:use|using)) (?:the )?{m}\b(.*)"
+    )
+    # A decision about another project or another object does not retract
+    # a positive statement about this one.
+    for part in re.split(r"[.!?;]|\bbut\b", request.description.casefold().replace("’", "'")):
+        if match := rejected.match(part.strip()):
+            tail = match[1].strip()
+            if (not tail or re.search(rf"\b{s}\b", tail)
+                    or re.match(r"^(?:for|in) (?:our|the|this) (?:project|survey|final|analysis|study)\b", tail)):
+                return False
 
     action = r"(?:stud(?:y|ies)|measures?|monitors?|observes?|maps?|tracks?|images?|resolves?|analy[sz]es?)"
     owner = r"(?:we |our (?:team|survey|project) )?"
@@ -179,7 +188,7 @@ def _supports_pair(request: Request, method: str, subject: str) -> bool:
             ambiguous = True
         elif direct.match(clause):
             return True
-        elif re.search(r"\b(?:and|or|while|whereas|against)\b", clause):
+        elif re.search(r"\b(?:and (?!\S+ of )|(?:or|while|whereas|against)\b)", clause):
             ambiguous = True
     if ambiguous:
         return False
@@ -189,7 +198,7 @@ def _supports_pair(request: Request, method: str, subject: str) -> bool:
     # Probe the canonical initials, so changing the requested spelling
     # never changes which scientific relationship the composer recognizes.
     title = f"{method} of {subject}".casefold()
-    initials = "".join(word[0] for word in re.findall(r"[^\W_]+", title)).upper()
+    initials = "".join(word[0] for word in _ALIGN_WORD.findall(title)).upper()
     one_lock = replace(request, target=initials, locks=(subject,), banned=(), max_internal=0)
     return any(candidate.casefold() == title for candidate in compose_method(one_lock))
 
@@ -204,6 +213,12 @@ def paired_titles(request: Request) -> list[str] | None:
     method, = methods
     subject = next(lock for lock in request.locks if lock != method)
     if matches_constraints(method, (subject,), ()) or matches_constraints(subject, (method,), ()):
+        return None
+    # A complete title supplied by the researcher can describe the
+    # phenomenon itself, e.g. gravitational lensing by galaxy clusters.
+    if request.description.rstrip(".").casefold() in {
+        f"{method} {link} {subject}".casefold() for link in ("by", "from")
+    }:
         return None
     options = [f"{method} of {subject}", f"{method} for {subject}", f"{subject} with {method}"]
     if not _supports_pair(request, method, subject):
