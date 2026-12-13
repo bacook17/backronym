@@ -5,6 +5,7 @@ from collections import Counter
 from hashlib import sha256
 import json
 from pathlib import Path
+import re
 
 from backronym import Request, hosted
 from backronym._payload import _response_format
@@ -16,6 +17,7 @@ EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 NAMING = EXAMPLES / "v2" / "naming.json"
 PROJECTS = EXAMPLES / "v2" / "projects.json"
 REFERENCE = EXAMPLES / "quality" / "reviews.json"
+DEMONSTRATIONS = ("CATS", "SKY", "MOON", "MAP")
 
 
 def load(path):
@@ -27,7 +29,19 @@ def digest(value):
     return sha256(data.encode("utf-8")).hexdigest()
 
 
-def prompts(projects):
+def worked_examples(projects):
+    """Reuse checked public exchanges, omitting their target-specific instructions."""
+    pairs = {}
+    for row in naming_rows(NAMING, projects):
+        _, user, assistant = row["messages"]
+        target = json.loads(user["content"])["target"]
+        if target in pairs:
+            raise ValueError("Ambiguous demonstration target.")
+        pairs[target] = (user, assistant)
+    return [message for target in DEMONSTRATIONS for message in pairs[target]]
+
+
+def prompts(projects, *, demonstrations=False):
     """Freeze the conversation, including instructions, before comparing runs."""
     cases = {project["target"]: messages(project) for project in projects}
     if not cases or len(cases) != len(projects):
@@ -37,8 +51,16 @@ def prompts(projects):
     rules = {p["target"]: {"limit": p.get("limit", 5),
              "schema": _response_format("original" in p)["json_schema"]["schema"]}
              for p in projects}
-    signature = digest([cases, json.dumps(rules, separators=(",", ":"))])
-    return {"suite_sha256": signature, "cases": cases, "rules": rules}
+    ordered_rules = json.dumps(rules, separators=(",", ":"))
+    base = digest([cases, ordered_rules])
+    examples = worked_examples(projects) if demonstrations else []
+    if examples:
+        cases = {key: [system, *examples, user] for key, (system, user) in cases.items()}
+    prompt = {"mode": "demonstrations" if examples else "plain",
+              "messages_sha256": digest(cases), "examples_sha256": digest(examples) if examples else None,
+              "base_suite_sha256": base}
+    return {"suite_sha256": digest([cases, ordered_rules]), "cases": cases, "rules": rules,
+            "prompt": prompt}
 
 
 def development_projects():
@@ -98,8 +120,13 @@ def prepare(directory, naming, projects_path=PROJECTS):
 
 def evaluate(projects, run, judgments=None):
     """Count empty and invalid attempts against project coverage. Never retry."""
-    suite = prompts(projects)
-    if run["suite_sha256"] != suite["suite_sha256"]:
+    prompt = run.get("prompt", {})
+    if not isinstance(prompt, dict):
+        raise ValueError("Invalid prompt metadata.")
+    suite = prompts(projects, demonstrations=prompt.get("mode") == "demonstrations")
+    # Older plain recordings have only the complete suite hash.
+    if (run["suite_sha256"] != suite["suite_sha256"]
+            or ("prompt" in run and prompt != suite["prompt"])):
         raise ValueError("The evaluation prompts have changed.")
     if run["stage"] not in ("base", "astronomy", "naming", "combined", "frontier"):
         raise ValueError("Unknown experiment stage.")
@@ -155,16 +182,39 @@ def evaluate(projects, run, judgments=None):
     totals["discarded"] = totals["returned"] - totals["passed"]
     totals["repeats"] = totals["passed"] - totals["distinct"]
     return {"stage": run["stage"], "checkpoint": run["checkpoint"],
+            "prompt": suite["prompt"], "settings": run.get("settings"), "runtime": run.get("runtime"),
             "suite_sha256": suite["suite_sha256"], "run_sha256": digest(run),
             "totals": dict(totals), "originals": originals, "cases": cases,
             "review": None if judgments is None else {
                 "reviewed": reviewed, "kept": kept, "top_kept": first, "any_kept": useful}}
 
 
+def check_comparison(reports, compare_prompts):
+    modes = [report["prompt"]["mode"] for report in reports]
+    if not compare_prompts:
+        if len(set(modes)) > 1:
+            raise ValueError("Use --compare-prompts for different prompt modes.")
+        return
+    if modes != ["plain", "demonstrations"]:
+        raise ValueError("Supply a plain local run followed by one with demonstrations.")
+    plain, augmented = reports
+    for field in ("stage", "checkpoint", "settings", "runtime"):
+        if digest(plain[field]) != digest(augmented[field]):
+            raise ValueError(f"Prompt comparison requires the same {field}.")
+    for field, required in (("settings", ("temperature", "max_tokens", "seed")),
+                            ("runtime", ("llama_cpp", "context"))):
+        recorded = plain[field]
+        if not isinstance(recorded, dict) or any(recorded.get(k) is None for k in required):
+            raise ValueError(f"Prompt comparison requires recorded local {field}.")
+    if plain["stage"] == "frontier" or not re.fullmatch("[0-9a-f]{64}", plain["checkpoint"]):
+        raise ValueError("Prompt comparison requires a local checkpoint SHA-256.")
+
+
 def verdict_counts(projects, result, key):
     """Audit scientific judgments separately from whether a title spells the word."""
     expected = {p["target"] for p in projects if "original" in p}
-    if (not isinstance(key, dict) or key.get("suite_sha256") != result["suite_sha256"]
+    base = result.get("prompt", {}).get("base_suite_sha256", result["suite_sha256"])
+    if (not isinstance(key, dict) or key.get("suite_sha256") != base
             or not isinstance(key.get("faithful"), dict) or key["faithful"].keys() != expected
             or any(type(v) is not bool for v in key["faithful"].values())):
         raise ValueError("Need an independent boolean verdict per original for this exact suite.")
@@ -205,7 +255,9 @@ def demo():
         run = {"stage": "frontier", "checkpoint": f"historical simulation {label}",
                "suite_sha256": prompts(projects)["suite_sha256"],
                "replies": {row["project"]["target"]: row["responses"][label] for row in rows}}
-        reports.append(evaluate(projects, run, judgments))
+        report = evaluate(projects, run, judgments)
+        del report["prompt"]  # The historical conversations predate the recorded modes.
+        reports.append(report)
     return reports
 
 
@@ -218,6 +270,8 @@ def main():
     commands.add_parser("demo", help="replay two recorded assistant simulations")
     score = commands.add_parser("compare", help="evaluate saved runs on exactly the same briefs")
     score.add_argument("runs", type=Path, nargs="+")
+    score.add_argument("--compare-prompts", action="store_true",
+                       help="compare matched local runs, plain first and then demonstrations")
     for command in (score, build):
         command.add_argument("--projects", type=Path, default=PROJECTS, help="local evaluation suite")
     score.add_argument("--verdicts", type=Path, help="independent scientific key for original titles")
@@ -238,6 +292,7 @@ def main():
             if args.votes and not isinstance(votes, dict):
                 raise ValueError("Supply a completed review packet.")
             result = [evaluate(projects, load(path), votes) for path in args.runs]
+            check_comparison(result, args.compare_prompts)
             if args.verdicts:
                 key = load(args.verdicts)
                 for report in result:

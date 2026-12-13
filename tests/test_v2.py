@@ -81,6 +81,66 @@ class V2Test(unittest.TestCase):
         self.assertEqual(sum(r["review"]["top_kept"] for r in trials), 6)
         self.assertEqual(sum(r["review"]["any_kept"] for r in trials), 7)
 
+    def test_fixed_examples_preserve_target_and_rules(self):
+        model = Mock()
+        model.create_chat_completion.side_effect = ValueError("no inference")
+        run = v2_local.record(model, self.projects, "base", "fixture", demonstrations=True)
+        self.assertNotEqual(run["suite_sha256"], self.suite["suite_sha256"])
+        self.assertEqual(run["prompt"]["base_suite_sha256"], self.suite["suite_sha256"])
+        cases = {}
+        for target, call in zip(self.replies, model.create_chat_completion.call_args_list, strict=True):
+            chat = cases[target] = call.kwargs["messages"]
+            self.assertEqual([chat[0], chat[-1]], self.suite["cases"][target])
+            self.assertEqual(call.kwargs["response_format"]["schema"], self.suite["rules"][target]["schema"])
+            self.assertEqual([msg["role"] for msg in chat[1:-1]], ["user", "assistant"] * 4)
+            self.assertEqual([json.loads(msg["content"])["target"] for msg in chat[1:-1:2]],
+                             ["CATS", "SKY", "MOON", "MAP"])
+            self.assertEqual(run["prompt"]["examples_sha256"], v2.digest(chat[1:-1]))
+        self.assertEqual(run["prompt"]["messages_sha256"], v2.digest(cases))
+        report = v2.evaluate(self.projects, run)
+        key = {"suite_sha256": self.suite["suite_sha256"], "faithful": {
+            p["target"]: False for p in self.projects if "original" in p}}
+        self.assertEqual(v2.verdict_counts(self.projects, report, key)["unassessed"], 3)
+        for field in run["prompt"]:
+            with self.assertRaisesRegex(ValueError, "changed"):
+                v2.evaluate(self.projects, dict(run, prompt={**run["prompt"], field: "changed"}))
+        del run["prompt"]
+        with self.assertRaisesRegex(ValueError, "changed"):
+            v2.evaluate(self.projects, run)
+
+    def test_demonstrations_check_holdout_before_inference(self):
+        model = Mock()
+        project = dict(self.projects[0], original="molecular abundance profiles")
+        with self.assertRaisesRegex(ValueError, "held-out"):
+            v2_local.record(model, [project], "base", "fixture", demonstrations=True)
+        model.create_chat_completion.assert_not_called()
+
+    def test_prompt_comparison_is_explicit_and_matched(self):
+        run = dict(self.run, checkpoint="1" * 64, settings=dict(seed=42, temperature=0.4, max_tokens=896),
+                   runtime=dict(llama_cpp="test", context=4096))
+        suite = v2.prompts(self.projects, demonstrations=True)
+        other = dict(run, prompt=suite["prompt"], suite_sha256=suite["suite_sha256"])
+        plain, augmented = (v2.evaluate(self.projects, data) for data in (run, other))
+        v2.check_comparison([plain, augmented], True)
+        for field, value in (("settings", {}), ("runtime", None), ("checkpoint", "simulated")):
+            with self.assertRaisesRegex(ValueError, field):
+                v2.check_comparison([{**r, field: value} for r in (plain, augmented)], True)
+        for field, value in (("stage", "naming"), ("checkpoint", "other"),
+                             ("settings", dict(run["settings"], seed=41)), ("runtime", None)):
+            with self.assertRaisesRegex(ValueError, field):
+                v2.check_comparison([plain, {**augmented, field: value}], True)
+        with tempfile.TemporaryDirectory() as root:
+            paths = [Path(root) / name for name in ("plain", "augmented")]
+            for path, data in zip(paths, (run, other)):
+                path.write_text(json.dumps(data), encoding="utf-8")
+            argv = ["v2.py", "compare", *map(str, paths), "--blind"]
+            with patch.object(sys, "argv", argv), patch("builtins.print") as output, patch("sys.stderr"):
+                with self.assertRaises(SystemExit):
+                    v2.main()
+                argv.append("--compare-prompts")
+                v2.main()
+            self.assertEqual(json.loads(output.call_args.args[0]), v2.blind(self.projects, [plain, augmented]))
+
     def test_local_first_attempts(self):
         model = Mock()
         model.create_chat_completion.side_effect = [
