@@ -370,3 +370,37 @@ test('a stalled completion times out once and the next send needs fresh consent'
   assert.ok($('send').open);
   assert.equal(calls.length,2);
 });
+test('a repeated original is never offered as a free revision',async t=>{
+  const {w,$,connect,set,replies,calls}=init(t);
+  await connect();$('send').close();
+  w.location.hash='review';await tick();
+  const original='Fitting Radio Interferometric Data with Autodiff in Python';
+  set('target','FRIDAY');set('budget','0');
+  set('brief','We fit radio interferometric data with autodiff in Python.');
+  set('original',original);
+  $('action').click();
+  feed(replies,{original:rating,reviews:[{...rating,phrase:original.toLowerCase()}]});
+  await $('confirm').onclick();
+  assert.equal($('rows').children.length,1);
+  assert.ok($('relax').hidden);
+  assert.equal(calls.length,2);
+});
+test('a missing assessment cannot read like a successful review',async t=>{
+  const {w,$,connect,set,replies}=init(t);
+  await connect();$('send').close();
+  w.location.hash='review';await tick();
+  set('case','BEAM','change');
+  for(const [original,reason] of [
+    [undefined,'The model did not fully assess this name.'],
+    [{...rating,precision:99},'The model did not fully assess this name.'],
+    [{faithful:false},'Reviewer flagged a conflict with the brief.'],
+  ]){
+    $('action').click();
+    feed(replies,{original,reviews:[example]});
+    await $('confirm').onclick();
+    assert.equal($('detail').textContent,reason);
+    assert.equal($('rows').children.length,2);
+    assert.equal($('rows').children[0].querySelector('.points'),null);
+    assert.equal($('rows').querySelectorAll('.points').length,1);
+  }
+});

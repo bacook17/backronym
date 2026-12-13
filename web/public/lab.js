@@ -88,8 +88,8 @@ function render(){
     if(!previous||(previous.overall===null&&draft.overall!==null))byName.set(key,draft);
   }
   const unique=[...byName.values()].sort((a,b)=>a.i-b.i);
-  const matchesOnly=unique.filter(d=>d.faithful!==false&&d.faithful!==null&&
-    (!original||backronymFold(original)!==backronymFold(d.phrase)));
+  const isAlternative=d=>!original||backronymFold(original)!==backronymFold(d.phrase);
+  const matchesOnly=unique.filter(d=>d.faithful!==false&&d.faithful!==null&&isAlternative(d));
   matchesOnly.sort((a,b)=>(b.overall??b.spelling)-(a.overall??a.spelling));
   const list=matchesOnly.slice(0,5);
   const manual=original?score(imported?.original||{phrase:original},r):null;
@@ -98,7 +98,7 @@ function render(){
   $('improve').hidden=reviewing||!active;
   text('word',r.target||'Your acronym');
   text('source',d===manual&&d?'Your name':d?'Selected name':reviewing?'Name review':'Your acronym');
-  showHelp(r,rows,matchesOnly,manual);
+  showHelp(r,rows.filter(isAlternative),matchesOnly,manual);
   if(d){
     mark($('expansion'),d);
     const reason=d.problems[0]||d.reason||(d.m?.internal
@@ -252,7 +252,10 @@ function readReply(reply,original,fromRouter){
       if(!fromRouter)throw Error();
       draft={phrase:original,faithful:null,incomplete:true};
     }
-    if(draft.incomplete)issues.push('The original did not receive a complete assessment.');
+    if(draft.incomplete){
+      issues.push('The original did not receive a complete assessment.');
+      draft.reason=draft.faithful===false?'Reviewer flagged a conflict with the brief.':'The model did not fully assess this name.';
+    }
   }
   const reviews=reply.reviews.map(review).filter(Boolean);
   const unreadable=reply.reviews.length-reviews.length;
