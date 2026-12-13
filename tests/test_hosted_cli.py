@@ -77,6 +77,57 @@ class HostedCliTests(unittest.TestCase):
         self.assertIn(payload, err)
         self.send.assert_called_once_with(payload.encode())
 
+    def test_cost_and_project_summary_follow_exact_request_even_on_cancel(self):
+        original = "Learning to Estimate Noisy Shapes"
+        req = Request(
+            "lens", "Measure\ngalaxy\tshapes. " + "More detail. " * 200 + "Final line.",
+            locks=("Noisy Shapes", "Learning"), banned=("Flux",), max_internal=0,
+        )
+        payload = preview(req, model=self.model, original=original)
+        status, out, err = self.invoke(
+            req.target, req.description, "--openrouter", self.model, "--original", original,
+            "--lock", "Noisy Shapes", "--lock", "Learning", "--ban", "Flux",
+            "--max-internal", "0", answer="\n",
+        )
+        self.assertEqual((status, out), (1, ""))
+        self.send.assert_not_called()
+        self.assertEqual(err.count(payload), 1)
+        summary = err.split(payload)[1]
+        self.assertIn(f"Review LENS with {self.model}", summary)
+        self.assertIn("Measure galaxy shapes.", summary)
+        self.assertIn("full text above", summary)
+        self.assertNotIn("Final line.", summary)
+        self.assertNotIn("\t", summary)
+        self.assertIn(original, summary)
+        self.assertIn('"Noisy Shapes", "Learning"', summary)
+        self.assertIn('"Flux"', summary)
+        self.assertIn("Initials only", summary)
+        self.assertIn("4,096 tokens", summary)
+        self.assertIn("charged for one request.\nType SEND", summary)
+
+    def test_generate_summary_describes_spelling_without_an_original(self):
+        for limit, wording in (("1", "Up to 1 internal letter"), ("2", "Up to 2 internal letters"),
+                               ("any", "Unlimited internal letters")):
+            with self.subTest(limit=limit):
+                status, out, err = self.invoke(*self.args, "--max-internal", limit, answer="\n")
+                self.assertEqual((status, out), (1, ""))
+                summary = err.split(f"Generate names for LENS with {self.model}")[1]
+                self.assertIn(wording + "\n", summary)
+                self.assertNotIn("Original", summary)
+        self.send.assert_not_called()
+
+    def test_unsafe_brief_fails_before_the_summary_or_send(self):
+        for control in ("\x1b[2J", "\u202e"):
+            with self.subTest(control=control):
+                status, out, err = self.invoke(
+                    "LENS", "Galaxy " + control + "shapes", "--openrouter", self.model,
+                    answer="SEND\n",
+                )
+                self.assertEqual((status, out), (1, ""))
+                self.assertNotIn(control, err)
+                self.assertNotIn("Type SEND", err)
+        self.send.assert_not_called()
+
     def test_invalid_model_never_echoes_input(self):
         invalid = "sk-or-mistyped-token"
         status, out, err = self.invoke("LENS", "brief", "--openrouter", invalid, answer="SEND\n")
