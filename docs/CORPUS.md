@@ -4,6 +4,8 @@ Use complete scientific passages for continued language-model training. Suitable
 
 The [review collection](#candidate-after-the-second-review) has 58,140 abstracts. For further work use the [subset after checking editorial marks](#third-review-of-the-printed-abstracts), with 58,137 abstracts. Neither set has been approved for training or redistribution.
 
+We also [tested direct acquisition](V2-DIRECT.md) on 844 abstracts. Keep this pilot separate from the snapshot.
+
 ## Access, licenses and sharing
 
 Reviewed 13 December 2026. The [software license](../LICENSE) covers BACKRONYM code and documentation. Keep three separate records for source access, data reuse and any eventual model license.
@@ -104,7 +106,7 @@ We checked the selected metadata and raw text against the archive and verified t
 
 ### Replay the arXiv metadata sample
 
-The saved OAI page was captured on December 13, 2026. It contains the first 1,300 records returned for the January 28–31, 2025 query window. After building the candidate below, put the saved XML at `data/astronomy-v316/oai-jan.xml` and run the check offline. A fresh response includes a new timestamp and can contain updated metadata. [arXiv OAI query](https://oaipmh.arxiv.org/oai?verb=ListRecords&metadataPrefix=arXiv&set=physics:astro-ph&from=2025-01-28&until=2025-01-31)
+The saved OAI page was captured on December 13, 2026. Its 1,300 records carry January 3–28, 2025 datestamps. The response echoes January 28–31 as the query window, which cannot establish the original start date. After building the candidate below, put the saved XML at `data/astronomy-v316/oai-jan.xml` and run the check offline. A fresh response includes a new timestamp and can contain updated metadata. [Query using the echoed dates](https://oaipmh.arxiv.org/oai?verb=ListRecords&metadataPrefix=arXiv&set=physics:astro-ph&from=2025-01-28&until=2025-01-31)
 
 ```sh
 d=data/astronomy-v316

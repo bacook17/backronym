@@ -10,7 +10,7 @@ An astronomer has a name in mind before the project has a formal title. They wan
 
 **Build that naming tool.** Give the astronomer control over the words they care about and how far to bend the spelling. Let them try it immediately on the web and use it privately on a laptop. The longer-term goal is a downloadable, open-weight model fluent in the language of astrophysics, accompanied by a polished Python package and a short, memorable arXiv software paper.
 
-**V2 branch, 13 December.** Keep all V2 work off main. [Training and evaluation](V2.md) now covers verified prose, separate naming examples, held-out prompts, masked training labels, local inference and blind comparison. No weights have been updated. Next, expand reviewed naming examples, reserve private test projects, compare base model and compute options with Ben and resolve the source-access question before training.
+**V2 branch, 13 December.** Keep all V2 work off main. [Training and evaluation](V2.md) now covers verified prose, separate naming examples, held-out prompts, masked training labels, local inference and blind comparison. No weights have been updated. We prepared 30 private and public teaching examples for a format check and reserved 12 separate test projects. Keep those prompts sealed until settings are fixed. Check reuse rights on generated answers and discuss the base model and compute options with Ben before training.
 
 **Current comparison.** On [six fictional development projects](V2-BASELINE.md), two independent AI editors accepted first choices for six projects from the assistant and zero from the unchanged local model. Eighteen of twenty local drafts failed hard rules. Work on constructing and revising names separately from domain language. The [tokenizer and compute checks](V2-PREFLIGHT.md) counted 15.91 million training-candidate tokens without updating weights.
 
@@ -22,7 +22,7 @@ An astronomer has a name in mind before the project has a formal title. They wan
 
 **Short-brief replay.** [Four fictional projects](HOSTED-EXAMPLES.md) kept at least one match each after removing the minimum number of suggestions. The assistant trials exercise prompt wording and local checks. Real provider performance is still unverified.
 
-**Data rights.** [The access and licensing review](CORPUS.md#access-licenses-and-sharing) distinguishes CC0 metadata, paper licenses, Kaggle service terms and future model rights. Keep the hosted snapshot private. Prefer direct arXiv metadata acquisition for a redistributable dataset. No dataset or weight release is approved.
+**Data rights.** [The access and licensing review](CORPUS.md#access-licenses-and-sharing) distinguishes CC0 metadata, paper licenses, Kaggle service terms and future model rights. Keep the hosted snapshot private. A [direct arXiv pilot](V2-DIRECT.md) produced 844 abstracts independently of Kaggle. Check credits and reconcile revisions before expanding it. No dataset or weight release is approved.
 
 **Local vocabulary experiment.** [Adding related astronomy terms](VOCABULARY.md) produced zero spelling matches on three fictional briefs. The same model without hints also produced zero. These results cover one small model and leave the website unchanged.
 
