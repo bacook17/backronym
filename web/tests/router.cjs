@@ -324,17 +324,38 @@ test('an incomplete copy cannot hide a complete review for the same title',async
   const report=JSON.parse($('report').textContent);
   assert.deepEqual([report.returned,report.distinct,report.ranked],[3,1,1]);
 });
-test('declined sign-in clears the callback and never exchanges a code', async t=>{
+test('declined sign-in stops waiting and a stale callback cannot authorize a retry', async t=>{
   const {w,$,calls}=init(t);
   $('account').click();
   await waitFor(()=>!$('authorize').hidden);
   const state=new URL($('authorize').href).searchParams.get('state');
-  const cb=page(root+'connect/?error=access_denied&code=ignored&state='+state,true);
-  t.after(()=>cb.close());
-  cb.eval(read('connect/return.js'));
-  assert.equal(cb.location.search,'');
-  assert.match(cb.document.getElementById('status').textContent,/Try connecting again/);
+  function callback(query){
+    const cb=page(root+'connect/?'+query,true);
+    t.after(()=>cb.close());
+    cb.eval(read('connect/return.js'));
+    assert.equal(cb.location.search,'');
+    return cb.document.getElementById('status').textContent;
+  }
+  callback('error=access_denied&state='+state+'&state='+state);
   await tick();
+  assert.equal($('loginStatus').textContent,'');
+  assert.match(callback('error=access_denied&error_description=private&code=ignored&state='+state),/not completed/);
+  await waitFor(()=>$('loginStatus').textContent.includes('not completed'));
+  assert.ok(!$('loginStatus').textContent.includes('private'));
+  assert.ok($('authorize').hidden);
+  assert.equal(calls.length,0);
+  $('login').close();
+  $('account').click();
+  await waitFor(()=>!$('authorize').hidden);
+  const fresh=new URL($('authorize').href).searchParams.get('state');
+  assert.notEqual(fresh,state);
+  const late=new BroadcastChannel('backronym-'+state);
+  late.postMessage({state,code:'late'});
+  await tick();
+  late.close();
+  assert.equal($('loginStatus').textContent,'');
+  assert.match(callback('error=access_denied&state='+fresh),/not completed/);
+  await waitFor(()=>$('loginStatus').textContent.includes('not completed'));
   $('login').close();
   assert.equal($('account').textContent,'Connect OpenRouter');
   assert.equal(calls.length,0);
