@@ -1,0 +1,64 @@
+{
+  "canonical_holds_sha256": "0ac798cd534b072fc66dc2fc764d9ece19ad491f5b0152510a65629a0d5097ec",
+  "hold_file_sha256": "5fdd976f98c0ad783027ba02e16ceccf7dd3493efb7d4a0395bdc39b3e38a6bf",
+  "holds": {
+    "duplicate_credit": 2,
+    "editorial_markup": 3,
+    "overlapping_abstracts": 8,
+    "rights_notice": 4
+  },
+  "output_sha256": {
+    "candidate3-splits/metrics.json": "c9366274d80d5be3d339cfeb8c2ba4e51b2bdb829235d61f905366726a3aaac5",
+    "candidate3-splits/train.jsonl": "75b5dd4058b4cbd3746977d8065af388c3455f261938bbcd0b7166d8542e68e6",
+    "candidate3-splits/train.provenance.jsonl": "7477f29fc0ce264f81ccd9337e20f9526a498ae0c4eaaa595b087855c56b94f0",
+    "candidate3-splits/validation.jsonl": "092cf37594e244b23c457b1244544383c37e48c8c6edf8ccc4a4cf42b7056388",
+    "candidate3-splits/validation.provenance.jsonl": "edd5272dfc35f3fa094f3243a6167f319bbf1158c7568f229b2fba1250c528b7",
+    "candidate3/metrics.json": "1934a6b259632c69dca12dcd7474c787db509b37d6aa3ac0ed99bfa534b2b367",
+    "candidate3/provenance.jsonl": "b1fab6fac6fe41af9b469204b6c0a867e0b42f543eab64e6c8fe045762d4c4e5",
+    "candidate3/train.jsonl": "587008308c38a2dd72e43a9f4bc87db04991f05447cebfa4cf72800d2eb7a52c"
+  },
+  "prepared": {
+    "new_rows": 58137,
+    "new_words": 11954483,
+    "old_rows": 58140,
+    "old_words": 11955170,
+    "renumbered_split_line": 0,
+    "renumbered_train_line": 56007
+  },
+  "removed_from_training": {
+    "2012.07301": {
+      "source": "https://arxiv.org/abs/2012.07301v1",
+      "words": 247
+    },
+    "2110.10795": {
+      "source": "https://arxiv.org/abs/2110.10795v2",
+      "words": 211
+    },
+    "2606.25667": {
+      "source": "https://arxiv.org/abs/2606.25667v1",
+      "words": 229
+    }
+  },
+  "splits": {
+    "train": {
+      "new_rows": 52298,
+      "new_words": 10757814,
+      "old_rows": 52301,
+      "old_words": 10758501,
+      "renumbered_split_line": 50393,
+      "renumbered_train_line": 50393
+    },
+    "validation": {
+      "new_rows": 5839,
+      "new_words": 1196669,
+      "old_rows": 5839,
+      "old_words": 1196669,
+      "renumbered_split_line": 0,
+      "renumbered_train_line": 5614
+    }
+  },
+  "tool_sha256": {
+    "prepare_corpus.py": "c6cb65fdf5e8c5ddd29db6e04f0eb6813b82502bbe18b810bc3643e9c6311dca",
+    "split_corpus.py": "37f96522b9e9f69a9011231bec2747d7fc298266d5f1188e30183d0a1aaa0eb7"
+  }
+}

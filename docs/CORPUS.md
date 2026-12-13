@@ -2,7 +2,7 @@
 
 Use complete scientific passages for continued language-model training. Suitable material includes abstracts and longer sections about observations, theory, simulations, instrumentation, or astronomical software. Include enough surrounding text to show how authors use technical terms and describe their methods.
 
-The [current review candidate](#candidate-after-the-second-review) has 58,140 abstracts. The original snapshot below is an intermediate step.
+The [review collection](#candidate-after-the-second-review) has 58,140 abstracts. For further work use the [subset after checking editorial marks](#third-review-of-the-printed-abstracts), with 58,137 abstracts. Neither set has been approved for training or redistribution.
 
 ## Run locally
 
@@ -101,7 +101,7 @@ Keep the supplied `authors` field when reproducing the snapshot. We traced two a
 
 ### Editorial marks in the candidate
 
-Check three training records against their versioned sources before using them. All five nonempty lines of `2606.25667v1` begin with a percent sign. Record `2110.10795v2` contains text after an inline double percent. Record `2012.07301v1` retains both alternatives in two `\replaced` commands and the argument of one `\deleted` command. These are review flags. The candidate files and split assignments are unchanged.
+The screen below flagged three training records for comparison with their versioned sources. All five nonempty lines of `2606.25667v1` begin with a percent sign. Record `2110.10795v2` contains text after an inline double percent. Record `2012.07301v1` retains both alternatives in two `\replaced` commands and the argument of one `\deleted` command. These are review flags. We kept the original files intact and prepared a separate subset below.
 
 Run this narrow check after creating the candidate splits below. It prints those three IDs and no validation IDs. Inspect the original lines because whitespace normalization removes line boundaries. Keep numerical percentages intact. This check cannot detect all editorial comments or establish the intended science.
 
@@ -134,7 +134,7 @@ Check near duplicates, corrections, language, source revisions, notices and attr
 
 ## Candidate after the second review
 
-**Use this smaller candidate for the next review.** The first run above is retained to make the decisions auditable. Start with the same `selected.jsonl` file. Reapply the review decisions before deduplication, then split the candidate into new files.
+**Reproduce this intermediate collection to check editorial marks.** The first run above is retained to make the decisions auditable. Start with the same `selected.jsonl` file. Reapply the review decisions before deduplication, then split the candidate into new files.
 
 ```sh
 d=data/astronomy-v316/reviewed
@@ -160,3 +160,31 @@ A manual check also found that several titles beginning with “Correction” de
 The program rejects invalid or repeated IDs, version suffixes, unmatched holds and non-arXiv sources among eligible records when this option is active. `review.sha256` hashes the sorted JSON mapping from canonical unversioned abstract URLs to reason codes. It identifies the decisions independently of file whitespace. The program cannot detect a missing decision in an otherwise valid file. Review changes to that mapping and compare with the recorded digest.
 
 Final review of source terms, TeX-sensitive passages and metadata discrepancies remains open. Neither partition has been used for training.
+
+## Third review of the printed abstracts
+
+On 13 December 2026 we compared the three flagged inputs with each versioned arXiv page and the abstract on page one of its PDF. The HTML `citation_abstract` values match the selected records after whitespace normalization. The markup is present upstream. Generic TeX comment stripping would lose scientific text.
+
+| Source | Evidence in this version |
+| --- | --- |
+| [2606.25667v1](https://arxiv.org/pdf/2606.25667v1) | The five lines starting with percent signs contain the science in braces. All five section texts and headings appear in the PDF. The template instructions do not. |
+| [2110.10795v2](https://arxiv.org/pdf/2110.10795v2) | Both words after the double percent and all 53 words on subsequent lines appear in the PDF. The PDF also supplies two definite articles. |
+| [2012.07301v1](https://arxiv.org/pdf/2012.07301v1) | The printed abstract uses the second argument of both replacement commands and omits the deleted word. A solar symbol was visible on the page but missing from text extraction. These choices are specific to this version. |
+
+To repeat the check, open each ID at `https://arxiv.org/abs/<id>` and compare the metadata with the corresponding `abstract` in `selected.jsonl`. Inspect the matching version on the first page. Run `pdftotext -f 1 -l 1 paper.pdf -` on a local copy, adding `-layout` for 2012.07301v1 to preserve the line-break hyphen. Check missing symbols visually. Keep PDFs and extracted text outside Git. Do not execute embedded TeX.
+
+We set aside the three passages under `editorial_markup` pending individual corrections with provenance. This [combined list](arxiv-v316-editorial-holds.json) includes all 14 earlier holds. From the same version 316 selection, write new files with
+
+```sh
+d=data/astronomy-v316/reviewed
+python tools/prepare_corpus.py "$d/selected.jsonl" "$d/candidate3" --arxiv \
+    --review-holds docs/arxiv-v316-editorial-holds.json
+python tools/split_corpus.py "$d/candidate3" "$d/candidate3-splits"
+python tools/check_corpus_sample.py "$d/../oai-jan.xml" "$d/candidate3" \
+    --selection "$d/selected.jsonl" \
+    --sha256 fcf0603584752d709521450a8cb7db0d010308f0cfa8330123c6df3ed77f6a60
+```
+
+The last command requires the [saved metadata sample](#replay-the-arxiv-metadata-sample). It checked all 58,137 retained credits against the selection. The 690 shared paper IDs still agreed on rendered text and declared license.
+
+Compare the [counts and SHA-256 digests](arxiv-v316-editorial-review.json) with your outputs. The training partition has 52,298 abstracts and 10,757,814 words. Validation retains all 5,839 abstracts and 1,196,669 words. We compared the retained records in source order, skipping the three held IDs in the previous files. Every retained text, source, credit and partition matched. Line numbers changed where earlier rows had been removed, including references from validation back to the combined file. The remaining source, attribution and rights checks still apply.
