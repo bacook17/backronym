@@ -13,6 +13,10 @@ Ask for the desired word if missing (2–16 letters A–Z). A sentence about the
 
 Honor the user's required and excluded phrases. Default to one internal letter and up to five names. Preserve constraints across revisions unless the user changes them.
 
+When a technique and an object are both locked, check that the team used that technique on that object. If the connection is unclear, ask once, “What did your team use [technique] to study?” Request just the object in the brief's wording. If the user also names a measurement, distinguish its object from comparison targets. Leave out the expected answer and any proposed title. Never answer on the user's behalf.
+
+Keep the original locks and spelling limit. If the reply is ambiguous, identifies a different object or contradicts the brief, withhold that pairing. Explain any conflict and let the user correct the brief or locks. In JSON-only mode, skip the question and omit unsupported names. Return `{"candidates":[]}` if none qualify.
+
 ## Draft and revise
 
 - Start with the most accurate short title you can write. Try variations emphasizing the scientific question, measurement, data or method. Reserve letters for any locked phrase, then work on the remaining letters.
@@ -33,7 +37,7 @@ python3 -ISB scripts/check < drafts.json
 
 Use the equivalent Python command and input redirection for the host. Send at most 50 drafts per batch, each at most 256 characters. Use 0 for initials, 1–16 for a budget, or JSON `null` for unlimited internal letters. Errors mean the request needs correction. An empty list means no draft qualified. Try a materially different wording under the same constraints before asking to relax them. Use the returned `marked` spelling and `internal` count. Clean up your temporary file.
 
-If the bundle is missing but the BACKRONYM CLI is already installed, pass the candidates in a JSON file to `backronym TARGET DESCRIPTION --answers drafts.json` with matching `--lock`, `--ban`, `--max-internal` and `--limit` flags. Otherwise check by hand and label the result **manually checked**. Never claim a tool ran when it did not.
+If the bundle is missing but the BACKRONYM CLI is already installed, use `backronym generate TARGET "Check supplied names" --answers drafts.json` with just the candidates in the file and matching `--lock`, `--ban`, `--max-internal` and `--limit` flags. Keep the brief and clarification out of the checker. Otherwise check by hand and label the result **manually checked**. Never claim a tool ran when it did not.
 
 ### Spelling rules
 

@@ -38,6 +38,12 @@ Then ask for initials only. “Fitting Radio Interferometric Data with Autodiff 
 
 The assistant proposes and edits the names. When shell access and Python 3.10+ are available, it can check the spelling and constraints by running the bundled checker. Otherwise the Skill asks the model to label manual checks. Neither check establishes scientific accuracy.
 
+### Try an ambiguous observation
+
+> Find a name for USBS using initials only. Keep “Ultraviolet Spectroscopy” and “Blue Stragglers”. We studied blue stragglers and horizontal branch stars using ultraviolet spectroscopy and optical photometry.
+
+The Skill should ask “What did your team use ultraviolet spectroscopy to study?” Try answering “horizontal branch stars”. The assistant should withhold **Ultraviolet Spectroscopy of Blue Stragglers** even though it spells USBS. With a JSON-only request, expect an empty candidate list if the connection is unresolved.
+
 ### Test the checker directly
 
 The checker needs only the constraints and draft names. It reads one UTF-8 JSON object from standard input. A nonzero exit signals invalid input. A valid batch with no matches returns an empty candidate list and a message.
@@ -52,7 +58,7 @@ Only `[D]eblending [U]sing [S]pectral [T]emplates` qualifies. The second title h
 
 ## Remove or update
 
-Run the pair for the host you installed. For an update, build from a newer checkout in a fresh directory and repeat the install steps with that path.
+Run both removal commands for the host you installed. To replace the Skill, build into a new directory, add that directory as the marketplace, and reinstall the plugin using the steps above. This also picks up changed instructions when the plugin version stays the same. Start a fresh session to load the replacement.
 
 ```sh
 codex plugin remove backronym@backronym-local
@@ -68,4 +74,18 @@ claude plugin marketplace remove backronym-local
 
 On Linux we used temporary profiles with Codex CLI 0.172.0-alpha.2 and Claude Code 2.1.346. Both loaded the Skill from the local catalog and removed it successfully. The checker inside each installed copy accepted 19 of [49 draft names](../tests/fixtures/skill_checks.json) across ten requests, exactly matching the expected results. Claude Code's strict local validation passed. These checks exercised installation, discovery and verification. They did not run a paid assistant session or measure how often a model chooses the Skill on its own.
 
-Public listing needs separate approval. Claude Code's directory checks still require a license and recommend an icon. The owner must decide licensing before submission. Test the public installation path, automatic activation and upgrades separately. See the [distribution plan](ENDPOINTS.md).
+Both hosts also picked up changed instructions after reinstalling a fresh build at `0.1.0-dev.0` and after upgrading to `0.1.0-dev.1`. Claude Code kept old files in its cache and loaded the correct replacement after reinstalling.
+
+### Could the checker work without a Python installation?
+
+A private Linux x86-64 experiment bundled CPython 3.12.14 with the unchanged checker. We traced the standard library files loaded by the DUST example above, copied 53 modules and the interpreter into a local runtime, and ran its Python with `-ISB` against the staged `scripts/check` directory. The compressed archive was about 11.3 MiB, or 30.7 MiB unpacked.
+
+We moved the directory to a new path containing spaces and ran the bundled checker with only an empty `PATH` in the environment. Its output, errors and exit status matched the reference for all 49 draft names, 14 invalid inputs and three additional checks covering Unicode, a byte order mark and an empty list. The checker also ran when launching system Python and opening network sockets were blocked. It still had read access to the host filesystem.
+
+We installed a local test copy with the runtime under `scripts/native/linux-x86_64` on both hosts. Both preserved executable permissions. Running each installed launcher directly with an empty `PATH` accepted exactly the expected 19 of 49 drafts. We could not confirm automatic assistant invocation. The Codex offline session timed out and Claude Code's validator failed to start on both the modified and original plugin in that environment.
+
+**The plugin built by this repository still requires Python for automatic verification.** Before distributing a runtime, review licenses, security updates and signing, and test complete installations on machines without Python across operating systems.
+
+### Public distribution
+
+Public listing needs separate approval. Claude Code's directory checks still require a license and recommend an icon. The owner must decide licensing before submission. Public installation, automatic activation and public upgrades still need testing. See the [distribution plan](ENDPOINTS.md).
