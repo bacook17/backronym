@@ -1,0 +1,44 @@
+[
+  {
+    "target": "TSHJ",
+    "method": "Transmission Spectroscopy",
+    "subject": "Hot Jupiters",
+    "positive": "We use transmission spectroscopy to measure water absorption in hot Jupiters.",
+    "negative": "We use emission spectroscopy to measure water absorption in hot Jupiters. We rule out transmission spectroscopy because the transit data are incomplete."
+  },
+  {
+    "target": "DTAD",
+    "method": "Doppler Tomography",
+    "subject": "Accretion Disks",
+    "positive": "We reconstruct the emission pattern of accretion disks using Doppler tomography. We compare our maps with earlier eclipse maps.",
+    "negative": "We reconstruct the emission pattern of accretion disks using eclipse mapping. We compare our maps with earlier results from Doppler tomography."
+  },
+  {
+    "target": "SIBS",
+    "method": "Speckle Imaging",
+    "subject": "Binary Stars",
+    "positive": "We use speckle imaging to measure the separations of binary stars. We use adaptive optics for the calibration targets.",
+    "negative": "We use adaptive optics to measure the separations of binary stars. We use speckle imaging for the calibration targets."
+  },
+  {
+    "target": "PMMC",
+    "method": "Polarimetric Mapping",
+    "subject": "Molecular Clouds",
+    "positive": "Our survey uses polarimetric mapping of molecular clouds to trace magnetic fields.",
+    "negative": "Our survey uses Zeeman splitting in molecular clouds to trace magnetic fields. The earlier survey used polarimetric mapping."
+  },
+  {
+    "target": "WLAGC",
+    "method": "Weak Lensing Analysis",
+    "subject": "Galaxy Clusters",
+    "positive": "We estimate the masses of galaxy clusters using weak lensing analysis of background galaxies.",
+    "negative": "We estimate the masses of galaxy clusters using X-ray observations. We lack the background galaxies needed for weak lensing analysis."
+  },
+  {
+    "target": "NIPN",
+    "method": "Narrowband Imaging",
+    "subject": "Planetary Nebulae",
+    "positive": "We use narrowband imaging to trace the outer shells of planetary nebulae. We also collect spectra of their central stars.",
+    "negative": "We use integral field spectroscopy to trace the outer shells of planetary nebulae. We considered narrowband imaging but rejected it because of line blending."
+  }
+]

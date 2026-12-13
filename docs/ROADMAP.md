@@ -23,17 +23,21 @@ The [original product plan](PLAN.md) is a snapshot of the agreed scope. Update t
 
 - [x] Prepare a [reproducible first snapshot](CORPUS.md#rebuild-the-first-real-astronomy-snapshot) across all six astronomy subfields. Keep provenance, separate training and validation, and check for overlap.
 - [x] [Set aside records with conflicting notices or repeated prose](CORPUS.md#candidate-after-the-second-review). Recheck the 58,140 retained passages and split assignments.
+- [x] [Replay the saved arXiv metadata sample](CORPUS.md#replay-the-arxiv-metadata-sample). Verify all 58,140 credits against the selection and compare rendering and declared licenses for the 690 papers in the sample.
+- [x] [Check three marked abstracts against their PDFs](CORPUS.md#third-review-of-the-printed-abstracts). Set those records aside and verify all 58,137 retained passages, splits and credits.
 
 ## Local model experiments
 
-- [x] Test local term extraction and compare to the same rules without weights. Both paths now cover 16 of [24 examples](TRIALS.md#asking-the-model-about-the-science).
+- [x] Test local term extraction and compare to the same rules without weights. Both paths now cover 17 of [24 examples](TRIALS.md#asking-the-model-about-the-science).
+- [x] [Compare methods on paired briefs](TRIALS.md#which-technique-belongs-to-this-project). Improve titles with a required technique or subject. Keep the quote-based model experiment separate because two titles claimed the wrong method.
+- [x] [Check cross-sentence links](TRIALS.md#connecting-two-sentences) on ten more pairs. Explicit links help offline. A stricter prompt still attributed Saturn observations to Titan.
 
 ## Distribution plan
 
 See [where people will use BACKRONYM](ENDPOINTS.md) for the shared workflow and which model each interface uses.
 
-- [x] [Package the Skill locally](SKILL.md) for Codex and Claude Code. Check discovery, installation, parity with the library and removal in temporary profiles. The checker uses an existing Python interpreter.
-- [ ] Test Skill activation and upgrades in both hosts. Evaluate a checker for machines without Python. Confirm licensing, verify public discovery and obtain approval before submitting.
+- [x] [Package the Skill locally](SKILL.md) for Codex and Claude Code. Check discovery, installation, parity with the library, local upgrades and removal in temporary profiles. The checker uses an existing Python interpreter.
+- [ ] Test Skill activation and public upgrades in both hosts. Follow up on the [Linux runtime experiment](SKILL.md#could-the-checker-work-without-a-python-installation) with clean-machine and cross-platform checks. Confirm licensing, verify public discovery and obtain approval before submitting.
 - [ ] Try the public demo on unfamiliar briefs only after the model offers useful names beyond the rules. Check queue behavior and costs. Evaluate [visitor authorization](HOSTED.md#possible-public-website-connection) separately from the free demo and the installed app.
 - [ ] Link the plugin, public demo, PyPI package, source and model downloads from the project page and paper as each becomes available.
 
@@ -41,7 +45,7 @@ See [where people will use BACKRONYM](ENDPOINTS.md) for the shared workflow and 
 
 These tasks span both software versions. Follow the release order above. The final paper task starts only after V2 is finalized.
 
-- [ ] Try asking for the relationship between a method and its subject, with evidence. Check that any additional names make a correct scientific claim and help on fresh project descriptions.
+- [ ] Test clarification with human readers, longer answers and competing targets. Keep any automatic answer experimental until it reliably preserves the science.
 - [ ] Improve variety and let users pin a phrase to particular target letters.
 - [ ] Measure memory and time to a useful name on a reference laptop with a suitable local model.
 - [ ] Show an editable brief extracted from a local PDF. Keep all text on the device.

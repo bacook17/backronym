@@ -145,7 +145,8 @@ _END_DETAIL = re.compile(r"\s+\b(?:using|via|with|from|through|for|to|by|and|whi
 _END_METHOD = re.compile(rf"\s+(?:{_RELATION}|\bwhich\b|\bthat\b)\s+")
 _NEGATED = re.compile(
     r"\b(?:without|rather than|instead of|except|not|no|never|cannot|\w+n't|"
-    r"avoid\w*|exclude\w*|omit\w*|neither|nor)\b"
+    r"avoid\w*|exclude\w*|omit\w*|neither|nor|rul(?:e[sd]?|ing) (?:(?:it|them) )?out|reject(?:s|ed|ing)?|"
+    r"(?:we|they) lack|(?:our|this) (?:study|survey|project) lacks)\b"
 )
 _GENERIC = frozenset("analysis astronomical astronomy data method model models project research study work".split())
 _SINGULAR_HEADS = {
@@ -179,6 +180,26 @@ _PHYSICAL_HEADS = frozenset(
     "filament galaxy gas grain halo medium moon nebula object outflow planet region ring "
     "shell source space star system wind world".split()
 )
+_OBSERVING_TECHNIQUES = frozenset(
+    "astrometry imaging interferometry photometry polarimetry spectroscopy spectropolarimetry tomography".split()
+)
+_TECHNIQUE_USE = re.compile(r"^(?:we |this (?:study|survey|project) )?(?:uses?|appl(?:y|ies)) (?:the )?")
+_TECHNIQUE_ACTION = re.compile(
+    r"^(?:we )?(?:(?:search|look) for|observe|study|measure|detect|analy[sz]e|map|monitor|"
+    r"characteri[sz]e|image|survey|investigate|track|estimate) (.+)$"
+)
+_TECHNIQUE_PURPOSE = re.compile(r"^(?:during (?:(?!to\b)\S+ ){1,6})?to (.+)$")
+_TECHNIQUE_REFERENCE = re.compile(
+    r"\b(?:earlier|previous\w*|prior|published|another|unrelated|separat\w*|reference|"
+    r"comparison|compare|simulat\w*|synthetic|mock)\b"
+)
+_OTHER_ACTION = re.compile(
+    r"\b(?:and|then|while|before|after|whereas|that|which|to|from|via|by|using|"
+    r"identified|observed|found|detected|selected|measured|classified|discovered|imaged)\b"
+)
+_STRUCTURES = frozenset("atmosphere corona disk disc photosphere ring shell surface".split())
+_HOST_HEADS = _PHYSICAL_HEADS | {"dwarf", "exoplanet", "pulsar"}
+_HOST_CONTEXT = frozenset("close-in distant nearby".split())
 
 
 def _contains(text: str, phrase: str) -> bool:
@@ -191,15 +212,40 @@ def _affirmed(sentence: str) -> str:
     negative = _NEGATED.search(text)
     if negative is None:
         return text
+    # "Map galaxies and reject artifacts" still describes the mapping.
+    lead = text[:negative.start()]
+    if negative.group().startswith(("reject", "rule", "ruling")) and not re.match(
+        r" (?:it|them|these|those|this|that)\b", text[negative.end():]
+    ):
+        if action := re.match(r"(.+) and (?:we )?$", lead):
+            return action[1]
     if negative.group() in {"without", "rather than", "instead of", "except"}:
         return text[:negative.start()].rstrip()
     return ""
 
 
 def _clauses(description: str) -> Iterable[str]:
-    for sentence in re.split(r"[.!?;\n]|\bbut\b", description, flags=re.IGNORECASE):
-        if text := _affirmed(sentence):
-            yield text
+    for sentence in re.split(r"[.!?;\n]", description):
+        # Preserve the rejection when the object is mentioned before "but".
+        parts = re.split(r"\bbut\b", sentence, flags=re.IGNORECASE)
+        for i, part in enumerate(parts):
+            if i + 1 < len(parts):
+                following = " ".join(_WORD.findall(parts[i + 1].casefold()))
+                rejection = re.match(
+                    r"^(?:we )?(?:reject(?:ed)?|ruled?(?: out)?|discarded|did not use) (.+)$",
+                    following,
+                )
+                if rejection:
+                    obj = _topic(_END_TOPIC.split(rejection[1], maxsplit=1)[0])
+                    # Rejecting a subset of the observed population need
+                    # not retract the technique used to observe it.
+                    if re.match(r"^(?:it|them)\b", rejection[1]) or (obj and re.search(
+                        rf"\b(?:uses?|using|appl(?:y|ies)|via|with|by|considered) (?:the )?{re.escape(obj)}\b",
+                        _affirmed(part),
+                    )):
+                        continue
+            if text := _affirmed(part):
+                yield text
 
 
 def _mention_forms(phrase: str) -> Iterable[str]:
@@ -256,6 +302,58 @@ def _case_title(phrase: str, capitals: dict[str, str]) -> str:
         else:
             words.append("-".join(part.capitalize() for part in word.split("-")))
     return " ".join(words)
+
+
+def _observed_subjects(fragment: str) -> Iterable[str]:
+    """Read an observing target and, where explicit, the structure that hosts it."""
+    head = _END_TOPIC.split(fragment, maxsplit=1)[0]
+    scope = fragment[len(head):].strip()
+    location = scope[3:] if scope.startswith("in ") else ""
+    for phrase in (fragment, location):
+        lead, relation, tail = phrase.partition(" of ")
+        structure = _topic(lead)
+        if relation and structure and _compound(structure) in _STRUCTURES:
+            host = _topic(_END_TOPIC.split(tail, maxsplit=1)[0]).split()
+            if not host or _compound(host[-1]) not in _HOST_HEADS:
+                continue
+            host[-1] = _compound(host[-1])
+            yield " ".join([*host, structure])
+            if len(host) > 1 and host[0] in _HOST_CONTEXT:
+                yield " ".join([*host[1:], structure])
+    if not scope.startswith("of "):
+        subject = _topic(head)
+        if subject and subject.split()[0] not in _LINKS | {"using", "which", "that"}:
+            yield subject
+
+
+def _technique_titles(clauses: list[str], locks: set[str]) -> dict[str, int]:
+    """Name the object of a technique only when the brief links them explicitly."""
+    titles: dict[str, int] = {}
+    for clause in dict.fromkeys(clauses):
+        if _TECHNIQUE_REFERENCE.search(clause):
+            continue
+        use = _TECHNIQUE_USE.match(clause)
+        for lock in sorted(locks):
+            if clause == lock or clause.startswith(f"{lock} of "):
+                _record(titles, _topic(clause, max_words=16), 24)
+            action = ""
+            if use and clause[use.end():].startswith(f"{lock} "):
+                purpose = _TECHNIQUE_PURPOSE.match(clause[use.end() + len(lock) + 1:])
+                if purpose:
+                    action = purpose[1]
+            else:
+                for marker in ("using", "via", "with", "by"):
+                    lead, match, tail = clause.partition(f" {marker} {lock}")
+                    if match:
+                        context = not tail or re.match(r" (?:at|during|throughout|with|over) ", tail)
+                        if context and not _OTHER_ACTION.search(lead):
+                            action = lead
+                        break
+            if subject := _TECHNIQUE_ACTION.match(action):
+                _record(titles, lock, 19)
+                for observed in _observed_subjects(subject[1]):
+                    _record(titles, f"{lock} of {observed}", 24)
+    return titles
 
 
 def _site_modifier(fragment: str) -> str:
@@ -491,6 +589,8 @@ def propose(request: Request) -> list[str]:
     topics, methods, details, activities, activity_topics = _source_options(clauses)
     locks = tuple(lock.strip() for lock in request.locks if lock.strip())
     lock_keys = {lock.casefold() for lock in locks}
+    technique_locks = {lock for lock in lock_keys if lock.split()[-1] in _OBSERVING_TECHNIQUES}
+    technique_titles = _technique_titles(clauses, technique_locks) if technique_locks else {}
     capitals = {
         word.casefold(): word
         for word in _WORD.findall(source)
@@ -541,7 +641,7 @@ def propose(request: Request) -> list[str]:
             for instrument in instruments:
                 _record(bases, f"{instrument} for {mention}", weight + 1)
 
-    drafts: dict[str, int] = {}
+    drafts = dict(technique_titles)
     for sentence in clauses:
         # A concise brief may already read as a title, including coordinated
         # topics that the shorter topic fragments would otherwise split.
@@ -590,8 +690,14 @@ def propose(request: Request) -> list[str]:
                 variant = re.sub(rf"(?<!\w){re.escape(lock)}(?!\w)", lambda _: lock, variant, flags=re.IGNORECASE)
             if not matches_constraints(variant, locks, request.banned):
                 continue
+            folded = variant.casefold()
+            # A technique-first name needs an explicit link to the subject.
+            if folded not in technique_titles and any(
+                folded == lock or folded.startswith(f"{lock} ") for lock in technique_locks
+            ):
+                continue
             words = [
-                _compound(word) for word in _WORD.findall(variant.casefold())
+                _compound(word) for word in _WORD.findall(folded)
                 if word not in _LINKS
             ]
             if any(count > max(1, locked_words[word]) for word, count in Counter(words).items()):
