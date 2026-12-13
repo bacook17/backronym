@@ -57,7 +57,13 @@ class _Handler(BaseHTTPRequestHandler):
             return
         path = urlsplit(self.path).path
         if path == "/api/status":
-            self._json({"mode": "gguf" if self.server.model_path else "heuristic"})
+            if self.server.terms_model_path is not None:
+                mode = "terms"
+            elif self.server.model_path is not None:
+                mode = "gguf"
+            else:
+                mode = "heuristic"
+            self._json({"mode": mode})
             return
         asset = "index.html" if path == "/" else path.removeprefix("/static/")
         if asset in _CONTENT_TYPES:
@@ -90,7 +96,11 @@ class _Handler(BaseHTTPRequestHandler):
             self._json({"error": "Expected a JSON object with target and description."}, 400)
             return
         try:
-            result = generate(request, model_path=self.server.model_path)
+            result = generate(
+                request,
+                model_path=self.server.model_path,
+                terms_model_path=self.server.terms_model_path,
+            )
         except ValueError as exc:
             self._json({"error": str(exc)}, 400)
         except (RuntimeError, OSError):
@@ -102,15 +112,26 @@ class _Handler(BaseHTTPRequestHandler):
 class LocalServer(ThreadingHTTPServer):
     """Bind only to the user's machine, even when launched from a shared host."""
 
-    def __init__(self, port: int, model_path: str | None = None):
+    def __init__(
+        self, port: int, model_path: str | None = None, *, terms_model_path: str | None = None
+    ):
+        if model_path is not None and terms_model_path is not None:
+            raise ValueError("Choose either a local model or a terms model.")
         self.model_path = model_path
+        self.terms_model_path = terms_model_path
         super().__init__(("127.0.0.1", port), _Handler)
 
 
-def serve(*, port: int = 7860, model_path: str | None = None, open_browser: bool = True) -> None:
+def serve(
+    *,
+    port: int = 7860,
+    model_path: str | None = None,
+    terms_model_path: str | None = None,
+    open_browser: bool = True,
+) -> None:
     if not 0 <= port <= 65535:
         raise ValueError("Choose a port between 0 and 65535.")
-    with LocalServer(port, model_path) as server:
+    with LocalServer(port, model_path, terms_model_path=terms_model_path) as server:
         url = f"http://127.0.0.1:{server.server_port}/"
         print(f"BACKRONYM running at {url}  (Ctrl+C to stop)", flush=True)
         if open_browser:

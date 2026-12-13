@@ -2,10 +2,13 @@
 
 import json
 import unittest
-from http.client import HTTPConnection
+from http.client import HTTPConnection, HTTPMessage
+from io import BytesIO
 from threading import Thread
+from unittest.mock import Mock, patch
 
-from backronym.server import LocalServer
+from backronym import Request, Result
+from backronym.server import LocalServer, _Handler
 
 
 class TestServer(unittest.TestCase):
@@ -55,3 +58,46 @@ class TestServer(unittest.TestCase):
         first = result["candidates"][0]
         self.assertIn("Disks", first["phrase"])
         self.assertEqual(first["internal"], 0)
+
+
+class TestTermsHandler(unittest.TestCase):
+    def setUp(self):
+        with patch("backronym.server.ThreadingHTTPServer.__init__"):
+            self.server = LocalServer(7860, terms_model_path="configured.gguf")
+        self.server.server_port = 7860
+        self.handler = _Handler.__new__(_Handler)
+        self.handler.server = self.server
+        self.handler.headers = HTTPMessage()
+        self.handler.headers["Host"] = "127.0.0.1:7860"
+        self.handler._json = Mock()
+
+    def post(self, **fields):
+        body = json.dumps(fields).encode("utf-8")
+        self.handler.path = "/api/generate"
+        self.handler.headers = HTTPMessage()
+        self.handler.headers["Host"] = "127.0.0.1:7860"
+        self.handler.headers["Content-Type"] = "application/json"
+        self.handler.headers["Content-Length"] = str(len(body))
+        self.handler.rfile = BytesIO(body)
+        self.handler.do_POST()
+
+    def test_status_and_server_only_model_path(self):
+        self.handler.path = "/api/status"
+        self.handler.do_GET()
+        self.handler._json.assert_called_once_with({"mode": "terms"})
+        with patch("backronym.server.generate", return_value=Result("RAD", (), "")) as generate:
+            self.post(target="RAD", description="Radio data")
+            generate.assert_called_once_with(
+                Request("RAD", "Radio data"), model_path=None, terms_model_path="configured.gguf"
+            )
+            generate.reset_mock()
+            self.post(target="RAD", description="Radio data", terms_model_path="client.gguf")
+            self.assertEqual(self.handler._json.call_args.args[1], 400)
+            generate.assert_not_called()
+
+    def test_generation_error_surfaces(self):
+        with patch("backronym.server.generate", side_effect=RuntimeError("model failed")):
+            self.post(target="RAD", description="Radio data")
+        payload, status = self.handler._json.call_args.args
+        self.assertEqual(status, 503)
+        self.assertIn("local model", payload["error"])

@@ -49,7 +49,7 @@ class CliTests(unittest.TestCase):
             (0, "1. [R][a]dio [D]ata (1 internal letter)\n", ""),
         )
         self.generate.assert_called_once_with(
-            Request("RAD", "Analyze radio data"), model_path=None, answers=None
+            Request("RAD", "Analyze radio data"), model_path=None, answers=None, terms_model_path=None
         )
 
     def test_reads_utf8_project_and_passes_options(self):
@@ -73,7 +73,7 @@ class CliTests(unittest.TestCase):
                 "RAD", "Résumé of radio data\n", locks=("Radio", "Data"), banned=("Rapid", "Rough"),
                 max_internal=None, limit=10,
             ),
-            model_path="model.gguf", answers=None,
+            model_path="model.gguf", answers=None, terms_model_path=None,
         )
 
     def test_explicit_generation_allows_web_target_with_stdin(self):
@@ -83,7 +83,8 @@ class CliTests(unittest.TestCase):
             (0, "Allow one internal letter.\n", ""),
         )
         self.generate.assert_called_once_with(
-            Request("WEB", "Study of winds\n", max_internal=0), model_path=None, answers=None
+            Request("WEB", "Study of winds\n", max_internal=0),
+            model_path=None, answers=None, terms_model_path=None,
         )
         self.serve.assert_not_called()
 
@@ -105,19 +106,36 @@ class CliTests(unittest.TestCase):
             status, _, stderr = self.run_cli("RAD", "Analyze radio data", "--answers", str(answers))
         self.assertEqual((status, stderr), (0, ""))
         self.generate.assert_called_once_with(
-            Request("RAD", "Analyze radio data"), model_path=None, answers=raw_answers
+            Request("RAD", "Analyze radio data"),
+            model_path=None, answers=raw_answers, terms_model_path=None,
         )
 
     def test_web_defaults_and_options(self):
         self.assertEqual(self.run_cli("web"), (0, "", ""))
-        self.serve.assert_called_once_with(port=7860, model_path=None, open_browser=True)
+        self.serve.assert_called_once_with(
+            port=7860, model_path=None, terms_model_path=None, open_browser=True
+        )
         self.serve.reset_mock()
         self.assertEqual(
             self.run_cli("web", "--port", "0", "--model", "model.gguf", "--no-browser"),
             (0, "", ""),
         )
-        self.serve.assert_called_once_with(port=0, model_path="model.gguf", open_browser=False)
+        self.serve.assert_called_once_with(
+            port=0, model_path="model.gguf", terms_model_path=None, open_browser=False
+        )
         self.generate.assert_not_called()
+
+    def test_terms_model_option_on_both_commands(self):
+        status, _, stderr = self.run_cli("RAD", "Analyze radio data", "--terms-model", "terms.gguf")
+        self.assertEqual((status, stderr), (0, ""))
+        self.generate.assert_called_once_with(
+            Request("RAD", "Analyze radio data"),
+            model_path=None, answers=None, terms_model_path="terms.gguf",
+        )
+        self.assertEqual(self.run_cli("web", "--terms-model", "terms.gguf"), (0, "", ""))
+        self.serve.assert_called_once_with(
+            port=7860, model_path=None, terms_model_path="terms.gguf", open_browser=True
+        )
 
     def test_help_succeeds_without_running_commands(self):
         for args, expected in ((["--help"], "backronym web"), (["web", "--help"], "--no-browser")):
@@ -135,6 +153,9 @@ class CliTests(unittest.TestCase):
             (("RAD", "Description", "--max-internal", "-1"), "non-negative integer or 'any'"),
             (("RAD", "Description", "--limit", "11"), "invalid choice"),
             (("RAD", "Description", "--prompt", "--answers", "answers.json"), "not allowed"),
+            (("RAD", "Description", "--terms-model", "a", "--answers", "b"), "not allowed"),
+            (("RAD", "Description", "--terms-model", "a", "--model", "b"), "not allowed"),
+            (("web", "--terms-model", "a", "--model", "b"), "not allowed"),
             (("web", "--port", "65536"), "expected a port"),
         ):
             with self.subTest(args=args):
