@@ -28,7 +28,7 @@ def encode_prose(text: str, tokenizer, *, max_length: int) -> dict:
     return _example(ids, [], max_length)
 
 
-def encode_naming(row: dict, tokenizer, *, max_length: int) -> dict:
+def encode_naming(row: dict, tokenizer, *, max_length: int, disable_thinking: bool = False) -> dict:
     """Learn the assistant answer and its terminator, never the generation prompt."""
     messages = row.get("messages") if isinstance(row, dict) else None
     roles = ("system", "user", "assistant")
@@ -39,8 +39,13 @@ def encode_naming(row: dict, tokenizer, *, max_length: int) -> dict:
     ):
         raise ValueError("Expected one system, user and assistant message in order.")
 
-    prompt = tokenizer.apply_chat_template(messages[:-1], tokenize=False, add_generation_prompt=True)
-    full = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=False)
+    options = {"enable_thinking": False} if disable_thinking else {}
+    prompt = tokenizer.apply_chat_template(
+        messages[:-1], tokenize=False, add_generation_prompt=True, **options,
+    )
+    full = tokenizer.apply_chat_template(
+        messages, tokenize=False, add_generation_prompt=False, **options,
+    )
     if not prompt or not full.startswith(prompt + messages[-1]["content"]):
         raise ValueError("Chat template must preserve the generation prompt followed by the answer.")
 

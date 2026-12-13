@@ -41,12 +41,17 @@ def prompts(projects):
     return {"suite_sha256": signature, "cases": cases, "rules": rules}
 
 
+def naming_rows(naming):
+    projects = load(PROJECTS)
+    protected = [*projects, *(row["project"] for row in load(REFERENCE))]
+    protected.extend(load(path)["project"] for path in (EXAMPLES / "hosted").glob("*.json"))
+    return training_rows(naming, protected)
+
+
 def prepare(directory, naming):
     projects = load(PROJECTS)
     suite = prompts(projects)
-    protected = [*projects, *(row["project"] for row in load(REFERENCE))]
-    protected.extend(load(path)["project"] for path in (EXAMPLES / "hosted").glob("*.json"))
-    rows = training_rows(naming, protected)
+    rows = naming_rows(naming)
     template = {"suite_sha256": suite["suite_sha256"], "stage": "", "checkpoint": "",
                 "replies": dict.fromkeys(suite["cases"])}
     directory.mkdir(parents=True, exist_ok=False)
