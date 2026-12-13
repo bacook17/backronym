@@ -8,6 +8,33 @@ from playwright.sync_api import sync_playwright
 from backronym.server import LocalServer
 
 
+def select_text(locator, text):
+    locator.evaluate(
+        """(phrase, text) => {
+            const start = phrase.textContent.indexOf(text);
+            if (start < 0) throw new Error(`Missing test phrase ${text}`);
+            const end = start + text.length;
+            const range = document.createRange();
+            const walker = document.createTreeWalker(phrase, NodeFilter.SHOW_TEXT);
+            let offset = 0;
+            while (walker.nextNode()) {
+                const node = walker.currentNode;
+                const next = offset + node.length;
+                if (offset <= start && start < next) range.setStart(node, start - offset);
+                if (offset < end && end <= next) {
+                    range.setEnd(node, end - offset);
+                    break;
+                }
+                offset = next;
+            }
+            const selection = window.getSelection();
+            selection.removeAllRanges();
+            selection.addRange(range);
+        }""",
+        text,
+    )
+
+
 def check_page(browser, url, width, height):
     page = browser.new_page(
         viewport={"width": width, "height": height},
@@ -30,6 +57,31 @@ def check_page(browser, url, width, height):
     page.locator(".copy").first.click()
     page.get_by_text("Copied", exact=True).wait_for()
     assert page.evaluate("navigator.clipboard.readText()") == first.inner_text()
+
+    select_text(first, "Autodiff in Python")
+    keep = page.get_by_role("button", name="Keep selection", exact=True)
+    keep.wait_for()
+    select_text(first, "Autodif")
+    keep.wait_for(state="hidden")
+    select_text(first, "Autodiff in Python")
+    keep.click()
+    assert page.input_value("#locks") == "Radio Interferometric Data, Autodiff in Python"
+    page.get_by_text("The brief has changed.", exact=False).wait_for()
+    assert requests.count(f"{url}api/generate") == 1
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    with page.expect_request(f"{url}api/generate") as submitted:
+        page.click("#generate")
+    assert submitted.value.post_data_json["locks"] == ["Radio Interferometric Data", "Autodiff in Python"]
+    page.wait_for_selector(".result-card")
+    assert all("Autodiff in Python" in phrase for phrase in page.locator(".result-phrase").all_inner_texts())
+
+    remove = page.get_by_role("button", name="Remove Autodiff in Python from kept terms")
+    remove.focus()
+    page.keyboard.press("Enter")
+    remove.wait_for(state="detached")
+    assert page.input_value("#locks") == "Radio Interferometric Data"
+    assert requests.count(f"{url}api/generate") == 2
+
     page.click("#refine-toggle")
     page.fill("#refine-text", "Framework")
     page.click("#refine-exclude")
