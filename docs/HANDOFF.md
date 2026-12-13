@@ -1,0 +1,175 @@
+# BACKRONYM project history, design and engineering handoff
+
+**Owner** · B. A. Cook (Ben Cook, `bacook17`)
+
+**Snapshot** · 13 December 2026 · Python prototype `0.1.0.dev0` · [GitHub repository](https://github.com/bacook17/backronym)
+
+**Working expansion** · **B**uilding **A**cronyms from **C**ontext and **K**eywords — **R**everse **O**ptimization of **N**ames for **Y**ou and **M**e
+
+An astronomer has a name in mind before the project has a formal title. They want to call their new code **FRIDAY**. They know exactly what the code does. They need a few expansions that describe the work so naturally that a collaborator would be happy putting one in the abstract.
+
+**Build that naming tool.** Give the astronomer control over the words they care about and how far to bend the spelling. Let them try it immediately on the web and use it privately on a laptop. The longer-term goal is a downloadable, open-weight model fluent in the language of astrophysics, accompanied by a polished Python package and a short, memorable arXiv software paper.
+
+**Where to resume.** A functioning offline prototype, tests and model interfaces exist. The default generator uses rules and a small vocabulary. No specialized model has been trained. Reproduce the two FRIDAY examples below, then run the same small set of briefs through a frontier model and a compact local model. Use the failures to decide what to improve first.
+
+## 1. The 2019 origin
+
+Cook wrote [ACRONYM — Acronym CReatiON for You and Me](https://arxiv.org/abs/1903.12180v1) in graduate school at the Center for Astrophysics, Harvard & Smithsonian. The preprint appeared in astro-ph.IM on 28 March 2019. The manuscript is dated April 1. It was a working Python tool wrapped in an April Fools paper about the hours astronomers spend naming surveys, simulations, software and meetings.
+
+The joke depended on a real convention. Astronomers happily extract several letters from one word, skip others, and capitalize the middle of a word to obtain something pronounceable. The paper cites **BATMAN** (“BAsic Transit Model cAlculatioN in python”) and **ENIGMA** (“EvolutioN of Grains in the MAgellanic clouds”). Even the title of ACRONYM demonstrates the technique.
+
+In the [original repository](https://github.com/bacook17/acronym), the user supplies a **fixed phrase**. The program searches a vocabulary of possible short words. A match must start with the phrase's first letter and occur in order. For example, “the long name of your very fancy project” can yield TEAPOT. A recursive search selects one realization and highlights it. The published CLI used NLTK word lists, optionally filtering to Brown or Gutenberg, with a default search length of four to eight letters. The paper describes sorting by length and alphabetically. The later [v2 scoring code](https://github.com/bacook17/acronym/blob/584c84497f8ed8bac66e246e9b9e52b4ea86391b/acronym/scoring.py) already rewards word initials and other favorable positions. Its [matcher](https://github.com/bacook17/acronym/blob/584c84497f8ed8bac66e246e9b9e52b4ea86391b/acronym/acronym.py) still returns a single feasible alignment.
+
+Section 3 identifies the decisive limitation. An ideal name might require exchanging two words or replacing one with a synonym. The user had to do that work. Cook closed the discussion with a prediction.
+
+> Future advances in AI should hopefully bring automated project naming into the realm of possibility.
+
+BACKRONYM picks up that sentence. **The word is now fixed, and the long phrase is free to change within the bounds of the science.** Modern models can propose terminology and paraphrase. A small deterministic program can prove the spelling and explain exactly how much flexibility a name required. Preserve the original paper and repository as historical references. Development belongs in a separate repository.
+
+## 2. Decisions that shape the product
+
+Cook wants something colleagues will actually install and use. Preserve the wit in the name, examples and eventual paper. Make the interface, quality of the names and installation experience professional enough to trust with real work. Start with astrophysics because the vocabulary and culture of naming are central to the idea.
+
+| Decision | Reason and consequence |
+| --- | --- |
+| Start with a desired acronym and a brief | A user already knows the word they want. Let a sentence suffice. Later, extract an editable brief from a supplied paper. |
+| Support iteration | A near miss is valuable. Keep “Radio Interferometric Data”, exclude “Fast”, then regenerate the rest. Preserve previous constraints unless the user changes them. |
+| Make forcedness explicit | Some users insist on initials. Others will accept the Y in Python. Highlight the evidence and let the user decide. |
+| Preserve scientific meaning | A name that introduces a false claim fails. Never assume a project is fast, all-sky, Bayesian or an imaging pipeline just because those letters help. |
+| Make local use fully offline | Unpublished manuscripts and grant ideas must be usable without sending text away. After setup the local workflow should need neither a network nor an account. |
+| Train on astrophysics prose | Learn how terms relate to each other in context. The proposed corpus consists of scientific passages. A catalog of existing acronym expansions would miss the intended learning signal. |
+| Keep the comparison practical | Establish a strong frontier-model baseline on a few examples. Use it to improve the tool. There is no formal research study to run. |
+| Avoid ongoing inference bills | Aim for zero recurring compute charges. Account for training and evaluation costs separately. |
+
+**Deliberately out of scope** are LaTeX export, existing-name or collision searches, preference learning, a census of naming conventions, experiments on the cost of spelling constraints, a human-versus-AI study, a public quiz, and a months-long research program. The release is focused on usable software.
+
+## 3. What a good result looks like
+
+### The radio software case
+
+The user wants FRIDAY for a Python package that fits parametric models to radio interferometric visibilities using automatic differentiation. They lock “Radio Interferometric Data”, exclude “Fast” and allow one internal letter.
+
+- **F**itting **R**adio **I**nterferometric **D**ata with **A**utodiff in P**y**thon gives the action, data, algorithm and language.
+- **F**ramework for **R**adio **I**nterferometric **D**ata **A**nalysis in P**y**thon is a broader alternative. It leaves out the distinctive fitting method.
+
+Both were produced by the prototype. Neither introduces a speed claim. The Y is internal. With this same brief, changing the limit to zero should remove these proposals. If no proposal qualifies, explain what could change and let the user decide. Do not relax the rule automatically.
+
+### The disk science case
+
+Keep FRIDAY and change the brief to “A search for faint rings in disks around young stellar objects”. Remove the radio lock and require initials. The prototype produces **F**aint **R**ing **I**dentification in **D**isks **A**round **Y**SOs. Here YSOs is a standard astronomical abbreviation for young stellar objects. The target needed a different solution because the science changed.
+
+These two cases form a useful demonstration for the paper. They are tests of behavior, not phrases to hard-code. Also try a new target and a less familiar subject. A system that succeeds only on its examples is still a prototype.
+
+### The intended workflow
+
+Enter a target, paste a description, and choose any constraints. For a full manuscript, the future reader should distinguish the authors' contribution from cited instruments, comparison methods, and future plans. Show an editable summary before naming. Propose a few genuinely different options, show the contributing letters without disturbing ordinary capitalization, and support locking, excluding, revising and copying a phrase. Prefer two useful names over five variations padded with filler.
+
+## 4. What exists today
+
+The first implementation was divided across six GPT-6.2 Sol agents in separate Git worktrees. The branches for alignment, suggestions, model support, CLI, web UI, corpus preparation and a follow-up Agent Skill were integrated locally. Shared request types, validation, ranking, the HTTP server, packaging, continuous integration configuration and end-to-end checks connect the parts.
+
+| Area | Source of truth in the checkout | Current behavior |
+| --- | --- | --- |
+| Public API | `src/backronym/types.py`, `engine.py`, `__init__.py` | Immutable requests and results. One pipeline validates input, chooses a provider, rejects invalid names, deduplicates and ranks. |
+| Spelling | `src/backronym/align.py` | Dynamic programming finds a least-cost legal alignment in a proposed phrase. Whole-word checks enforce required and forbidden terms. |
+| Local suggestions | `src/backronym/suggest.py` | A small English astronomy vocabulary, phrase extraction and templates propose up to 80 drafts. There is no default model download. |
+| Model paths | `src/backronym/models.py`, `skills/backronym/SKILL.md` | Export a prompt, import a JSON answer, or invoke a user-supplied chat GGUF through the optional llama.cpp Python binding. |
+| User interfaces | `src/backronym/cli.py`, `server.py`, `static/` | Command line, text files, stdin and a loopback-only web app with local assets, examples, letter highlighting, copy and refinement. |
+| Corpus | `tools/prepare_corpus.py`, `docs/CORPUS.md` | Stream local JSONL, check category and license metadata, deduplicate, and write text, provenance and counts. Three synthetic sample passages exercise the pipeline. |
+| Checks | `tests/`, `tools/check_ui.py`, `.github/workflows/tests.yml` | Unit and integration tests, optional Chromium checks, and a proposed GitHub Actions matrix. |
+
+**Important boundaries.** The app accepts text. The Skill can use a manuscript already accessible to its host, but PDF extraction in the app is pending. Word locks preserve contiguous wording and order, ignoring case and whitespace. Pinning a phrase to particular target letters is pending. No real corpus has been gathered, no frontier responses recorded, no live GGUF inference verified, and no package, weights or hosted service published.
+
+## 5. How the engine makes a decision
+
+1. Normalize the request. Targets currently contain 2–16 ASCII letters. Descriptions are limited to 12,000 characters. The caller may set up to 12 locks and 12 exclusions, an internal-letter limit, and a shortlist size of 1–10. The default is five results with one internal letter allowed.
+2. Choose one draft source. The default uses local rules. Explicit `model_path` selects GGUF. Explicit `answers` imports JSON. Failures do not trigger a silent switch to another provider. Reject oversized or malformed candidate text and check each complete locked or banned phrase.
+3. Align the letters in order, starting at the first word's initial. At zero, each content word must supply its initial. Common connectors such as “of” may contribute or be skipped. A positive limit also permits skipping content words. Hyphens separate words. The unlimited mode still requires ordered letters and the first initial.
+4. Score the best spelling. Each internal letter costs 4. Entering a word internally or jumping within it adds 5 plus the gap length. Skipping a content word costs 30. Tie breaks favor fewer internal letters, then earlier character positions. The engine adds the draft's zero-based rank and sorts by increasing total. These are adjustable engineering choices.
+5. Return the phrase, original character offsets, and internal count. The local app uses `GET /api/status` and `POST /api/generate`. Both CLI and web consume the same Python results. Only the mechanical constraints are guaranteed. No automatic scientific fact checker or learned ranking model exists.
+
+**Known failure modes.** Unusual targets often produce no drafts. A short common acronym may yield repetitive variants. A proposed synonym can change the science, particularly with negation or an unfamiliar technique. A user may accept all-initial spellings that skip a content word even though zero mode currently forbids them. Preserve these distinctions when diagnosing failures. Check whether a good draft was absent, filtered out or merely ranked too low.
+
+## 6. Open the project and reproduce the current behavior
+
+**Git checkpoint.** [bacook17/backronym](https://github.com/bacook17/backronym) is the new repository. The plan and this handoff are on `main`. The first implementation was assembled on `feat/naming-app`. While its pull request is open, use the feature branch to run the prototype. After merge, use the latest `main`. Preserve the separate [2019 ACRONYM repository](https://github.com/bacook17/acronym) as a historical reference.
+
+```sh
+git clone https://github.com/bacook17/backronym.git
+cd backronym
+git branch --all
+git status --short --branch
+git log -5 --oneline
+```
+
+If `src/backronym/engine.py` is absent on main, run `git switch feat/naming-app` after cloning. On an existing checkout, check for uncommitted work first. Coordinate future work with focused branches and pull requests. When delegating, use Sol-level or stronger coding agents where available, with one integrator responsible for shared contracts and end-to-end checks.
+
+### Local quickstart
+
+Use Python 3.10 or newer in a virtual environment. Run these commands from the source root.
+
+```sh
+python -m pip install -e .
+python -m unittest discover -s tests -v
+backronym FRIDAY 'A Python package that fits radio interferometric visibilities using automatic differentiation.' --lock 'Radio Interferometric Data' --ban Fast --max-internal 1
+backronym FRIDAY 'A search for faint rings in disks around young stellar objects' --max-internal 0 --json
+backronym web --no-browser
+```
+
+The last command serves the interface at `http://127.0.0.1:7860/` until Ctrl+C. Choose `--port 0` for a free port. Without installing anything, a POSIX shell can run `PYTHONPATH=src python -m backronym web`. In PowerShell set `$env:PYTHONPATH = "src"` and then run `python -m backronym web`. The interface is designed for loopback. Do not expose this server directly to the public internet.
+
+```python
+from backronym import Request, generate
+
+brief = Request("BEAR", "A tool for retrieving exoplanet atmospheres from transmission spectra using Bayesian inference", max_internal=0)
+for item in generate(brief).candidates:
+    print(item.phrase, item.positions)
+```
+
+The expected expansion is **B**ayesian **E**xoplanet **A**tmosphere **R**etrieval. Character offsets index the returned phrase, not the input brief.
+
+**Verification record.** All 55 tests passed on Linux with Python 3.12 using an installed wheel in a fresh virtual environment and with Python 3.13 from source. A separate headless Chromium check passed at widths of 1400, 390 and 320 pixels. It tested generation, letter highlighting, copying, exclusion and regeneration, the strict empty state, example switching, horizontal fit and local-only page requests. The script is `tools/check_ui.py` and requires Playwright and Chromium. The screenshot is `docs/images/local-example.png`. Windows, macOS, hosted CI and real model performance remain unverified.
+
+## 7. The model and data strategy
+
+There are three distinct jobs. A model that writes plausible astrophysics prose may still struggle to spell a prescribed word. A model that spells it perfectly may invent a telescope or method.
+
+**First, establish a frontier baseline.** Use the five fictional cases in `docs/BASELINE.md` covering FRIDAY, LENS, DUST, ORBIT and PULSE. Export prompts with `--prompt` or `backronym.models.build_prompt`. Give each to a fresh frontier model session. Record the raw answer before editing it. Import it with `--answers` or `generate(brief, answers=text)`. The expected JSON shape is `{"candidates":["one expansion","another expansion"]}`. Reapply exactly the same locks, bans and letter limits. A standalone workflow is in `skills/backronym/SKILL.md`. The application makes no hosted model calls. Keep private material out of this comparison.
+
+**Second, test a compact open model.** A reasonable starting candidate is [Qwen3-1.7B](https://huggingface.co/Qwen/Qwen3-1.7B). A [4B instruction model](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507) is a possible quality comparison. No base model has been selected. Check license, redistribution, template and runtime compatibility. From a source checkout, `python -m pip install '.[local]'` enables the optional binding. Provide a trusted model file via `--model /path/to/model.gguf`. The current provider uses a cached CPU session, a 4,096-token context and JSON output. Measure actual memory, loading time and time to useful names. No automatic downloads exist yet.
+
+**Third, adapt the model if needed.** Use ordinary scientific prose for continued language-model training. For example, a paper about galaxy quenching can teach relationships between star formation, gas depletion, feedback and environment. It cannot establish which mechanism a new project studies. The user's brief remains the authority. Follow domain adaptation with a smaller set of worked naming and revision instructions if needed. Low-rank fine-tuning is a candidate technique. Keep the original checkpoint for comparison and verify the compressed export. [AstroLLaMA](https://arxiv.org/abs/2309.06126) is background on astronomy domain adaptation, not a result for this task.
+
+### Prepare the corpus
+
+```sh
+mkdir -p data
+python tools/prepare_corpus.py examples/abstracts.jsonl data/corpus-example
+```
+
+Use a new output directory for each run. The sample produces three passages totaling 167 words. Replace it later with a license-reviewed local JSONL export. See `docs/CORPUS.md` for schema, attribution and `--arxiv` behavior. The current tool admits CC0 1.0 and CC BY 4.0 with source metadata and requires author and title for attribution under CC BY. It checks the metadata supplied by the curator. Verify the underlying rights separately.
+
+It outputs `train.jsonl`, `provenance.jsonl` and `metrics.json`. Revisions of an arXiv paper and exact normalized duplicates are collapsed. Review a sample for boilerplate, corrupted notation, subfield coverage and near duplicates. Read [arXiv's bulk access and licensing notes](https://info.arxiv.org/help/bulk_data.html). Public availability alone does not authorize every training or redistribution use. Keep large datasets, project drafts, logs with sensitive text and model artifacts out of Git.
+
+## 8. Distribution and cost
+
+**The preferred release has several ways in.** GitHub holds the code, tests and documentation. PyPI distributes a lightweight package. A public Hugging Face Hub repository would distribute a standard checkpoint, tokenizer, model card and a tested quantized GGUF edition under compatible licenses. If using an adapter, provide a ready-to-run merged model where permitted. A local runner such as Ollama can use the weights independently. The application supplies the spelling checks and editing controls.
+
+For ordinary users the eventual goal is a single setup command followed by `backronym web`. Show the exact download size, fetch only the selected file on request, pin a revision, verify the digest and reuse the cache without network checks. Support an externally supplied file on disconnected computers. Keep manual prompt export separate and never send local inputs to a remote fallback automatically.
+
+For visitors arriving from arXiv, offer a static landing page with examples and a clearly labeled online demo. A [Hugging Face ZeroGPU Space](https://huggingface.co/docs/hub/en/spaces-zerogpu) running Gradio is the leading hosted option if eligible. Reuse the Python engine. A remote demo processes text off device, so its privacy message must differ from the desktop app's. Prefer a visible queue and offline instructions over paid overflow. Browser-local inference through [Transformers.js and WebGPU](https://huggingface.co/docs/transformers.js/en/guides/webgpu) remains optional because the first download and device requirements can be substantial.
+
+The working target is **zero recurring hosting cost** under available free tiers. Verify quotas, eligibility, [public storage limits](https://huggingface.co/docs/hub/en/storage-limits) and [current prices](https://huggingface.co/pricing) before launch. Training, comparison calls and any domain are separate decisions. No paid endpoint should be enabled on the strength of this document.
+
+## 9. Next session and release criteria
+
+**First assignment for the next agent.** Establish which checkout contains the full work. Reproduce the examples and run the tests. Resolve remote access if available. Then complete a small, reproducible baseline comparison before changing the generator or training on a large corpus.
+
+1. Keep each fictional brief, model identity and version, settings, raw drafts and validated output together. Reuse the existing five cases. Include one new unfamiliar target as a sanity check. Do not report invented measurements.
+2. Inspect the failure point. If useful terms are missing, improve domain coverage. If the raw pool rarely spells the word, improve how difficult letters are planned or repair near misses. If excellent drafts are buried, improve deterministic selection and diversity. If an invented claim slips through, strengthen evidence handling.
+3. Pick the smallest change with a visible benefit, add a failing example first, and submit a focused PR with before-and-after results. Keep CI independent of model downloads. Update `docs/ROADMAP.md` as changes land.
+4. Before release, settle model and code licensing, verify a fresh install and disconnected restart on common personal computers, confirm web costs and privacy, and make download links and examples work from a clean account.
+
+The eventual arXiv note can open with Cook's 2019 prediction, demonstrate the two FRIDAY cases, explain how the model and spelling algorithm work together, and give measured hardware requirements and candid failure cases. Link directly to the demo, Python package, source and weights. The goal is a paper astronomers pass around because the premise is funny and the tool saves them real work.
+
+**Reading order** · This handoff for intent and current state, `README.md` for commands, `docs/ROADMAP.md` for live work, `docs/BASELINE.md` and `docs/CORPUS.md` for procedures. The earlier `docs/PLAN.md` is preserved as the pre-implementation design snapshot. Its future-tense examples and launch estimates are historical.
