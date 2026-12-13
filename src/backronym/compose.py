@@ -217,7 +217,8 @@ _DIRECT_METHOD = re.compile(
     r"(?:(?!(?:by|using|via|that|which|to|from|and) )\S+ ){1,12}(?:by|using|via)) "
 )
 _NEW_ACTION = re.compile(
-    r" (?:and (?!\S+ of )|(?:or|then|while|before|after|whereas|which|that|against|but|by|using|via) |to \w+ )"
+    r" (?:and (?!\S+ of )|(?:or|then|while|before|after|whereas|which|that|against|but|by|using|via|"
+    r"independently|independent|separately|separate|unrelated|unlike|excluding|regardless|apart) |to \w+ )"
 )
 
 

@@ -96,8 +96,9 @@ def generate(
             from . import compose, terms
 
             evidence = terms.extract_terms(req, terms_model_path)
-            drafts.extend(compose.compose(req, evidence))
-            if focused:
+            general = compose.compose(req, evidence)
+            drafts.extend(general)
+            if focused and not general:
                 method = terms.extract_method(req, terms_model_path)
                 drafts.extend(compose.compose_method(req, method))
 

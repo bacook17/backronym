@@ -71,7 +71,7 @@ def run_brief(
                 ("terms", build_term_prompt, terms_from_reply, extract_terms, compose),
                 ("method", build_method_prompt, method_from_reply, extract_method, compose_method),
             ):
-                if key == "method" and not focused:
+                if key == "method" and (not focused or report["composed"]):
                     continue
                 digest = hashlib.sha256(prompt(request).encode("utf-8")).hexdigest()
                 if recordings is not None:
