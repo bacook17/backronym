@@ -4,7 +4,7 @@ import re
 from collections import Counter
 from collections.abc import Iterable
 
-from .align import matches_constraints
+from .align import align, matches_constraints
 from .types import Request
 
 
@@ -143,7 +143,10 @@ _RELATION = r"\b(?:using|via|with|in|on|around|from|across|through|towards?|at|f
 _END_TOPIC = re.compile(rf"\s+(?:{_RELATION}|\band\b|\bthat\b|\bwhich\b)\s+")
 _END_DETAIL = re.compile(r"\s+\b(?:using|via|with|from|through|for|to|by|and|which|that)\b\s+")
 _END_METHOD = re.compile(rf"\s+(?:{_RELATION}|\bwhich\b|\bthat\b)\s+")
-_NEGATED = re.compile(r"\b(?:without|rather than|instead of|not|no|never|cannot|\w+n't)\b")
+_NEGATED = re.compile(
+    r"\b(?:without|rather than|instead of|except|not|no|never|cannot|\w+n't|"
+    r"avoid\w*|exclude\w*|omit\w*|neither|nor)\b"
+)
 _GENERIC = frozenset("analysis astronomical astronomy data method model models project research study work".split())
 _SINGULAR_HEADS = {
     "axes": "axis",
@@ -154,6 +157,23 @@ _SINGULAR_HEADS = {
     "spectra": "spectral",
 }
 _MAX_DRAFTS = 80
+_PRODUCT_VERBS = r"(?:make|generate|produce|create|construct|build)"
+_PURPOSE = re.compile(rf"\b(?:to|that|for|we)(?: {_PRODUCT_VERBS})?$")
+_OBSERVED_SITE = re.compile(
+    rf"\b(?:images?|observations?|spectra|measurements?|data) of "
+    rf"(?P<site>(?:\S+ ){{1,6}})to(?: {_PRODUCT_VERBS})?$"
+)
+_SITE = re.compile(r"^(?:in|within|across|around|throughout) (.+)")
+_SITE_MODIFIERS = frozenset(
+    "circumbinary circumgalactic circumplanetary circumstellar cometary distant "
+    "extragalactic galactic intergalactic interplanetary interstellar lunar "
+    "martian nearby planetary solar stellar terrestrial".split()
+)
+_PHYSICAL_HEADS = frozenset(
+    "asteroid atmosphere body cloud cluster comet core disk disc dust environment field "
+    "filament galaxy gas grain halo medium moon nebula object outflow planet region ring "
+    "shell source space star system wind world".split()
+)
 
 
 def _contains(text: str, phrase: str) -> bool:
@@ -166,7 +186,7 @@ def _affirmed(sentence: str) -> str:
     negative = _NEGATED.search(text)
     if negative is None:
         return text
-    if negative.group() in {"without", "rather than", "instead of"}:
+    if negative.group() in {"without", "rather than", "instead of", "except"}:
         return text[:negative.start()].rstrip()
     return ""
 
@@ -231,6 +251,93 @@ def _case_title(phrase: str, capitals: dict[str, str]) -> str:
         else:
             words.append("-".join(part.capitalize() for part in word.split("-")))
     return " ".join(words)
+
+
+def _site_modifier(fragment: str) -> str:
+    words = _topic(fragment).split()
+    if len(words) > 1 and words[0] in _SITE_MODIFIERS and _compound(words[-1]) in _PHYSICAL_HEADS:
+        return words[0]
+    return ""
+
+
+def _locked_object(fragment: str, terms: tuple[str, ...]) -> tuple[str, str] | None:
+    """Bind the lock to a direct noun phrase or an explicit 'quantity of object'."""
+    lead = _END_TOPIC.split(fragment, maxsplit=1)[0]
+    words = _topic(lead).split()
+    tail = fragment[len(lead):].strip()
+    if tuple(map(_compound, words)) == terms[-1:] and tail.startswith("of "):
+        referent = _END_TOPIC.split(tail[3:], maxsplit=1)[0]
+        origin = tuple(map(_compound, _topic(referent).split()))
+        qualifiers = terms[:-1]
+        prefix = _site_modifier(referent)
+        if prefix and prefix != terms[0]:
+            origin = origin[1:]
+        else:
+            prefix = ""
+        head = origin[len(qualifiers):]
+        physical = not head or (len(head) == 1 and head[0] in _PHYSICAL_HEADS)
+        if origin and origin[:len(qualifiers)] == qualifiers and physical:
+            return prefix, tail[3 + len(referent):].strip()
+    if tuple(map(_compound, words[-len(terms):])) == terms:
+        return " ".join(words[:-len(terms)]), tail
+    return None
+
+
+def _locked_prefixes(
+    clauses: list[str], target: str, locks: tuple[str, ...],
+    banned: tuple[str, ...], capitals: dict[str, str],
+) -> list[str]:
+    """Complete a locked object through an action and its local subject context."""
+    suffixes = [
+        (lock, tuple(_compound(word) for word in _WORD.findall(lock.casefold())))
+        for lock in locks
+    ]
+    suffixes = [(lock, terms) for lock, terms in suffixes if 0 < len(terms) < len(target)]
+    if not suffixes:
+        return []
+    activities = [
+        (re.compile(rf"\b(?:{pattern})\b"), verb, {_compound(noun.casefold()) for noun in nouns})
+        for pattern, verb, nouns in _ACTIVITIES
+        if any(label[0].lower() == target[0] for label in (verb, *nouns))
+    ]
+    drafts: dict[str, None] = {}
+    considered: set[str] = set()
+    for clause in dict.fromkeys(clauses):
+        for pattern, verb, nouns in activities:
+            for action in pattern.finditer(clause):
+                before = clause[max(0, action.start() - 180):action.start()].strip()
+                if before and before not in {"a", "an", "the"} and not _PURPOSE.search(before):
+                    continue
+                after = clause[action.end():action.end() + 240].strip()
+                relation = re.match(r"^(of|for) ", after)
+                fragment = after[relation.end():] if relation else after
+                labels = [verb]
+                if relation and _compound(action[0]) in nouns:
+                    labels.append(f"{action[0]} {relation[1]}")
+                for lock, terms in suffixes:
+                    anchored = _locked_object(fragment, terms)
+                    if anchored is None:
+                        continue
+                    qualifier, tail = anchored
+                    if not qualifier:
+                        if site := _SITE.match(tail):
+                            qualifier = _site_modifier(_END_TOPIC.split(site[1], maxsplit=1)[0])
+                        elif not tail and (site := _OBSERVED_SITE.search(before)):
+                            qualifier = _site_modifier(site["site"])
+                    for label in labels:
+                        if label[0].lower() != target[0]:
+                            continue
+                        for modifier in dict.fromkeys((qualifier, "")):
+                            prefix = _case_title(f"{label} {modifier}".casefold(), capitals)
+                            phrase = f"{prefix} {lock}"
+                            if phrase in considered:
+                                continue
+                            considered.add(phrase)
+                            if matches_constraints(phrase, locks, banned) and align(target, phrase, 0):
+                                drafts[phrase] = None
+                                if len(drafts) == _MAX_DRAFTS:
+                                    return list(drafts)
+    return list(drafts)
 
 
 def _rough_cost(phrase: str, target: str) -> tuple[int, int]:
@@ -484,4 +591,9 @@ def propose(request: Request) -> list[str]:
     shortlist = {}
     for _, phrase, words in scored:
         shortlist.setdefault(words, phrase)
-    return list(shortlist.values())[:_MAX_DRAFTS]
+    drafts = list(shortlist.values())[:_MAX_DRAFTS]
+    # Keep the existing shortlist when it already contains a strict answer.
+    if request.max_internal == 0 and locks and not any(align(target, name, 0) for name in drafts):
+        prefixes = _locked_prefixes(clauses, target, locks, request.banned, capitals)
+        drafts = list(dict.fromkeys(prefixes + drafts))[:_MAX_DRAFTS]
+    return drafts
