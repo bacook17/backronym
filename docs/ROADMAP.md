@@ -17,13 +17,17 @@ The [original product plan](PLAN.md) is a snapshot of the agreed scope. Update t
 - [x] Handle common negation, preserve C++ and C#, and show the smallest spelling change that could help.
 - [x] Use words from the description to fill in missing initials before a required phrase. Test MIST and six additional examples.
 
+## Astronomy corpus
+
+- [x] Prepare a [reproducible first snapshot](CORPUS.md#rebuild-the-first-real-astronomy-snapshot) across all six astronomy subfields. Keep provenance, separate training and validation, and check for overlap.
+
 ## Next work
 
 - [ ] Try extracting actions, subjects and modifiers with a small model. Check that the proposed words describe what the project does and preserve explicit exclusions.
 - [ ] Improve variety and let users pin a phrase to particular target letters.
 - [ ] Measure memory and time to a useful name on a reference laptop with a suitable local model.
 - [ ] Show an editable brief extracted from a local PDF. Keep all text on the device.
-- [ ] Assemble a rights-reviewed corpus across astronomy subfields. Spot-check normalization, scientific notation, duplicates and source attribution.
+- [ ] Review the candidate corpus for revisions, reuse rights, attribution, scientific notation, corrections and near duplicates before training.
 - [ ] Adapt a compact model to astronomical prose. Teach the naming and revision task separately. Keep only changes that help on the example briefs.
 - [ ] Export and check the chosen model in a standard checkpoint and a quantized format. Add opt-in, verified one-time downloads and a disconnected startup test.
 - [ ] Choose a code license and confirm weights, corpus and distribution terms before a public release.

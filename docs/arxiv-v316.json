@@ -1,0 +1,66 @@
+{
+  "archive_bytes": 1921797527,
+  "dataset": "Cornell-University/arxiv",
+  "preparation": {
+    "accepted": 58153,
+    "categories": {
+      "astro-ph": 8,
+      "astro-ph.CO": 13060,
+      "astro-ph.EP": 9104,
+      "astro-ph.GA": 18797,
+      "astro-ph.HE": 15122,
+      "astro-ph.IM": 9749,
+      "astro-ph.SR": 13818
+    },
+    "duplicate_details": {
+      "different_credit": 1,
+      "text": 1
+    },
+    "input_lines": 58245,
+    "licenses": {
+      "CC-BY-4.0": 56326,
+      "CC0-1.0": 1827
+    },
+    "min_words": 40,
+    "skipped": {
+      "duplicate": 1,
+      "too_short": 91
+    },
+    "words": 11957993
+  },
+  "selection": {
+    "input_lines": 3294281,
+    "selected": 58245,
+    "sha256": "c601dfcb53835899959006fc7ccd783bac8a7102926e24388451ebef4a07985f",
+    "skipped": {
+      "invalid_characters": 8,
+      "outside_astronomy": 2894585,
+      "status_notice": 162,
+      "unsupported_license": 341226,
+      "withdrawal_marker": 55
+    }
+  },
+  "split_sha256": {
+    "train.jsonl": "6d9ae89facee8f7cd613e337d9ed4b3026358a024b10087ed11acbc7f3140d94",
+    "train.provenance.jsonl": "94f8ff4e5d0b458a347cd72666fd17b3bd00cc9876ca4f1aaabd9472f023c53c",
+    "validation.jsonl": "22fd457702e8f106e3e675c61433e97ba327efa81799449239d192c01b162d1a",
+    "validation.provenance.jsonl": "1ed540ca86b1580f016dc0635d1930283484ea1b59ec59481f7f132d69857375"
+  },
+  "splits": {
+    "input_rows": 58153,
+    "train": {
+      "groups": 52313,
+      "rows": 52313,
+      "sources": 52313,
+      "words": 10761083
+    },
+    "validation": {
+      "groups": 5840,
+      "rows": 5840,
+      "sources": 5840,
+      "words": 1196910
+    },
+    "validation_fraction": 0.1
+  },
+  "version": 316
+}

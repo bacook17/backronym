@@ -16,6 +16,13 @@ MEMBER = "arxiv-metadata-oai-snapshot.json"
 WITHDRAWAL = re.compile(r"\b(?:withdraw(?:n|al|ing|s)?|retract(?:ed|ion|ing|s)?)\b", re.I)
 
 
+STATUS_NOTICE = re.compile(
+    r"\b(?:removed by (?:the )?(?:arxiv|admin\w*)|(?:paper|version|submission|article|work) "
+    r"(?:has been |was |is )?removed|did not have the rights? to|without (?:the )?(?:permission|consent)|"
+    r"superseded by|will be replaced|substantial text overlap|copyright dispute)\b", re.I,
+)
+
+
 def revision(row: dict) -> str:
     """Use the highest listed arXiv version. Never guess a missing version."""
     history = row.get("versions")
@@ -49,6 +56,8 @@ def select(row: object) -> dict | str:
         return reason
     if any(WITHDRAWAL.search(normalized(row.get(key))) for key in ("title", "comments", "abstract")):
         return "withdrawal_marker"
+    if any(STATUS_NOTICE.search(normalized(row.get(key))) for key in ("title", "comments", "abstract")):
+        return "status_notice"
     return record
 
 

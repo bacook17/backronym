@@ -74,6 +74,21 @@ class SnapshotTest(unittest.TestCase):
                          "outside_astronomy": 1, "withdrawal_marker": 3, "missing_attribution": 1,
                          "invalid_json": 2})
 
+    def test_status_notices_override_positive_license_metadata(self):
+        self.write(
+            ROW | {"comments": "Version removed by arXiv administrators."},
+            ROW | {"comments": "Submitter did not have the right to agree to the license."},
+            ROW | {"comments": "Admin note: substantial text overlap with another work."},
+            ROW | {"abstract": "This paper has been removed."},
+            ROW | {"comments": "Superseded by another article."},
+            ROW | {"comments": "This paper supersedes an earlier version."},
+        )
+        result = self.select()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        counts = json.loads(result.stdout)
+        self.assertEqual(counts["skipped"], {"status_notice": 5})
+        self.assertEqual(counts["selected"], 1)
+
     def test_fails_closed_on_digest_member_or_output_conflict(self):
         self.write(ROW)
         self.assertNotEqual(self.select("--sha256", "a" * 64).returncode, 0)
