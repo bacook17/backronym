@@ -77,6 +77,7 @@
                 </label>
                 <input id="locks" name="locks" type="text" value="Radio Interferometric Data"
                   placeholder="e.g. Autodiff" aria-describedby="constraint-help">
+                <ul class="kept-terms" id="kept-terms" aria-label="Kept terms" role="list" hidden></ul>
               </div>
 
               <div class="field">
@@ -137,6 +138,7 @@
           <p id="empty-description">The highlighted letters will spell your target.</p>
         </div>
 
+        <p class="selection-help" id="selection-help" hidden>Select whole words in a suggestion to keep them.</p>
         <ol class="result-list" id="result-list" role="list" hidden></ol>
         <p class="result-note" id="result-note" hidden></p>
 
