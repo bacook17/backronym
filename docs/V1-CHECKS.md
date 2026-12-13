@@ -19,9 +19,9 @@ The project is in private testing. No public release or trained model is implied
 ## Reproduce the checks
 
 In a development environment, install the checkout and follow the [website
-test setup](../web/README.md) for Node, jsdom and Playwright. Set NODE_PATH
-to the jsdom installation as described there. Without that dependency the
-browser comparison is skipped. The repeat run passed 222 Python tests and
+test setup](../web/README.md) for Node, jsdom and Playwright. Use `npm ci`
+as described there to install jsdom under `web/tests`. Without jsdom the
+Python suite skips its browser comparison. The repeat run passed 222 Python tests and
 16 browser tests. Two of the browser cases cover repeated originals and
 incomplete reviews. The latest CLI tests also check the summary and cost
 warning beside the final confirmation.

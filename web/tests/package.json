@@ -1,0 +1,6 @@
+{
+  "name": "backronym-browser-tests",
+  "private": true,
+  "engines": { "node": ">=22" },
+  "devDependencies": { "jsdom": "26.1.0" }
+}

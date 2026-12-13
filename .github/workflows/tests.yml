@@ -24,5 +24,14 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: python -m pip install .
+      - uses: actions/setup-node@v4
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.12'
+        with:
+          node-version: '24'
+      - name: Test browser workflows with simulated OpenRouter replies
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.12'
+        run: |
+          npm ci --prefix web/tests --ignore-scripts --no-audit --no-fund
+          node web/tests/router.cjs
       - run: python -m unittest discover -s tests -v
       - run: backronym --help

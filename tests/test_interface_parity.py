@@ -1,6 +1,6 @@
 """Replay fixed ratings through Python, the bundled Skill and the web UI.
 
-Run with NODE_PATH pointing to the jsdom installation from web/README.md.
+Install the test dependencies under web/tests as described in web/README.md.
 The Python and Skill comparison also runs on machines without Node.
 """
 
