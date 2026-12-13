@@ -81,6 +81,7 @@ def training_rows(path: Path, held_out: list[dict]) -> list[dict]:
         raise ValueError("Expected a nonempty array of naming examples.")
     targets = {_normalized(p["target"]) for p in held_out}
     descriptions = {_normalized(p["description"]) for p in held_out}
+    originals = {_normalized(p["original"]) for p in held_out if p.get("original")}
     rows = []
     seen = set()
     for case in cases:
@@ -95,6 +96,11 @@ def training_rows(path: Path, held_out: list[dict]) -> list[dict]:
             raise ValueError("Duplicate naming project.")
         seen.add(key)
         _check_reply(project, reply)
+        titles = [r["phrase"] for r in reply["reviews"]]
+        if "original" in project:
+            titles.append(project["original"])
+        if any(_normalized(title) in originals for title in titles):
+            raise ValueError("A training title repeats a held-out original.")
         schema = _response_format("original" in project)["json_schema"]["schema"]
         answer = json.dumps(_ordered(reply, schema), ensure_ascii=False, separators=(",", ":"))
         rows.append({"messages": [*prompt, {"role": "assistant", "content": answer}]})

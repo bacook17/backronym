@@ -9,7 +9,7 @@ from time import monotonic
 
 from backronym import hosted
 from backronym.models import _load_model
-from v2 import PROJECTS, load, prompts
+from v2 import PROJECTS, evaluation_projects, prompts
 
 
 def record(model, projects, stage, checkpoint, *, progress=None):
@@ -49,7 +49,12 @@ def main():
     parser.add_argument("model", type=Path, help="trusted local GGUF file")
     parser.add_argument("stage", choices=("base", "astronomy", "naming", "combined"))
     parser.add_argument("output", type=Path, help="new private JSON file under data/")
+    parser.add_argument("--projects", type=Path, default=PROJECTS, help="local evaluation suite")
     args = parser.parse_args()
+    try:
+        projects = evaluation_projects(args.projects)
+    except (OSError, TypeError, KeyError, ValueError) as error:
+        parser.error(str(error))
     if args.output.exists():
         parser.error("Choose a fresh output path.")
     h = sha256()
@@ -57,7 +62,7 @@ def main():
         for chunk in iter(lambda: source.read(1024 * 1024), b""):
             h.update(chunk)
     model = _load_model(str(args.model.resolve()))
-    run = record(model, load(PROJECTS), args.stage, h.hexdigest(),
+    run = record(model, projects, args.stage, h.hexdigest(),
                  progress=lambda text: print(text, file=sys.stderr, flush=True))
     import llama_cpp
     run["runtime"] = {"llama_cpp": llama_cpp.__version__, "context": model.n_ctx()}

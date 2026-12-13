@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from statistics import median
 
-from v2 import NAMING, digest, naming_rows
+from v2 import NAMING, PROJECTS, digest, evaluation_projects, naming_rows
 from v2_prose import ReviewedProse
 from v2_tokens import IGNORE, encode_naming, encode_prose
 
@@ -42,6 +42,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("tokenizer", type=Path, help="trusted local fast tokenizer directory")
     parser.add_argument("--naming", type=Path, default=NAMING)
+    parser.add_argument("--projects", type=Path, default=PROJECTS, help="local projects reserved for evaluation")
     parser.add_argument("--prose", type=Path, help="optional reviewed split directory")
     parser.add_argument("--max-length", type=int, required=True, help="reject longer sequences without clipping")
     parser.add_argument("--disable-thinking", action="store_true",
@@ -56,7 +57,7 @@ def main():
         )
         if not tokenizer.is_fast:
             parser.error("A fast tokenizer is required to fingerprint the vocabulary.")
-        result = measure(tokenizer, naming_rows(args.naming),
+        result = measure(tokenizer, naming_rows(args.naming, evaluation_projects(args.projects)),
                          ReviewedProse(args.prose) if args.prose else None,
                          max_length=args.max_length, disable_thinking=args.disable_thinking)
         result["tokenizer"] = {
