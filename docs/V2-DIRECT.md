@@ -100,3 +100,34 @@ earlier collection. Before expanding, review near-duplicates and editorial
 exclusions, reconcile changes and deletions by paper ID across months
 before splitting, and review a new manifest. The original Kaggle access
 question remains open for that download.
+
+## Measure language prediction on the validation split
+
+Use the existing trusted GGUF and the optional local dependency. The
+[original comparison](V2-BASELINE.md#reproduction-and-limits) records the
+digest of the specific quantized checkpoint used for the local baseline.
+Check the file's source and expected digest independently before loading it.
+
+```sh
+python tools/v2_loss.py /path/to/trusted.gguf data/direct/splits \
+  --sha256 b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897
+```
+
+The default run scores all 83 direct validation abstracts in order. Use
+`--limit 2` for a smoke test on just the first two. The program checks
+the model digest, both data splits and their credits. It resets the model
+for each abstract, tokenizes plain UTF-8 text without special tokens or
+an added beginning token, and rejects sequences longer than 1,024 tokens.
+It uses the first token as context, then measures how much probability
+the model assigned to each actual next token. It never generates text or
+updates weights.
+
+The report gives mean negative log probability in nats per predicted
+token and its exponential, perplexity. Lower is better on the same test.
+Each predicted token has equal weight. Keep the code revision and machine
+details with the private report. Compare only matching data, tokenizers
+and sequence boundaries. The token digest hashes one compact JSON array
+of integer IDs per document, each with a final newline. Do not compare a
+smoke test with a full run. An upstream checkpoint may have encountered
+some papers in pretraining. A better language prediction score alone
+cannot establish the quality of a proposed scientific name.
