@@ -26,9 +26,10 @@ experiment as a separate diagnostic on public cases.
    unmodified upstream model and an adapted copy at the same precision.
    The existing third-party quantized file gives an additional laptop
    reference. Quantization and runtime can change results. If download
-   size dominates, the 0.6B option uses roughly 1.2 GB in BF16 versus
-   3.4 GB for 1.7B, before any runtime or training memory. Repeat the
-   template and length checks for the smaller model before using it.
+   size dominates, the published BF16 weights total 1.503 GB for 0.6B
+   versus 4.064 GB for 1.7B. Both tokenizers passed the same pilot
+   length and template checks. Neither weight download fits the
+   1.31 GB free on the test machine at the time of the check.
 2. **Compute.** Prefer an existing GPU with no new charges. Our test
    environment has two CPU cores, 8 GiB of memory and no visible GPU.
    It can measure quantized inference. It cannot establish GPU training

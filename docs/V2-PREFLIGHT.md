@@ -6,18 +6,35 @@ provide too little material for reliable instruction tuning.
 
 ## Candidate checkpoints
 
-| Upstream instruction model | Authors' parameter estimate | BF16 parameters only, approximate | Main question |
+| Upstream instruction model | Authors' parameter estimate | Published BF16 weight files | Main question |
 | --- | ---: | ---: | --- |
-| [Qwen3-0.6B](https://huggingface.co/Qwen/Qwen3-0.6B/tree/c1899de289a04d12100db370d81485cdf75e47ca) | 0.6 billion | 1.2 GB | Can a model this small preserve the measurement and follow spelling rules together? |
-| [Qwen3-1.7B](https://huggingface.co/Qwen/Qwen3-1.7B/tree/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e) | 1.7 billion | 3.4 GB | Does adapting the family we already tried on CPU give enough quality to justify the larger download? |
+| [Qwen3-0.6B](https://huggingface.co/Qwen/Qwen3-0.6B/tree/c1899de289a04d12100db370d81485cdf75e47ca) | 0.6 billion | 1.503 GB | Can a model this small preserve the measurement and follow spelling rules together? |
+| [Qwen3-1.7B](https://huggingface.co/Qwen/Qwen3-1.7B/tree/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e) | 1.7 billion | 4.064 GB | Does adapting the family we already tried on CPU give enough quality to justify the larger download? |
 
-The memory column uses two bytes per parameter, decimal units, before
-activations, gradients, optimizer state, runtime overhead or quantization.
-Neither figure estimates a GPU requirement. Begin any approved pilot by
-measuring a short run at the longest intended input, including peak memory
-and validation time. The old [GGUF baseline](TRIALS.md) comes from a
-third-party conversion. Its outputs do not establish the performance of either
+The storage column sums the published `.safetensors` files in decimal
+GB. Multiplying the rounded model names by two bytes underestimated
+both downloads. At the 13 December check our workspace had 1.31 GB
+free. Neither upstream checkpoint fit, even before tokenizer files,
+caches, training dependencies and outputs. The smaller quantized
+[GGUF baseline](TRIALS.md) already on disk comes from a third-party
+conversion. Its outputs do not establish the performance of either
 full-precision checkpoint.
+
+For reproduction, sum the file sizes in the pinned Hugging Face file
+listings for [0.6B](https://huggingface.co/api/models/Qwen/Qwen3-0.6B/tree/c1899de289a04d12100db370d81485cdf75e47ca)
+and [1.7B](https://huggingface.co/api/models/Qwen/Qwen3-1.7B/tree/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e).
+These are the expected byte counts and `lfs.oid` SHA-256 values from
+those listings. We did not download the weights.
+
+| Weight file | Bytes | Expected SHA-256 |
+| --- | ---: | --- |
+| 0.6B `model.safetensors` | 1,503,300,328 | `f47f71177f32bcd101b7573ec9171e6a57f4f4d31148d38e382306f42996874b` |
+| 1.7B `model-00001-of-00002.safetensors` | 3,441,185,608 | `169ad53ec313c3a34b06c0809216e4fc072cce444a5d4ff2b59690d064130ed5` |
+| 1.7B `model-00002-of-00002.safetensors` | 622,329,984 | `912becff8d60672aa8628ef08c05898d9adf17c2ad4ae3caf99b065622fdeff9` |
+
+Disk usage cannot predict GPU memory needs. Begin any approved pilot
+by measuring a short run at the longest intended input, including peak
+memory and validation time.
 
 Both pinned repositories supplied identical Apache 2.0 license text on
 13 December 2026 (SHA-256
@@ -46,6 +63,18 @@ The reader refuses to clip a training answer or discard an overlong example.
 It reports only counts, lengths and fingerprints. The prose option checks the
 original split and both credit files before measuring either partition.
 No tokens are written out.
+
+### Can both options fit the same pilot inputs?
+
+Yes. The two pinned revisions list the same vocabulary SHA-256 and
+identical `tokenizer_config.json` Git object IDs. We checked those IDs
+against the local files and used each model's own `config.json`. We
+then ran the [private pilot command](V2-PILOT.md#what-fits-and-what-can-we-use)
+at `ba89276` twice, changing only the tokenizer directory. The complete
+aggregate reports matched byte for byte, including the vocabulary and
+template fingerprints. All 30 naming examples and 844 direct astronomy
+abstracts fit in 1,024 tokens for both options. This comparison says
+nothing about the relative quality of their answers.
 
 ### What changed when we tested the real template
 
