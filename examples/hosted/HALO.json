@@ -1,0 +1,52 @@
+{
+  "project": {
+    "target": "HALO",
+    "description": "We identify absorption features from hydrogen in gas flowing out of galaxies.",
+    "locks": [],
+    "banned": [],
+    "max_internal": 0
+  },
+  "check": "Use every content initial. The gas is flowing out and the spectra show absorption, not emission.",
+  "initial": {
+    "question": "",
+    "reviews": [
+      {
+        "phrase": "Hydrogen Absorption Lines in Outflows",
+        "faithful": true,
+        "precision": 4,
+        "clarity": 4,
+        "flair": 2,
+        "reason": "Names the spectral features and the outward motion of the gas directly."
+      },
+      {
+        "phrase": "Hydrogen Absorption Lines from Outflows",
+        "faithful": true,
+        "precision": 4,
+        "clarity": 4,
+        "flair": 1,
+        "reason": "Emphasizes that the outflowing gas produces the observed lines."
+      },
+      {
+        "phrase": "Hydrogen Absorption Linked to Outflows",
+        "faithful": true,
+        "precision": 3,
+        "clarity": 4,
+        "flair": 1,
+        "reason": "Describes the association broadly without specifying individual absorption lines."
+      }
+    ]
+  },
+  "revised": {
+    "question": "",
+    "reviews": [
+      {
+        "phrase": "Hydrogen Absorption Lines in Outflows",
+        "faithful": true,
+        "precision": 3,
+        "clarity": 4,
+        "flair": 1,
+        "reason": "It names the spectral features and the direction of gas flow while leaving the galactic origin implicit."
+      }
+    ]
+  }
+}

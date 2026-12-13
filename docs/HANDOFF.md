@@ -14,6 +14,8 @@ An astronomer has a name in mind before the project has a formal title. They wan
 
 **Latest direction from Ben, 13 December.** Prioritize frontier-assisted naming, critique and revision for V1. Use the hand-written generator as a test baseline. The [Skill review workflow](SCORING.md) now combines spelling and project fit into one score per suggestion. It runs in the existing assistant session. Python can replay ratings or send an approved request to OpenRouter. Next, compare first-pass draft acceptance and the quality of the best names on fresh briefs. Use the same brief and phrase constraints across interfaces. Reserve astronomy adaptation and task training for V2. No model or training decision has been made.
 
+**Short-brief replay.** [Four fictional projects](HOSTED-EXAMPLES.md) kept at least one match each after removing the minimum number of suggestions. The assistant trials exercise prompt wording and local checks. Real provider performance is still unverified.
+
 **Local vocabulary experiment.** [Adding related astronomy terms](VOCABULARY.md) produced zero spelling matches on three fictional briefs. The same model without hints also produced zero. These results cover one small model and leave the website unchanged.
 
 ## 1. The 2019 origin

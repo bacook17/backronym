@@ -1,0 +1,64 @@
+{
+  "project": {
+    "target": "TRACE",
+    "description": "We map how radio activity in galaxies varies with location inside galaxy clusters.",
+    "locks": [
+      "radio activity"
+    ],
+    "banned": [
+      "feedback"
+    ],
+    "max_internal": 1
+  },
+  "check": "Keep the phrase intact and avoid interpreting radio emission as evidence of a particular heating mechanism.",
+  "initial": {
+    "question": "",
+    "reviews": [
+      {
+        "phrase": "Tracing radio activity in galaxies from cluster centers to edges",
+        "faithful": true,
+        "precision": 4,
+        "clarity": 4,
+        "flair": 2,
+        "reason": "The center-to-edge phrasing makes the spatial comparison easy to picture."
+      },
+      {
+        "phrase": "Tracking radio activity across cluster environments",
+        "faithful": true,
+        "precision": 3,
+        "clarity": 4,
+        "flair": 2,
+        "reason": "Captures the environmental comparison but leaves the galaxy population implicit."
+      },
+      {
+        "phrase": "Trends in radio activity by location within cluster environments",
+        "faithful": true,
+        "precision": 3,
+        "clarity": 4,
+        "flair": 1,
+        "reason": "Specifies location within clusters as the comparison variable without assuming a trend direction."
+      }
+    ]
+  },
+  "revised": {
+    "question": "",
+    "reviews": [
+      {
+        "phrase": "Tracing radio activity in galaxies from cluster centers to edges",
+        "faithful": true,
+        "precision": 4,
+        "clarity": 4,
+        "flair": 2,
+        "reason": "The path from center to edge makes the spatial comparison within clusters easy to picture."
+      },
+      {
+        "phrase": "Trends in radio activity across cluster environments",
+        "faithful": true,
+        "precision": 3,
+        "clarity": 4,
+        "flair": 1,
+        "reason": "This compact title captures environmental variation but leaves the locations within each cluster implicit."
+      }
+    ]
+  }
+}
