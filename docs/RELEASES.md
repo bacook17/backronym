@@ -1,6 +1,25 @@
 # BACKRONYM release plan
 
-Ben set this sequence on December 13, 2026. The [original plan](PLAN.md) remains a historical reference.
+**Complete the entire project by December 31, 2026. Hold publication for April 1, 2027.** This includes the final V2 software, model, evaluation, documentation, distribution files and submission-ready paper. The [original plan](PLAN.md) remains a historical reference.
+
+## December delivery schedule
+
+The intermediate dates are working targets. V1 and V2 preparation run in parallel. Begin writing only after finalizing V2.
+
+| Due in 2026 | Work to finish |
+| --- | --- |
+| Dec 15 | Bring Ben the base-model options, licensing checks, compute requirements and cost estimate for a decision. Resolve the protected-branch merge path. Prepare the astronomy and naming datasets and reserve unseen test cases. |
+| Dec 18 | Complete V1 across Python, command line, both Skills and the website. Verify the real account flow and clean installs. |
+| Dec 23 | Complete authorized training runs for astronomy language and backronym generation. Compare with the unmodified model and frontier reference on the same unseen projects. |
+| Dec 26 | Finalize V2. Verify the downloadable weights, offline installation, scientific examples, failures and reproducible results. Freeze the software and measurements before drafting. |
+| Dec 30 | Finish the manuscript, figures, author review and corrections. Verify the compiled submission from a clean directory. |
+| Dec 31 | Final check and archive. Record exact revisions and checksums for the software, models, evaluation files and paper. Stage the package, Skills, website and model distribution files privately with licenses, instructions and a launch checklist. |
+
+The main risk is the time between the first approved training run and a useful offline model. Flag missing approvals, insufficient compute, quality failures or delays immediately. Do not silently drop the model, start the paper early or move unfinished work into January.
+
+## Publication hold
+
+From January 1 until the submission window, keep the completed release on hold. No development, training, evaluation or writing is scheduled. In March, confirm the announcement calendar and submit the approved December manuscript in the window below. Coordinate the public software and model release with the April 1 launch. The schedule itself does not authorize spending, submission or public distribution.
 
 ## V1 software
 

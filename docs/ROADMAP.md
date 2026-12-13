@@ -1,6 +1,6 @@
 # BACKRONYM development checklist
 
-**Release order.** Finish V1 software, then finalize V2, then begin the paper. See the [release plan](RELEASES.md) for acceptance checks and the April 1, 2027 arXiv target.
+**Release order.** Finish V1, finalize V2, then write and finish the paper by **December 31, 2026**. Hold the complete project for publication on **April 1, 2027**. See the [December delivery schedule](RELEASES.md#december-delivery-schedule).
 
 The [original product plan](PLAN.md) is a snapshot of the agreed scope. Update this file when a change lands. Keep each follow-up small enough to review and test on its own.
 

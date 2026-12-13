@@ -169,8 +169,8 @@ The working target is **zero recurring hosting cost** under available free tiers
 
 ## 9. Next session and release criteria
 
-**Current priority.** Finish the [V1 software checklist](RELEASES.md). Ben is testing the private website with his own OpenRouter account. Keep the browser client and Python package consistent on saved responses while waiting for that feedback. Check clean installs, both assistant Skills and the two web workflows. Preserve the hand-written generator as a comparison baseline.
+**Current priority.** Finish the [V1 software checklist](RELEASES.md#v1-software) while preparing the V2 datasets and model and compute decision for Ben. Ben is testing the private website with his own OpenRouter account. Keep the browser client and Python package consistent on saved responses while waiting for that feedback. Check clean installs, both assistant Skills and the two web workflows. Preserve the hand-written generator as a comparison baseline.
 
-Record examples and failure cases now. Wait until V2 is finalized to start drafting the paper. The target is the April 1, 2027 astro-ph listing. Recheck the [announcement window](RELEASES.md#arxiv-target) before submission. Follow [the repository policy](../AGENTS.md) for owner decisions and review.
+Record examples and failure cases now. Wait until V2 is finalized to start drafting the paper. Finish the paper and archive the entire project by **December 31, 2026**. The [December schedule](RELEASES.md#december-delivery-schedule) leaves January through March for the publication hold and submission only. Target the April 1, 2027 astro-ph listing. Recheck the [announcement window](RELEASES.md#arxiv-target) before submission. Follow [the repository policy](../AGENTS.md) for owner decisions and review.
 
 **Reading order** · This handoff for intent and current state, `README.md` for commands, `docs/ROADMAP.md` for live work, `docs/BASELINE.md` and `docs/CORPUS.md` for procedures. The earlier `docs/PLAN.md` is preserved as the pre-implementation design snapshot. Its future-tense examples and launch estimates are historical.
