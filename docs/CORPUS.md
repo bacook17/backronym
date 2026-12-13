@@ -99,6 +99,35 @@ Keep the supplied `authors` field when reproducing the snapshot. We traced two a
 
 **Independent metadata sample.** Of 690 shared paper IDs, 473 abstracts matched after collapsing whitespace. The other 217 matched after applying a limited set of TeX and Unicode glyph and spacing rules to the full abstracts. All declared license URLs agreed after normalizing schemes and trailing slashes. The saved `arXiv` metadata format supplies dates without revision numbers. This page is a small, nonrandom sample and cannot establish the exact revision or the underlying reuse rights for each record.
 
+### Editorial marks in the candidate
+
+Check three training records against their versioned sources before using them. All five nonempty lines of `2606.25667v1` begin with a percent sign. Record `2110.10795v2` contains text after an inline double percent. Record `2012.07301v1` retains both alternatives in two `\replaced` commands and the argument of one `\deleted` command. These are review flags. The candidate files and split assignments are unchanged.
+
+Run this narrow check after creating the candidate splits below. It prints those three IDs and no validation IDs. Inspect the original lines because whitespace normalization removes line boundaries. Keep numerical percentages intact. This check cannot detect all editorial comments or establish the intended science.
+
+```sh
+python - <<'PYTHON'
+from pathlib import Path
+import json, re
+
+root = Path("data/astronomy-v316/reviewed")
+splits = {}
+for split in ("train", "validation"):
+    with (root / "candidate-splits" / f"{split}.provenance.jsonl").open(encoding="utf-8") as f:
+        for line in f:
+            splits[json.loads(line)["source"].rsplit("/", 1)[-1]] = split
+with (root / "selected.jsonl").open(encoding="utf-8") as f:
+    for line in f:
+        row = json.loads(line)
+        key, raw = row["id"], row["abstract"].strip()
+        if key not in splits:
+            continue
+        if (all(s.lstrip().startswith("%") for s in raw.splitlines() if s.strip())
+                or re.search(r"%%[ \t]*\w|\\(?:replaced|deleted)\b", raw)):
+            print(key, splits[key])
+PYTHON
+```
+
 ### Checks still needed
 
 Check near duplicates, corrections, language, source revisions, notices and attribution before approving training or redistribution.
