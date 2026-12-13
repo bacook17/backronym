@@ -44,6 +44,45 @@ class CorpusPreparationTest(unittest.TestCase):
             for line in (self.output / name).read_text(encoding="utf-8").splitlines()
         ]
 
+    def test_review_holds_cover_versions_and_source_aliases_before_deduplication(self):
+        queue = self.input.parent / "holds.json"
+        queue.write_text('{"2501.00123":"rights_notice", "astro-ph/9901001":"overlap"}', encoding="utf-8")
+        self.write_records(
+            RECORD | {"source": "https://arxiv.org/abs/2501.00123v1"},
+            RECORD | {"source": "https://export.arxiv.org/pdf/2501.00123v2.pdf"},
+            RECORD | {"source": None, "id": "astro-ph/9901001v3"},
+            RECORD | {"source": None, "id": "2503.01234v1", "text": "Another distinct passage."},
+        )
+        result = self.prepare("--arxiv", "--min-words", "1", "--review-holds", queue)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        metrics = json.loads(result.stdout)
+        self.assertEqual(metrics["review"]["papers"], 2)
+        self.assertEqual(metrics["review"]["records_by_reason"], {"rights_notice": 2, "overlap": 1})
+        self.assertEqual(metrics["skipped"], {"review_hold": 3})
+        self.assertEqual(metrics["accepted"], 1)
+        credit, = self.read_jsonl("provenance.jsonl")
+        self.assertEqual((credit["input_line"], credit["train_line"]), (4, 1))
+
+    def test_review_holds_fail_closed_on_malformed_or_wrong_snapshot(self):
+        queue = self.input.parent / "holds.json"
+        self.write_records(RECORD | {"source": "https://arxiv.org/abs/2501.00123v1"})
+        for data in (
+            '[]', '{}', '{', '{"2501.00123":""}', '{"2501.00123":false}', '{"wrong":"notice"}',
+            '{"2501.00123v1":"notice"}', '{"2501.00123":"a","2501.00123":"b"}',
+            '{"2501.00123":"notice","2501.00124":"unmatched"}',
+        ):
+            with self.subTest(data=data):
+                queue.write_text(data, encoding="utf-8")
+                result = self.prepare("--arxiv", "--min-words", "1", "--review-holds", queue)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertNotIn("Traceback", result.stderr)
+                self.assertFalse(self.output.exists())
+        queue.write_text('{"2501.00123":"notice"}', encoding="utf-8")
+        self.assertNotEqual(self.prepare("--review-holds", queue).returncode, 0)
+        self.write_records(RECORD | {"source": "https://arxiv.org/abs/2501.00123v1"}, RECORD)
+        self.assertNotEqual(self.prepare("--arxiv", "--min-words", "1", "--review-holds", queue).returncode, 0)
+        self.assertFalse(self.output.exists())
+
     def test_prepares_full_passages_with_matching_attribution_and_metrics(self):
         first = {
             "source": "https://example.org/galaxy",

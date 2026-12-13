@@ -2,6 +2,8 @@
 
 Use complete scientific passages for continued language-model training. Suitable material includes abstracts and longer sections about observations, theory, simulations, instrumentation, or astronomical software. Include enough surrounding text to show how authors use technical terms and describe their methods.
 
+The [current review candidate](#candidate-after-the-second-review) has 58,140 abstracts. The original snapshot below is an intermediate step.
+
 ## Run locally
 
 Use Python 3.10 or later and a UTF-8 JSON Lines file on disk. Run from the repository root.
@@ -81,3 +83,32 @@ We checked the selected metadata and raw text against the archive and verified t
 We compared 690 overlapping paper IDs from the first page of [an arXiv OAI query](https://oaipmh.arxiv.org/oai?verb=ListRecords&metadataPrefix=arXiv&set=physics:astro-ph&from=2025-01-01&until=2025-01-31) with the selected abstracts passing the length filter. All declared licenses agreed after normalizing URL schemes and trailing slashes. For 217 papers the abstract strings differed after collapsing whitespace. Examples included Greek letters represented as TeX in the ZIP and Unicode in the OAI feed. We have not established the reason for every difference. Matching by paper ID alone does not verify the revision.
 
 This snapshot is a candidate for review. Check near duplicates, corrections, language, source revisions, notices and attribution before approving training. The license sample covers a small, nonrandom slice of records. No fine-tuning or redistribution is implied by preparation.
+
+## Candidate after the second review
+
+**Use this smaller candidate for the next review.** The first run above is retained to make the decisions auditable. Start with the same `selected.jsonl` file. Reapply the review decisions before deduplication, then split the candidate into new files.
+
+```sh
+d=data/astronomy-v316/reviewed
+python tools/prepare_corpus.py "$d/selected.jsonl" "$d/candidate" --arxiv \
+    --review-holds docs/arxiv-v316-holds.json
+python tools/split_corpus.py "$d/candidate" "$d/candidate-splits"
+```
+
+Compare the [candidate counts and file hashes](arxiv-v316-candidate.json) before use. The candidate contains **58,140 abstracts** totaling 11,955,170 words. Of these, 52,301 are in the training partition and 5,839 are held out. Using the same tokenizer, the corresponding estimates are 15,907,585 and 1,769,947 tokens. The retained passages and their assignments match the original files. We rechecked line numbers, digests, source identities and normalized text overlap.
+
+The [review file](arxiv-v316-holds.json) lists unversioned arXiv IDs. Each entry sets aside all revisions of that paper, with a reason for follow-up.
+
+| Reason | Papers | Why they are out |
+| --- | ---: | --- |
+| `rights_notice` | 4 | The license field says CC BY 4.0, but the author comments contain a reservation of rights or a personal-use restriction. Confirm which version each notice covers. |
+| `duplicate_credit` | 2 | The same abstract appears under different titles and comments. Check both records before choosing the attribution. |
+| `overlapping_abstracts` | 8 | Four pairs have highly overlapping text. Check the relationship between the papers before selecting a representative. |
+
+We set aside 14 records. The number of distinct abstracts fell by 13 because the original run already discarded the second copy of the identical text. These are conservative exclusions. They do not establish a license violation or an authorship problem.
+
+A manual check also found that several titles beginning with “Correction” described calibration techniques. One paper explicitly corrected an earlier analysis. We retained these scientific passages. We kept notices about separately released datasets with their abstracts and did not download the associated datasets. A keyword describing research misconduct as a subject of study did not indicate a notice against the paper.
+
+The program rejects invalid or repeated IDs, version suffixes, unmatched holds and non-arXiv sources among eligible records when this option is active. `review.sha256` hashes the sorted JSON mapping from canonical unversioned abstract URLs to reason codes. It identifies the decisions independently of file whitespace. The program cannot detect a missing decision in an otherwise valid file. Review changes to that mapping and compare with the recorded digest.
+
+Final review of source terms, TeX-sensitive passages and metadata discrepancies remains open. Neither partition has been used for training.

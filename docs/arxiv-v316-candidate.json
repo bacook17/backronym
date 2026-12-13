@@ -1,0 +1,72 @@
+{
+  "archive_bytes": 1921797527,
+  "dataset": "Cornell-University/arxiv",
+  "preparation": {
+    "accepted": 58140,
+    "categories": {
+      "astro-ph": 8,
+      "astro-ph.CO": 13058,
+      "astro-ph.EP": 9104,
+      "astro-ph.GA": 18797,
+      "astro-ph.HE": 15117,
+      "astro-ph.IM": 9743,
+      "astro-ph.SR": 13816
+    },
+    "duplicate_details": {},
+    "input_lines": 58245,
+    "licenses": {
+      "CC-BY-4.0": 56313,
+      "CC0-1.0": 1827
+    },
+    "min_words": 40,
+    "review": {
+      "papers": 14,
+      "records_by_reason": {
+        "duplicate_credit": 2,
+        "overlapping_abstracts": 8,
+        "rights_notice": 4
+      },
+      "sha256": "1870fe439c325e60c471ad7fec78adae1e3e04ebe54b16b370ee2fc0dc9bb9b5"
+    },
+    "skipped": {
+      "review_hold": 14,
+      "too_short": 91
+    },
+    "words": 11955170
+  },
+  "selection": {
+    "input_lines": 3294281,
+    "selected": 58245,
+    "sha256": "c601dfcb53835899959006fc7ccd783bac8a7102926e24388451ebef4a07985f",
+    "skipped": {
+      "invalid_characters": 8,
+      "outside_astronomy": 2894585,
+      "status_notice": 162,
+      "unsupported_license": 341226,
+      "withdrawal_marker": 55
+    }
+  },
+  "split_sha256": {
+    "train.jsonl": "e8a895ce72ece8be05c0d915ddc566bd0078dabdf43406fe0b5b48b19f73f95a",
+    "train.provenance.jsonl": "f8025ca8cfa208e2674a2236ca3da9c5878527fdf4ddf9b00a6c7bb32a07ddaa",
+    "validation.jsonl": "092cf37594e244b23c457b1244544383c37e48c8c6edf8ccc4a4cf42b7056388",
+    "validation.provenance.jsonl": "d02d876d158131bc2fcaa254135de733c68125f2681faa404d3018b2305a85c8"
+  },
+  "splits": {
+    "input_rows": 58140,
+    "train": {
+      "groups": 52301,
+      "rows": 52301,
+      "sources": 52301,
+      "words": 10758501
+    },
+    "validation": {
+      "groups": 5839,
+      "rows": 5839,
+      "sources": 5839,
+      "words": 1196669
+    },
+    "validation_fraction": 0.1
+  },
+  "version": 316
+}

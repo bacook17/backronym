@@ -10,7 +10,7 @@ An astronomer has a name in mind before the project has a formal title. They wan
 
 **Build that naming tool.** Give the astronomer control over the words they care about and how far to bend the spelling. Let them try it immediately on the web and use it privately on a laptop. The longer-term goal is a downloadable, open-weight model fluent in the language of astrophysics, accompanied by a polished Python package and a short, memorable arXiv software paper.
 
-**Where to resume.** The offline app, CLI and Python library run today. The [first local corpus](CORPUS.md#rebuild-the-first-real-astronomy-snapshot) contains 58,153 astronomy abstracts awaiting final review. In [24 fictional cases](TRIALS.md#asking-the-model-about-the-science), adding the experimental model produced the same shortlists as the revised offline rules. Both found names for 16 projects. No specialized model has been trained or selected.
+**Where to resume.** The offline app, CLI and Python library run today. The [current candidate corpus](CORPUS.md#candidate-after-the-second-review) contains 58,140 astronomy abstracts awaiting final review. In [24 fictional cases](TRIALS.md#asking-the-model-about-the-science), adding the experimental model produced the same shortlists as the revised offline rules. Both found names for 16 projects. No specialized model has been trained or selected.
 
 ## 1. The 2019 origin
 
@@ -78,7 +78,7 @@ The first implementation was divided across six GPT-6.2 Sol agents in separate G
 | Corpus | `tools/select_arxiv.py`, `tools/prepare_corpus.py`, `tools/split_corpus.py`, [corpus guide](CORPUS.md) | Prepare licensed astronomy abstracts, retain credit and separate validation by source and text. |
 | Checks | `tests/`, `tools/check_ui.py`, `.github/workflows/tests.yml` | Unit and integration tests, optional Chromium checks and a GitHub Actions matrix. |
 
-**Important boundaries.** The app accepts text. The Skill can use a manuscript already accessible to its host, but PDF extraction in the app is pending. Word locks preserve contiguous wording and order, ignoring case and whitespace. Pinning a phrase to particular target letters is pending. The app lets users select whole words in a result, keep them for the next round and remove them by keyboard. The [first comparison](TRIALS.md) records real frontier responses and local GGUF inference. A local snapshot of 58,153 abstracts awaits rights and quality review before training. No package, weights or hosted service have been published.
+**Important boundaries.** The app accepts text. The Skill can use a manuscript already accessible to its host, but PDF extraction in the app is pending. Word locks preserve contiguous wording and order, ignoring case and whitespace. Pinning a phrase to particular target letters is pending. The app lets users select whole words in a result, keep them for the next round and remove them by keyboard. The [first comparison](TRIALS.md) records real frontier responses and local GGUF inference. A local candidate of 58,140 abstracts awaits final rights and quality review before training. No package, weights or hosted service have been published.
 
 ## 5. How the engine makes a decision
 
@@ -149,7 +149,7 @@ mkdir -p data
 python tools/prepare_corpus.py examples/abstracts.jsonl data/corpus-example
 ```
 
-Use a new output directory for each run. The sample produces three passages totaling 167 words. For real data follow the [version 316 recipe](CORPUS.md#rebuild-the-first-real-astronomy-snapshot). The first local run produced 52,313 training abstracts and 5,840 reserved for validation. Only the recipe and [counts and digests](arxiv-v316.json) belong in Git. Complete the source and quality review before training. See `docs/CORPUS.md` for schema, attribution and `--arxiv` behavior. The current tool admits CC0 1.0 and CC BY 4.0 with source metadata and requires author and title for attribution under CC BY. It checks the metadata supplied by the curator. Verify the underlying rights separately.
+Use a new output directory for each run. The sample produces three passages totaling 167 words. For real data follow the [version 316 recipe](CORPUS.md#rebuild-the-first-real-astronomy-snapshot). Apply the [second review](CORPUS.md#candidate-after-the-second-review) before using the files. It produced 52,301 training abstracts and 5,839 reserved for validation. Only the recipe, review decisions and [counts and digests](arxiv-v316-candidate.json) belong in Git. Complete the source and quality review before training. See `docs/CORPUS.md` for schema, attribution and `--arxiv` behavior. The current tool admits CC0 1.0 and CC BY 4.0 with source metadata and requires author and title for attribution under CC BY. It checks the metadata supplied by the curator. Verify the underlying rights separately.
 
 It outputs `train.jsonl`, `provenance.jsonl` and `metrics.json`. Revisions of an arXiv paper and exact normalized duplicates are collapsed. Review a sample for boilerplate, corrupted notation, subfield coverage and near duplicates. Read [arXiv's bulk access and licensing notes](https://info.arxiv.org/help/bulk_data.html). Public availability alone does not authorize every training or redistribution use. Keep large datasets, project drafts, logs with sensitive text and model artifacts out of Git.
 
