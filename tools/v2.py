@@ -4,6 +4,7 @@ import argparse
 from collections import Counter
 from hashlib import sha256
 import json
+import math
 from pathlib import Path
 import re
 
@@ -253,6 +254,7 @@ def evaluate(projects, run, judgments=None):
     totals["discarded"] = totals["returned"] - totals["passed"]
     totals["repeats"] = totals["passed"] - totals["distinct"]
     return {"stage": run["stage"], "checkpoint": run["checkpoint"],
+            **({"grammar_sha256": run["grammar_sha256"]} if initials else {}),
             **({k: run[k] for k in ("template", "prompt_tokens_sha256")} if "template" in run else {}),
             "prompt": suite["prompt"], "settings": run.get("settings"), "runtime": run.get("runtime"),
             "suite_sha256": suite["suite_sha256"], "run_sha256": digest(run),
@@ -260,6 +262,41 @@ def evaluate(projects, run, judgments=None):
             "originals": originals, "cases": cases,
             "review": None if judgments is None else {
                 "reviewed": reviewed, "kept": kept, "top_kept": first, "any_kept": useful}}
+
+
+def check_stages(local):
+    """Hold inference conditions fixed while comparing different model weights."""
+    if len({r["stage"] for r in local}) < 2:
+        return
+    checkpoints = {}
+    for report in local:
+        identity = report["checkpoint"].strip().casefold()
+        if checkpoints.setdefault(identity, report["stage"]) != report["stage"]:
+            raise ValueError("Different stages need distinct checkpoint identifiers.")
+
+    for field in ("settings", "runtime", "grammar_sha256"):
+        if len({digest(r.get(field)) for r in local}) != 1:
+            raise ValueError(f"Stage comparison requires matching local {field}.")
+    settings = local[0]["settings"]
+    if (not isinstance(settings, dict) or settings.get("reset_before_project") is not True
+            or type(settings.get("seed")) is not int
+            or type(settings.get("max_tokens")) is not int or settings["max_tokens"] < 1
+            or type(settings.get("temperature")) not in (int, float)
+            or settings["temperature"] < 0
+            or (isinstance(settings["temperature"], float) and not math.isfinite(settings["temperature"]))):
+        raise ValueError("Stage comparison needs a reset per project, seed, output cap and temperature.")
+
+    runtime = local[0]["runtime"]
+    if not isinstance(runtime, dict) or type(runtime.get("context")) is not int or runtime["context"] < 1:
+        raise ValueError("Stage comparison needs a recorded runtime and context length.")
+    if "llama_cpp" in runtime:
+        if (not isinstance(runtime["llama_cpp"], str) or not runtime["llama_cpp"].strip()
+                or not re.fullmatch("[0-9]+", str(runtime.get("gguf_file_type")))
+                or not all(re.fullmatch("[0-9a-f]{64}", r["checkpoint"]) for r in local)):
+            raise ValueError("Record the llama_cpp version, GGUF file type and checkpoint SHA-256.")
+    elif not all(isinstance(runtime.get(k), str) and runtime[k].strip()
+                 for k in ("engine", "version", "precision")):
+        raise ValueError("Record the local engine, version and precision.")
 
 
 def check_comparison(reports, compare_prompts, *, compare_initials=False):
@@ -276,6 +313,7 @@ def check_comparison(reports, compare_prompts, *, compare_initials=False):
     if not compare_prompts and not compare_initials:
         if len(set(modes)) > 1:
             raise ValueError("Use --compare-prompts or --compare-initials for different modes.")
+        check_stages(local)
         return
     treatment = "initials" if compare_initials else "demonstrations"
     if modes != ["plain", treatment]:

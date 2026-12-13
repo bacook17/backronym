@@ -186,6 +186,56 @@ class V2Test(unittest.TestCase):
                 v2.main()
             self.assertEqual(json.loads(output.call_args.args[0]), v2.blind(self.projects, [plain, augmented]))
 
+    def test_checkpoints_change_but_inference_settings_stay_fixed(self):
+        settings = dict(reset_before_project=True, seed=42, temperature=0.4, max_tokens=896)
+        runtime = dict(llama_cpp="test", context=4096, gguf_file_type="15", gguf_quantization_version="2")
+        runs = [dict(self.run, stage=stage, checkpoint=str(digit) * 64, settings=settings, runtime=runtime)
+                for digit, stage in enumerate(("base", "naming", "astronomy", "combined"), 1)]
+        frontier = dict(self.run, stage="frontier")
+        reports = [v2.evaluate(self.projects, r) for r in [frontier, *runs]]
+        v2.check_comparison(reports, False)
+        for field, value in (("checkpoint", "1" * 64),
+                             ("settings", dict(settings, seed=2026)),
+                             ("settings", dict(settings, temperature=0.1)),
+                             ("settings", dict(settings, max_tokens=1024)),
+                             ("runtime", dict(runtime, gguf_file_type="1")),
+                             ("runtime", dict(runtime, gguf_quantization_version="1")),
+                             ("runtime", dict(runtime, context=2048)),
+                             ("runtime", dict(runtime, llama_cpp="other"))):
+            with self.subTest(field=field, value=value), self.assertRaises(ValueError):
+                v2.check_comparison([*reports[:-1], {**reports[-1], field: value}], False)
+        without_type = {k: v for k, v in runtime.items() if k != "gguf_file_type"}
+        with self.assertRaisesRegex(ValueError, "file type"):
+            v2.check_comparison([dict(r, runtime=without_type) for r in reports[1:]], False)
+        with self.assertRaisesRegex(ValueError, "SHA-256"):
+            v2.check_comparison([*reports[:-1], dict(reports[-1], checkpoint="unverified")], False)
+        # Attempted relabeling must fail before producing a blind packet.
+        with tempfile.TemporaryDirectory() as directory:
+            paths = []
+            for stage in ("base", "combined"):
+                path = Path(directory) / stage
+                path.write_text(json.dumps(dict(runs[0], stage=stage)), encoding="utf-8")
+                paths.append(str(path))
+            with patch.object(sys, "argv", ["v2.py", "compare", *paths, "--blind"]), \
+                    patch("sys.stderr"), patch("builtins.print") as output, self.assertRaises(SystemExit):
+                v2.main()
+            output.assert_not_called()
+
+    def test_stage_comparison_needs_complete_runtime_and_settings(self):
+        settings = dict(reset_before_project=True, seed=42, temperature=0, max_tokens=896)
+        runtime = dict(engine="fixture", version="test", precision="bf16", context=4096)
+        reports = [v2.evaluate(self.projects, dict(self.run, settings=settings, runtime=runtime,
+                                                 stage=stage, checkpoint="model@" + stage))
+                   for stage in ("base", "naming")]
+        v2.check_comparison(reports, False)
+        for field, value in (("settings", None), ("settings", dict(settings, reset_before_project=False)),
+                             ("settings", dict(settings, seed=True)), ("settings", dict(settings, max_tokens=0)),
+                             ("settings", dict(settings, temperature=float("nan"))),
+                             ("runtime", None), ("runtime", dict(runtime, precision="")),
+                             ("runtime", dict(runtime, context=-1)), ("runtime", dict(llama_cpp="x", context=4096))):
+            with self.subTest(field=field, value=value), self.assertRaises(ValueError):
+                v2.check_comparison([{**r, field: value} for r in reports], False)
+
     def test_local_context_boundary_is_recorded_and_compared(self):
         model = Mock()
         model.create_chat_completion.side_effect = ValueError("inference failed")

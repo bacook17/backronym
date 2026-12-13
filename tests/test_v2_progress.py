@@ -141,6 +141,8 @@ with v2_progress.journal(Path(sys.argv[3]), resume=False) as log:
         model.write_bytes(b"fictional")
         args = ["v2_local.py", str(model), "base", str(self.output)]
         self.model.n_ctx.return_value = 4096
+        self.model.metadata = {"general.file_type": "15", "general.quantization_version": "2",
+                               "general.architecture": "test", "general.name": "private"}
         self.model.create_chat_completion.return_value = RESPONSE
         with patch.object(v2_local, "_load_model", return_value=self.model), \
                 patch.dict(sys.modules, {"llama_cpp": Mock(__version__="test")}), \
@@ -158,7 +160,9 @@ with v2_progress.journal(Path(sys.argv[3]), resume=False) as log:
         self.assertNotIn("private results", log.getvalue())
         with self.assertRaises(FileExistsError):
             v2_progress.publish(self.output, {})
-        self.assertEqual(v2.load(self.output)["runtime"], self.runtime)
+        self.assertEqual(v2.load(self.output)["runtime"], {
+            **self.runtime, "gguf_file_type": "15", "gguf_quantization_version": "2",
+            "gguf_architecture": "test"})
         if os.name == "posix":
             for path in (self.output, self.partial):
                 self.assertEqual(path.stat().st_mode & 0o077, 0)
