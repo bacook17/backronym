@@ -99,8 +99,9 @@ const elements = {};
 const document = {
   getElementById(id) {
     return elements[id] ??= {value:'', selectedOptions:[{textContent:''}], add(){},
-                             prepend(){}, setAttribute(){}, replaceChildren(){}};
+                             prepend(){}, append(){}, setAttribute(){}, replaceChildren(){}};
   },
+  createElement(){return {}},
   createElementNS(){return {setAttribute(){}}}
 };
 const context = vm.createContext({
