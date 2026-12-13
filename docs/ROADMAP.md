@@ -21,6 +21,7 @@ The [original product plan](PLAN.md) is a snapshot of the agreed scope. Update t
 
 - [x] Prepare a [reproducible first snapshot](CORPUS.md#rebuild-the-first-real-astronomy-snapshot) across all six astronomy subfields. Keep provenance, separate training and validation, and check for overlap.
 - [x] [Set aside records with conflicting notices or repeated prose](CORPUS.md#candidate-after-the-second-review). Recheck the 58,140 retained passages and split assignments.
+- [x] [Replay the saved arXiv metadata sample](CORPUS.md#replay-the-arxiv-metadata-sample). Verify abstract rendering and declared licenses for the 690 papers shared with the candidate.
 
 ## Local model experiments
 

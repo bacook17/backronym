@@ -153,6 +153,8 @@ Use a new output directory for each run. The sample produces three passages tota
 
 It outputs `train.jsonl`, `provenance.jsonl` and `metrics.json`. Revisions of an arXiv paper and exact normalized duplicates are collapsed. Review a sample for boilerplate, corrupted notation, subfield coverage and near duplicates. Read [arXiv's bulk access and licensing notes](https://info.arxiv.org/help/bulk_data.html). Public availability alone does not authorize every training or redistribution use. Keep large datasets, project drafts, logs with sensitive text and model artifacts out of Git.
 
+The [saved arXiv metadata sample](CORPUS.md#replay-the-arxiv-metadata-sample) verified abstract rendering and declared licenses for 690 papers by paper ID.
+
 ## 8. Distribution and cost
 
 [The distribution plan](ENDPOINTS.md) describes the common naming workflow. The local app and public demo are intended to share one specialized model family. The assistant plugin uses the model in the user's existing session. The [local Skill package](SKILL.md) is ready for testing with Claude Code and Codex. Both hosts discovered it in isolated profiles. It includes the reference checker and needs an existing Python 3.10+ interpreter for automatic checks. Public submission needs licensing and owner review.

@@ -78,11 +78,21 @@ Using the [trial Qwen3 tokenizer](TRIALS.md#conditions-and-limits) with `llama-c
 
 We checked the selected metadata and raw text against the archive and verified the written passages after whitespace normalization. Keep the raw selection. In TeX, joining lines can change the scope of a percent-sign comment. An approximate search for repeated five-word sequences in the preliminary 58,313 passages flagged four pairs with high overlap. None crossed the split. The final filter removed 160 passages from that run and kept the remaining assignments. The screen can miss paraphrases and overlapping excerpts.
 
+### Replay the arXiv metadata sample
+
+The saved OAI page was captured on December 13, 2026. It contains the first 1,300 records returned for the January 28–31, 2025 query window. After building the candidate below, put the saved XML at `data/astronomy-v316/oai-jan.xml` and run the check offline. A fresh response includes a new timestamp and can contain updated metadata. [arXiv OAI query](https://oaipmh.arxiv.org/oai?verb=ListRecords&metadataPrefix=arXiv&set=physics:astro-ph&from=2025-01-28&until=2025-01-31)
+
+```sh
+d=data/astronomy-v316
+python tools/check_corpus_sample.py "$d/oai-jan.xml" "$d/reviewed/candidate" \
+    --sha256 fcf0603584752d709521450a8cb7db0d010308f0cfa8330123c6df3ed77f6a60
+```
+
+The checker reports counts only. Of 690 shared paper IDs, 473 abstracts matched after collapsing whitespace. The other 217 matched after applying a limited set of TeX and Unicode glyph and spacing rules to the full abstracts. All declared license URLs agreed after normalizing schemes and trailing slashes. The saved `arXiv` metadata format supplies dates without revision numbers. This page is a small, nonrandom sample and cannot establish the exact revision or the underlying reuse rights for each record.
+
 ### Checks still needed
 
-We compared 690 overlapping paper IDs from the first page of [an arXiv OAI query](https://oaipmh.arxiv.org/oai?verb=ListRecords&metadataPrefix=arXiv&set=physics:astro-ph&from=2025-01-01&until=2025-01-31) with the selected abstracts passing the length filter. All declared licenses agreed after normalizing URL schemes and trailing slashes. For 217 papers the abstract strings differed after collapsing whitespace. Examples included Greek letters represented as TeX in the ZIP and Unicode in the OAI feed. We have not established the reason for every difference. Matching by paper ID alone does not verify the revision.
-
-This snapshot is a candidate for review. Check near duplicates, corrections, language, source revisions, notices and attribution before approving training. The license sample covers a small, nonrandom slice of records. No fine-tuning or redistribution is implied by preparation.
+Check near duplicates, corrections, language, source revisions, notices and attribution before approving training or redistribution.
 
 ## Candidate after the second review
 
