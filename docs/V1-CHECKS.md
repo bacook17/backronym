@@ -48,6 +48,30 @@ same preview with `backronym`, then uninstall with
 `python -m pip uninstall backronym`. Confirm the command is gone before
 reinstalling. Use the [Skill instructions](SKILL.md) in separate profiles.
 
+## Two Skill examples to try in a fresh session
+
+Two assistants explicitly read the packaged Skill and ran its bundled checker.
+We replayed the saved checker inputs against the extracted test bundle.
+The resulting scores depend on the supplied judgments. Use the examples to
+check behavior, not to demand the same wording or score from another session.
+
+> Suggest CRISP names for comparing rotation in stellar populations using
+> spectra of stars in young clusters. Keep “stellar populations”, exclude
+> “catalog” and use at most one internal letter.
+
+The assistant chose **C**omparing **R**otation **i**n **S**tellar
+**P**opulations (88/100). We then requested “young clusters” as an additional
+required phrase and initials only. It retained the earlier constraints and
+explained why the Y cannot fit CRISP. A subtitle was offered separately.
+
+> Score and improve MARS, Measuring Asteroid Rotation from Shadows. We infer
+> asteroid radii from shadow chord lengths during stellar occultations.
+> Keep “Measuring Asteroid” and use initials only.
+
+The assistant withheld an overall score for the wrong quantity. It suggested
+**M**easuring **A**steroid **R**adii from **S**hadows (94/100). This minimal
+edit keeps the phrase and fixes the measurement.
+
 ## Remaining verification
 
 1. **Real account.** The owner tried an earlier version and reported weak
