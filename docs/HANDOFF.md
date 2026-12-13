@@ -155,7 +155,7 @@ It outputs `train.jsonl`, `provenance.jsonl` and `metrics.json`. Revisions of an
 
 ## 8. Distribution and cost
 
-[The distribution plan](ENDPOINTS.md) describes the common naming workflow. The local app and public demo are intended to share one specialized model family. The assistant plugin uses the model in the user's existing session. The [local Skill package](SKILL.md) is ready for testing with Claude Code and Codex. Both hosts discovered it in isolated profiles. It includes the reference checker and needs an existing Python 3.10+ interpreter for automatic checks. Public submission needs licensing and owner review.
+[The distribution plan](ENDPOINTS.md) describes the common naming workflow. The local app and public demo are intended to share one specialized model family. The assistant plugin uses the model in the user's existing session. The [local Skill package](SKILL.md) is ready for testing with Claude Code and Codex. Both hosts discovered it in isolated profiles and loaded changed instructions after local reinstallation, including a version upgrade. It includes the reference checker and needs an existing Python 3.10+ interpreter for automatic checks. Public submission needs licensing and owner review.
 
 **The preferred release has several ways in.** GitHub holds the code, tests and documentation. PyPI distributes a lightweight package. A public Hugging Face Hub repository would distribute a standard checkpoint, tokenizer, model card and a tested quantized GGUF edition under compatible licenses. If using an adapter, provide a ready-to-run merged model where permitted. A local runner such as Ollama can use the weights independently. The application supplies the spelling checks and editing controls.
 
