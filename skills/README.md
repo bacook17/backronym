@@ -8,6 +8,17 @@ Try asking in a fresh session after installing the plugin.
 
 You can then ask for a different emphasis or keep a phrase from one of the answers. Check each suggestion against the real science.
 
+Already have a name? Ask for a critique.
+
+> Use BACKRONYM to score and improve LENS, “Learning to Estimate Noisy Shapes.” We train a neural network to estimate galaxy ellipticities from noisy shapes for weak lensing. Keep LENS and use initials only.
+
+The original names the noisy input as the quantity being estimated. An example revision is
+
+> **L**earning **E**llipticities from **N**oisy **S**hapes · **94/100**
+> This puts the quantity you estimate first and still names the input.
+
+Expect one ranked list with a score and a short reason for each suggestion. The score combines spelling with the assistant’s assessment of the wording and fit to the project.
+
 The Skill works with the model and permissions of your existing session. There is no BACKRONYM account, API key or separate model download. Your assistant's normal usage charges and data handling still apply. Avoid providing confidential project details to an online assistant without permission.
 
-The included checker uses Python 3.10 or newer and the standard library. When local execution is available it checks the target, spelling budget and phrase constraints. It needs no package installation. Without those tools, the assistant can check by hand and should say so.
+The included checker uses Python 3.10 or newer and the standard library. When local execution is available it checks the target, spelling budget and phrase constraints. It needs no package installation. Without those tools, the assistant can check by hand and give qualitative feedback only.

@@ -47,7 +47,7 @@ def build(destination: Path) -> None:
         (skill / "SKILL.md").write_bytes((ROOT / "skills" / NAME / "SKILL.md").read_bytes())
         (checker / "__main__.py").write_bytes((ROOT / "tools/skill_checker.py").read_bytes())
         (package / "__init__.py").touch()
-        for filename in ("align.py", "types.py", "verification.py"):
+        for filename in ("align.py", "review.py", "types.py", "verification.py"):
             (package / filename).write_bytes((ROOT / "src/backronym" / filename).read_bytes())
         root.rename(destination)
 

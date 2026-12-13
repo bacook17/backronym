@@ -1,6 +1,6 @@
 ---
 name: backronym
-description: Suggest astronomy project names that spell a chosen acronym. Use for backronyms, naming a project from an abstract or manuscript, refining a name with locked or excluded phrases, or checking proposed expansions.
+description: Suggest astronomy project names that spell a chosen acronym. Use for backronyms, naming a project from an abstract or manuscript, or scoring, critiquing and improving an existing expansion with locked or excluded phrases.
 ---
 
 # BACKRONYM
@@ -25,7 +25,7 @@ Keep the original locks and spelling limit. If the reply is ambiguous, identifie
 
 ## Check the shortlist
 
-If a shell and Python 3.10+ are available, prefer the bundled checker when this Skill contains `scripts/check`. Use a temporary UTF-8 JSON file containing only the drafts and constraints. Do not include the brief, manuscript or credentials. Write data as JSON, never interpolate it into a shell command. Run from the Skill directory or use an absolute path to the checker.
+If a shell and Python 3.10+ are available, prefer the bundled checker when this Skill contains `scripts/check`. Use a temporary UTF-8 JSON file containing only the drafts, constraints and optional ratings. Keep the brief, manuscript, explanations and credentials out of the checker. Write data as JSON, never interpolate it into a shell command. Run from the Skill directory or use an absolute path to the checker.
 
 ```json
 {"target":"FRIDAY","locks":["Radio Interferometric Data"],"banned":["Fast"],"max_internal":1,"limit":5,"candidates":["Fitting Radio Interferometric Data with Autodiff in Python"]}
@@ -47,8 +47,29 @@ The first letter must start the first word. Follow the target in order. Hyphens 
 
 A positive or unlimited budget also allows skipping content words. Prefer initials, adjacent letters and few skipped words. Match required and excluded phrases as contiguous whole words, folding case and whitespace while preserving punctuation.
 
+## Score and improve
+
+For a critique, score or revision, keep the user's original expansion intact. Identify the most consequential problem and try to fix it with a small edit. Also consider a fresh wording. Respect the same constraints throughout. For a spelling check alone, send just `phrase` in each review. Ask for a brief if needed to judge the science.
+
+For both new names and revisions, make one judgment about how well each draft describes the project. Use `faithful: true` for a reasonable fit, including broad titles and natural paraphrases. Give vague wording less credit for precision. Use `faithful: false` for a material mismatch or invented claim and omit ratings. Internally rate fitting names with integers.
+
+- **Precision** (0–4) ranges from generic to specific enough to distinguish this work from similar projects.
+- **Clarity** (0–4) ranges from hard to parse to natural on first reading.
+- **Flair** (0–2) rewards a memorable or apt turn of phrase. Forced wordplay earns zero.
+
+Run the same bundled checker with 1–50 `reviews` in place of `candidates` and omit `limit`. Keep the default scoring. Here a team trains a network to estimate galaxy ellipticities from noisy shapes. The original mistakes the input for the quantity being estimated.
+
+```json
+{"target":"LENS","max_internal":0,"locks":[],"banned":[],"reviews":[{"phrase":"Learning to Estimate Noisy Shapes","faithful":false},{"phrase":"Learning Ellipticities from Noisy Shapes","faithful":true,"precision":4,"clarity":4,"flair":1}]}
+```
+
 ## Present the names
 
-Give a short ranked list. Mark the chosen letters and show the internal count. Fewer good options are better than a padded list. If none works, explain the constraint and offer one specific change. For a requested machine-readable comparison return only a JSON object with a `candidates` array of unmarked strings, empty if necessary.
+Give one ranked list of distinct suggestions with highlighted letters. The checker returns reviews in input order. Rank only suggestions with a numeric `overall`, highest first. Show only that score out of 100 and one short reason per name. Keep component ratings, weights and checker diagnostics internal. Fewer good options are better than a padded list.
 
-For example, **F**itting **R**adio **I**nterferometric **D**ata with **A**utodiff in P**y**thon spells FRIDAY with one internal letter.
+For a review, lead with the unchanged original and one sentence about its strongest feature or biggest problem. Include its overall score if available. Then give the ranked alternatives, leaving out the original. Say if the original is best. For example, the original LENS name describes the noisy input. A better option is
+
+> **L**earning **E**llipticities from **N**oisy **S**hapes · **94/100**
+> This puts the quantity you estimate first and still names the input.
+
+For a spelling-only request, report whether the name fits the constraints. When the review checker is unavailable, give qualitative feedback only and label manual checks. Never invent scores or compute them by hand. If no name fits, offer one specific change or ask one short question. For a requested machine-readable comparison return only a JSON object with a `candidates` array of unmarked strings, empty if necessary.

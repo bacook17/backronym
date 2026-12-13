@@ -17,6 +17,8 @@ Choose a word and describe an astronomy project. BACKRONYM suggests names that s
 
 [Install the local Skill for Claude Code or Codex](docs/SKILL.md). Your assistant drafts names from a brief or paper. The bundled checker uses Python 3.10+ without a separate package install. Public catalog listings are pending.
 
+Already have a name? [Score it and ask for revisions](docs/SCORING.md). Try “Score and improve LENS, Learning to Estimate Noisy Shapes. We infer galaxy ellipticities from noisy shapes. Use initials only.” The checker measures spelling. The assistant critiques the science and wording.
+
 ## Try it locally
 
 With Python 3.10 or newer, build a single file for the offline CLI and web app from the checkout.

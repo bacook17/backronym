@@ -1,0 +1,9 @@
+{
+  "target": "LENS",
+  "max_internal": 0,
+  "reviews": [
+    {"phrase": "Learning to Estimate Noisy Shapes", "faithful": false},
+    {"phrase": "Learning Ellipticities from Noisy Shapes", "faithful": true, "precision": 4, "clarity": 4, "flair": 1},
+    {"phrase": "Learning Ellipticities from Noisy Sources", "faithful": true, "precision": 2, "clarity": 3, "flair": 1}
+  ]
+}
