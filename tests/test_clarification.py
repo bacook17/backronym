@@ -35,6 +35,36 @@ class ClarificationTests(unittest.TestCase):
         result = generate(replace(REQ, observed_object="The hot Jupiters."))
         self.assertEqual(result.candidates[0].phrase, "Transit Photometry of Hot Jupiters")
 
+    def test_single_measurement_with_a_count_or_determiner(self):
+        for answer in ("Bulk densities of hot Jupiters.", "We measured the radii of these 12 hot Jupiters",
+                       "emission from our hot Jupiters", "the six hot Jupiters"):
+            with self.subTest(answer=answer):
+                request = replace(REQ, locks=REQ.locks[::-1], observed_object=answer)
+                self.assertEqual(generate(request).candidates[0].phrase, "Transit Photometry of Hot Jupiters")
+                self.assertFalse(generate(replace(request, banned=("for", "of"))).candidates)
+                self.assertFalse(generate(replace(request, target="TPHJZ")).candidates)
+
+        jets = Request("RIPJ", "For protostellar jets we used radio interferometry.",
+                       locks=("Radio Interferometry", "Protostellar Jets"), max_internal=0,
+                       observed_object="knots in these protostellar jets")
+        self.assertEqual(generate(jets).candidates[0].phrase, "Radio Interferometry of Protostellar Jets")
+
+    def test_measurement_must_not_imply_a_different_or_uncertain_target(self):
+        for answer in (
+            "radii of brown dwarfs rather than hot Jupiters",
+            "densities of hot Jupiters and brown dwarfs",
+            "depths in brown dwarfs and hot Jupiters",
+            "not the radii of hot Jupiters",
+            "earlier estimates of the densities of hot Jupiters",
+            "our collaborators measured the radii of hot Jupiters",
+            "we measured the radii of no hot Jupiters",
+            "densities of 0 hot Jupiters",
+            "possible detections of hot Jupiters",
+            "densities of hot Jupiters?",
+        ):
+            with self.subTest(answer=answer):
+                self.assertFalse(generate(replace(REQ, observed_object=answer)).candidates)
+
     def test_exclusive_assignment_needs_an_edit(self):
         for allocation in (
             "only to observe horizontal branch stars and optical photometry for blue stragglers",

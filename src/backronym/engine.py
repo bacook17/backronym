@@ -1,6 +1,7 @@
 """Apply one spelling policy to offline, local model and pasted proposals."""
 
 from dataclasses import replace
+import re
 
 from .align import align
 from .models import generate_local, parse_candidates
@@ -37,6 +38,35 @@ def needs_method(req: Request, drafts: list[str]) -> bool:
     )
 
 
+# Permit one property of the object. A closed vocabulary keeps negations,
+# alternative targets and attributions out of the part before the lock.
+_PROPERTY = re.compile(
+    r"(?:we (?:measure|measured|study|studied|track|tracked) )?(?:the )?"
+    r"(?:(?:atmospheric|band|bulk|dust|inner|knot|line|molecular|orbital|proper|"
+    r"radial|rotation|spectral|spin|spin-down|surface|transit) ){0,2}"
+    r"(?:abundances?|decay|densit(?:y|ies)|depths?|distribution|dust|emission|"
+    r"evolution|flux(?:es)?|gravit(?:y|ies)|knots?|mass(?:es)?|motions?|pairs?|"
+    r"periods?|radii|radius|rates?|rings?|speeds?|strengths?|temperatures?|"
+    r"velocit(?:y|ies)|widths?) (?:of|in|from) "
+)
+_SAMPLE = re.compile(
+    r"(?:(?:the|these|our) )?(?:(?:[1-9][0-9]*|one|two|three|four|five|six|seven|eight|nine|ten) )?"
+)
+
+
+def _matches_object(answer: str, subject: str) -> bool:
+    """Require the complete subject at the end of a single affirmative answer."""
+    answer = answer.casefold().removesuffix(".").strip()
+    subject = subject.casefold()
+    if answer == subject:
+        return True
+    if not answer.endswith(" " + subject):
+        return False
+    prefix = answer[:-len(subject)]
+    measurement = _PROPERTY.match(prefix)
+    return _SAMPLE.fullmatch(prefix, measurement.end() if measurement else 0) is not None
+
+
 def _clarified_result(req: Request) -> Result:
     """Treat a short researcher reply as a separate statement, never as a new brief."""
     from .compose import can_clarify, locked_pair, pair_options
@@ -45,8 +75,7 @@ def _clarified_result(req: Request) -> Result:
     if pair is None or not can_clarify(req, *pair):
         raise ValueError("Check that the brief includes both locks and does not reject the method.")
     method, subject = pair
-    answer = req.observed_object.casefold().removesuffix(".").strip()
-    if answer not in {subject.casefold(), "the " + subject.casefold()}:
+    if not _matches_object(req.observed_object, subject):
         return Result(req.target, (), (
             "The object you supplied does not match the locked phrase. Check your brief or change the lock."
         ))

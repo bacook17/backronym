@@ -385,11 +385,17 @@ function candidateCard(candidate, index) {
   return card;
 }
 
-function displayResult(result) {
+function displayResult(result, previousQuestion, answer) {
   const count = result.candidates.length;
   if (count === 0) {
     displayEmpty("No matching names", result.message || "Try adjusting the spelling rule or editing your constraints.",
-      result.clarification);
+      result.clarification || previousQuestion);
+    if (previousQuestion) {
+      // Keep an unsuccessful reply editable only for this unchanged brief.
+      emptyDescription.hidden = false;
+      observedObject.value = answer;
+      observedObject.focus();
+    }
     announcement.textContent = result.clarification || `No matching names for ${result.target}. ${emptyDescription.textContent}`;
     return;
   }
@@ -446,6 +452,7 @@ async function submit(event) {
     updateResultNote();
     return;
   }
+  const previousQuestion = retry ? objectQuestion.textContent : "";
   const payload = retry ? { ...request, observed_object: observedObject.value.trim() } : request;
   lastRequest = request;
   generate.focus({ preventScroll: true });
@@ -464,7 +471,7 @@ async function submit(event) {
     if (!response.ok) {
       throw new Error(result.error || "Try generating again.");
     }
-    displayResult(result);
+    displayResult(result, previousQuestion, payload.observed_object);
   } catch (error) {
     const message = error instanceof TypeError || error instanceof SyntaxError
       ? "Check that the local engine is running, then try again."

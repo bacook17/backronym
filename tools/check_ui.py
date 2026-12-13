@@ -149,7 +149,8 @@ def check_page(browser, url, width, height):
     assert retry.value.post_data_json == {**original.value.post_data_json, "observed_object": "horizontal branch stars"}
     page.locator("#empty-description").filter(has_text="does not match").wait_for()
     assert not page.locator(".result-card").count()
-    assert page.locator("#clarification").is_hidden()
+    assert answer.input_value() == "horizontal branch stars"
+    assert answer.evaluate("input => document.activeElement === input")
     page.click("#generate")
     answer.wait_for()
     assert answer.input_value() == ""
@@ -176,10 +177,16 @@ def check_page(browser, url, width, height):
     assert answer.input_value() == ""
     answer.fill("   ")
     assert not answer.evaluate("input => input.checkValidity()")
-    answer.fill("hot Jupiters")
+    answer.fill("hot Jupiters and brown dwarfs")
+    answer.press("Enter")
+    page.locator("#empty-description").filter(has_text="does not match").wait_for()
+    assert not page.locator(".result-card").count()
+    assert answer.input_value() == "hot Jupiters and brown dwarfs"
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    answer.fill("bulk densities of hot Jupiters")
     with page.expect_request(f"{url}api/generate") as retry:
         page.get_by_role("button", name="Try again").click()
-    assert retry.value.post_data_json == {**original.value.post_data_json, "observed_object": "hot Jupiters"}
+    assert retry.value.post_data_json == {**original.value.post_data_json, "observed_object": "bulk densities of hot Jupiters"}
     page.wait_for_selector(".result-card")
     assert first.inner_text() == "Transit Photometry of Hot Jupiters"
     assert page.input_value("#description") == original.value.post_data_json["description"]
