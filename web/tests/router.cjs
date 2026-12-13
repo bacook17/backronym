@@ -426,3 +426,100 @@ test('a missing assessment cannot read like a successful review',async t=>{
     assert.equal($('rows').querySelectorAll('.points').length,1);
   }
 });
+
+test('poster examples stay local, separate and opt-in',async t=>{
+  const {w,$,set,calls}=init(t);
+  assert.equal($('word').textContent,'FRIDAY');
+  assert.equal($('target').value,'');
+  assert.ok($('actions').hidden);
+  assert.equal(Array.from($('expansion').querySelectorAll('strong'),e=>e.textContent).join('').toUpperCase(),'FRIDAY');
+  set('locks','Preserve this');
+  assert.ok($('tryExample').hidden);
+  $('new').click();
+  $('tryExample').click();
+  assert.equal($('target').value,'FRIDAY');
+  assert.ok(!$('results').hidden);
+  w.location.hash='review';await tick();
+  assert.equal($('word').textContent,'BEAM');
+  assert.equal($('original').value,'');
+  $('tryExample').click();
+  assert.equal($('original').value,'Brightness Estimates of Asteroid Masses');
+  assert.equal(calls.length,0);
+});
+
+test('More options previews the selected name, keeps constraints and excludes repeats',async t=>{
+  const {w,$,set,calls,connect,replies}=init(t);
+  const second={...example,phrase:'Bayesian Estimation of Asteroid Masses'};
+  const fresh={...example,phrase:'Bayesian Estimates for Asteroid Masses'};
+  const answer=reviews=>replies(()=>Response.json({choices:[
+    {finish_reason:'stop',message:{content:JSON.stringify({reviews})}}
+  ]}));
+  await connect();
+  answer([example,second]);
+  $('confirm').click();await waitFor(()=>!$('send').open);
+  assert.ok(!$('more').hidden);
+  $('rows').children[1].click();
+  set('locks','Asteroid Masses');set('banned','Brightness');set('budget','0');
+  $('more').click();
+  assert.equal(calls.length,2);
+  assert.match($('requestSummary').textContent,/Bayesian Estimation/);
+  const follow=JSON.parse($('payload').textContent);
+  assert.match(follow.messages[0].content,/fresh alternatives/);
+  const brief=JSON.parse(follow.messages[1].content);
+  assert.deepEqual(brief.previous,[second.phrase,example.phrase]);
+  assert.equal(brief.max_internal,0);
+  assert.deepEqual(brief.locks,['Asteroid Masses']);
+  assert.deepEqual(brief.banned,['Brightness']);
+  answer([{...example,phrase:example.phrase.toUpperCase()},fresh]);
+  $('confirm').click();$('confirm').click();await waitFor(()=>!$('send').open);
+  assert.equal(calls.length,3);
+  assert.equal(calls[2].body,JSON.stringify(follow,null,2));
+  assert.equal($('expansion').textContent,fresh.phrase);
+  assert.equal($('rows').children.length,1);
+  assert.equal($('earlier').children.length,2);
+  assert.equal(JSON.parse($('report').textContent).repeats,1);
+  assert.doesNotMatch($('report').textContent,/Bayesian/);
+  $('more').click();answer([fresh]);
+  $('confirm').click();await waitFor(()=>!$('send').open);
+  assert.equal($('rows').children.length,0);
+  assert.equal($('earlier').children.length,3);
+  assert.ok(!$('fresh').hidden);
+  assert.equal($('source').textContent,'Earlier suggestion');
+  assert.match($('origin').textContent,/^Last request/);
+  set('banned','Bayesian');
+  assert.ok($('fresh').hidden&&$('historyPanel').hidden);
+  set('banned','Brightness');
+  $('action').click();
+  assert.equal(JSON.parse($('payload').textContent).messages[1].content.includes('previous'),false);
+  $('send').close();
+  w.location.hash='review';await tick();
+  assert.ok($('historyPanel').hidden);
+  w.location.hash='generate';await tick();
+  assert.equal($('earlier').children.length,3);
+  set('brief','A different project.');
+  assert.ok($('more').hidden&&$('historyPanel').hidden);
+});
+
+test('More options keeps a review original and cannot reuse stale approval',async t=>{
+  const {w,$,connect,calls,replies,set}=init(t);
+  await connect();
+  $('confirm').click();await waitFor(()=>!$('send').open);
+  $('improve').click();await tick();
+  const alternative={...example,phrase:'Bayesian Estimation of Asteroid Masses'};
+  replies(()=>Response.json({choices:[{finish_reason:'stop',message:{
+    content:JSON.stringify({original:rating,reviews:[alternative]})
+  }}]}));
+  $('action').click();$('confirm').click();await waitFor(()=>!$('send').open);
+  $('rows').children[1].click();$('more').click();
+  const brief=JSON.parse(JSON.parse($('payload').textContent).messages[1].content);
+  assert.equal(brief.original,example.phrase);
+  assert.deepEqual(brief.previous,[alternative.phrase]);
+  set('locks','Bayesian');
+  $('confirm').click();
+  assert.match($('sendStatus').textContent,/changed/);
+  assert.equal(calls.length,3);
+  $('send').close();
+  $('ask').click();
+  assert.ok(!$('prompt').value.includes('"previous"'));
+  assert.equal($('original').value,example.phrase);
+});

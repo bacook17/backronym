@@ -146,10 +146,20 @@ const router = (() => {
       'Use one judgment of fit. Set faithful=true for a reasonable description of this project, including general titles and natural paraphrases. Account for vagueness in precision rather than rejecting the name. Use false for a material mismatch or an invented claim. Rewrite those suggestions before returning them.',
       'If no names fit, put one short, specific question in question. Otherwise use an empty string.',
       'Use unmarked titles under 256 characters. Give one short reason per title. Reserve top clarity for natural spoken wording, top precision for titles that convey the distinguishing measurement, and top flair for an especially apt turn of phrase. Rate precision and clarity 0 to 4 and flair 0 to 2 as integers. Give zeros for unsupported titles.'
-    ].join(' ');
+    ].join(' ') + (project.previous?.length
+      ? ' Offer fresh alternatives. Use the first previous title as a style reference, never as evidence. Do not repeat any previous title. Try different wording while keeping the brief and all constraints.'
+      : '');
   }
   function payload(model, project) {
     if (!models.has(model)) throw new Notice('Choose a model.');
+    if (project.previous!==undefined) {
+      const {previous,...rest}=project;
+      if(!Array.isArray(previous)||previous.length>10||previous.some(title=>
+        typeof title!=='string'||!title.trim()||Array.from(title).length>256||
+        /[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u.test(title)))
+        throw new Notice('Invalid earlier title. Start a new request instead.');
+      project=previous.length?{...rest,previous:previous.map(t=>t.trim().replace(/\s+/g,' '))}:rest;
+    }
     const rating = {
       faithful:{type:'boolean'}, precision:{type:'integer',enum:[0,1,2,3,4]},
       clarity:{type:'integer',enum:[0,1,2,3,4]},flair:{type:'integer',enum:[0,1,2]},reason:{type:'string'}

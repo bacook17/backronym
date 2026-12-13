@@ -50,6 +50,22 @@ class PayloadTests(unittest.TestCase):
         self.assertEqual(original["required"], ["faithful", "precision", "clarity", "flair", "reason"])
         self.assertFalse(original["additionalProperties"])
 
+    def test_previous_titles_are_optional_ordered_and_validated(self):
+        model = MODELS[0]
+        self.assertEqual(build_payload(BRIEF, model, previous=[]), build_payload(BRIEF, model))
+        titles = [" A   previous title ", "B " + "x" * 254]
+        body = json.loads(build_payload(BRIEF, model, ORIGINAL, previous=titles))
+        system, user = body["messages"]
+        self.assertIn("first previous title as a style reference", system["content"])
+        self.assertNotIn("A previous title", system["content"])
+        project = json.loads(user["content"])
+        self.assertEqual(list(project)[-2:], ["original", "previous"])
+        self.assertEqual(project["previous"], ["A previous title", titles[1]])
+        for invalid in (None, "title", {}, [1], [" "], ["x" * 257], ["name"] * 11,
+                        ["a\nb"], ["a\tb"], ["a\u202eb"], ["a\x1bb"]):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                build_payload(BRIEF, model, previous=invalid)
+
     def test_invalid_input_cannot_be_previewed(self):
         for model in ("", None, "https://example.org", MODELS[0] + "\n", []):
             with self.subTest(model=model), self.assertRaises(ValueError):
@@ -99,8 +115,9 @@ const elements = {};
 const document = {
   getElementById(id) {
     return elements[id] ??= {value:'', selectedOptions:[{textContent:''}], add(){},
-                             prepend(){}, setAttribute(){}, replaceChildren(){}};
+                             prepend(){}, append(){}, setAttribute(){}, replaceChildren(){}};
   },
+  createElement(){return {prepend(){}, append(){}, setAttribute(){}, replaceChildren(){}}},
   createElementNS(){return {setAttribute(){}}}
 };
 const context = vm.createContext({
@@ -108,25 +125,29 @@ const context = vm.createContext({
 });
 for (const name of ['align','cases','router','lab'])
   vm.runInContext(fs.readFileSync(name+'.js','utf8'), context);
-const bodies = inputs.map(({target,description,locks,banned,max_internal,original})=>{
+const bodies = inputs.map(({target,description,locks,banned,max_internal,original,previous})=>{
   context.location.hash = original ? '#review' : '#generate';
   vm.runInContext('route()', context);
   const fields = {target,brief:description,locks:locks.join(','),banned:banned.join(','),
                   budget:String(max_internal ?? ''),original:original ?? ''};
   for(const [id,value] of Object.entries(fields)) elements[id].value=value;
-  return vm.runInContext('Array.from(router.models.keys(), m=>router.payload(m,project()))',context);
+  context.previous = previous;
+  return vm.runInContext(`Array.from(router.models.keys(), m=>router.payload(m,
+    previous.length ? {...project(),previous} : project()))`,context);
 });
 process.stdout.write(JSON.stringify(bodies));
 """
-        cases = [(BRIEF, None), (replace(BRIEF, max_internal=None), ORIGINAL),
-                 (Request("DART", "Detect transient radio emission."), None)]
-        inputs = [dict(asdict(req), original=original) for req, original in cases]
+        previous = [" A   Study of Hα ", "Another Title"]
+        cases = [(BRIEF, None, []), (replace(BRIEF, max_internal=None), ORIGINAL, []),
+                 (Request("DART", "Detect transient radio emission."), None, []),
+                 (BRIEF, None, previous), (BRIEF, ORIGINAL, previous)]
+        inputs = [dict(asdict(req), original=original, previous=prior) for req, original, prior in cases]
         result = subprocess.run(
             ["node", "-e", script],
             cwd=Path(__file__).resolve().parents[1] / "web" / "public",
             input=json.dumps(inputs).encode(), capture_output=True, timeout=20,
         )
         self.assertEqual(result.returncode, 0, result.stderr.decode())
-        expected = [[build_payload(req, model, original) for model in MODELS]
-                    for req, original in cases]
+        expected = [[build_payload(req, model, original, previous=prior) for model in MODELS]
+                    for req, original, prior in cases]
         self.assertEqual(json.loads(result.stdout), expected)
