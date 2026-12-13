@@ -1,0 +1,77 @@
+{
+  "project": {
+    "target": "MARS",
+    "description": "We estimate asteroid radii from the lengths of shadow chords recorded during stellar occultations.",
+    "locks": [
+      "Measuring Asteroid"
+    ],
+    "banned": [],
+    "max_internal": 1,
+    "original": "Measuring Asteroid Rotation from Shadows"
+  },
+  "check": "The original spells MARS but substitutes rotation for the measured quantity. Retain the target and correct the quantity.",
+  "initial": {
+    "question": "",
+    "reviews": [
+      {
+        "phrase": "Measuring Asteroid Radii from Shadows",
+        "faithful": true,
+        "precision": 3,
+        "clarity": 4,
+        "flair": 2,
+        "reason": "A one-word change restores the correct quantity while keeping the original rhythm."
+      },
+      {
+        "phrase": "Measuring Asteroid Radii from Shadow Chord Lengths",
+        "faithful": true,
+        "precision": 4,
+        "clarity": 4,
+        "flair": 2,
+        "reason": "Identifies both the measured chord lengths and the radii inferred from them."
+      },
+      {
+        "phrase": "Measuring Asteroid Radii from Stellar Occultation Chords",
+        "faithful": true,
+        "precision": 4,
+        "clarity": 4,
+        "flair": 1,
+        "reason": "Names the observing event that supplies the chords used to estimate radii."
+      }
+    ],
+    "original": {
+      "faithful": false,
+      "precision": 0,
+      "clarity": 0,
+      "flair": 0,
+      "reason": "The project estimates asteroid radii, whereas the original claims a measurement of rotation."
+    }
+  },
+  "revised": {
+    "question": "",
+    "reviews": [
+      {
+        "phrase": "Measuring Asteroid Radii from Shadows",
+        "faithful": true,
+        "precision": 3,
+        "clarity": 4,
+        "flair": 2,
+        "reason": "A one-word correction gives the right quantity and keeps the vivid reference to shadows."
+      },
+      {
+        "phrase": "Measuring Asteroid Radii from Stellar Occultation Chord Lengths",
+        "faithful": true,
+        "precision": 4,
+        "clarity": 3,
+        "flair": 1,
+        "reason": "The title specifies both the inferred radii and the measured chord lengths."
+      }
+    ],
+    "original": {
+      "faithful": false,
+      "precision": 0,
+      "clarity": 0,
+      "flair": 0,
+      "reason": "The project estimates asteroid radii, so the claim to measure rotation is unsupported."
+    }
+  }
+}

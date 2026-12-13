@@ -1,0 +1,60 @@
+{
+  "project": {
+    "target": "METEOR",
+    "description": "We time the midpoints of exoplanet transits in archived optical light curves.",
+    "locks": [],
+    "banned": [],
+    "max_internal": 1
+  },
+  "check": "Preserve the timing measurement. The brief does not claim changes in orbital periods or a search for new planets.",
+  "initial": {
+    "question": "",
+    "reviews": [
+      {
+        "phrase": "Midpoints of Exoplanet Transits Estimated from Optical Records",
+        "faithful": true,
+        "precision": 4,
+        "clarity": 4,
+        "flair": 2,
+        "reason": "Names the exact point in each transit being timed and the optical source."
+      },
+      {
+        "phrase": "Measuring Exoplanet Transit Epochs from Optical Records",
+        "faithful": true,
+        "precision": 3,
+        "clarity": 4,
+        "flair": 2,
+        "reason": "Transit epochs convey the timing goal concisely, though the midpoint is implicit."
+      },
+      {
+        "phrase": "Measuring Exoplanet Transit Midpoints from Existing Optical Records",
+        "faithful": true,
+        "precision": 4,
+        "clarity": 4,
+        "flair": 1,
+        "reason": "Makes clear that the team uses existing observations to time transit centers."
+      }
+    ]
+  },
+  "revised": {
+    "question": "",
+    "reviews": [
+      {
+        "phrase": "Measuring Exoplanet Transit Epochs from Archival Optical Records",
+        "faithful": true,
+        "precision": 4,
+        "clarity": 4,
+        "flair": 1,
+        "reason": "Transit epochs convey the timing measurement, and the title identifies the archival optical data."
+      },
+      {
+        "phrase": "Midpoints of Exoplanet Transits Extracted from Optical Records",
+        "faithful": true,
+        "precision": 4,
+        "clarity": 3,
+        "flair": 1,
+        "reason": "The title names the exact point measured in each transit and uses every content initial."
+      }
+    ]
+  }
+}
