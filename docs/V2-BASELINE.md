@@ -89,17 +89,50 @@ an edit to a title about asteroid rotation because it obscured the survey's
 measurement of spin periods. A correct verdict on the original does not
 guarantee an improved name.
 
+We then gave the unchanged local model the same six projects. **It
+accepted every submitted title**, including all three scientific errors.
+It attempted revisions on every project. Of 28 drafts, eight started
+with the wrong letter and 17 exceeded the spelling budget. Seventeen
+also missed a required phrase. All three mechanical passes copied the
+submitted title, twice on one project and once on another. No new option
+reached the editors.
+
+| First attempts on the revision controls | Local Qwen3 1.7B, Q4_K_M | Codex assistant simulation |
+| --- | ---: | ---: |
+| Accurate originals accepted | 3/3 | 3/3 |
+| Inaccurate originals flagged | 0/3 | 3/3 |
+| Drafts passing spelling and phrase checks | 3/28 | 8/8 |
+| Passing drafts that copied the original | 3 | 0 |
+| Distinct new passing titles | 0 | 8 |
+| Projects with a usable first choice | 0/6 | 5/6 |
+
+The local model scored like an unconditional “accept” rule on this
+sample. Passing the spelling check alone would overstate its usefulness.
+Test both correct and incorrect originals even if the next model generates
+many more options.
+
 The private project suite fingerprint is
 `8da606d2b710e8d7c19e98429fe489dfaafa9b386fc4ed7f33398d1d10689d13`.
+The recorder and installed application came from `cdab1b5`. The local run
+used the same checkpoint, runtime and settings as the public baseline.
+Its six replies used 4,143 prompt tokens and 2,468 completion tokens. Another
+offline evaluation shared the CPU for part of this run. The assistant
+comparison remains a simulation. No provider was called.
+
 To replay the saved responses in the original private workspace, run
 
 ```sh
-python tools/v2.py compare data/control-assistant.json --projects data/controls.json \
-  --votes data/control-judged.json --verdicts data/control-key.json
+python tools/v2.py compare data/wheel-v2/local-controls.json data/control-assistant.json \
+  --projects data/controls.json --verdicts data/control-key.json \
+  --votes data/wheel-v2/pooled-votes.json
 ```
 
-These results describe one assistant simulation. No remote provider was
-called, and no local result is implied for this new set.
+All eight displayed titles and briefs matched the earlier blind ballot
+exactly, so we reused both original votes. The same comparison script
+returned byte-identical scores with the installed wheel, the V2 checkout
+and the application source from V1 at `b256946`. This checks scoring on
+the saved replies. The shared installation test does not establish how
+an adapted model would perform.
 
 ## Do four worked examples help?
 
