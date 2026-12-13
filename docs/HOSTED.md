@@ -19,7 +19,7 @@ The website has no access to the visitor's environment variables. Keep its autho
 
 [OpenRouter OAuth with PKCE](https://openrouter.ai/docs/use-cases/oauth-pkce) supports authorization against the visitor's credits. The visitor signs in on OpenRouter, chooses the key's spending limit and expiration, and returns to an HTTPS callback. OpenRouter issues an API key to the app. This still gives the page access to a spending credential. The limits are editable by the visitor, and the provider defaults can be unlimited.
 
-- Use a separate static page with no third-party scripts. Use a fresh verifier per request, the S256 challenge, a dedicated callback and no logging of authorization parameters. Remove callback parameters promptly.
+- Use a separate static page with no third-party scripts. Generate a fresh verifier and random `state` for each sign-in and use the S256 challenge. Preserve only that temporary pair across navigation, for example in session storage. Verify the returned state on a dedicated callback before exchanging the code. Clear both values after the attempt, remove callback parameters promptly and keep them out of logs.
 - Exchange the code directly from the browser and keep the resulting API key in memory only. Never persist the key in browser storage. Keep it away from the Space, BACKRONYM servers, logs and analytics. Disconnect clears memory. Show how to revoke the key at OpenRouter.
 - Send only a confirmed prompt directly to OpenRouter. Apply the same local checks to the response in the browser. Confirm browser access, callback handling, limits, privacy and checker parity before launch. If this cannot be done safely, keep hosted access in the installed app.
 

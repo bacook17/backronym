@@ -30,7 +30,7 @@ A visitor chooses a word and enters a short public description. The page clearly
 
 Hugging Face currently lists up to two free ZeroGPU Spaces for a personal account in good standing with verified email and age over 30 days. The published daily allowance is two GPU minutes for anonymous visitors or five for signed-in free users, shared across ZeroGPU Spaces. Account eligibility, wait times and requests per minute of GPU time need checking before launch. Quotas apply to GPU use, not time spent reading results.
 
-Use the visitor's own quota. Provide no shared billing key or automatic paid fallback. When capacity runs out, show the queue or quota message, examples and local setup instructions. Keep a user's choice of backend explicit, including any switch to OpenRouter.
+Use the visitor's own quota. BACKRONYM should provide no shared billing key or automatic paid fallback. Warn visitors before sending a request that Hugging Face can automatically draw on a PRO, Team or Enterprise user's prepaid credits once their included GPU time runs out. When capacity runs out, show the queue or quota message, examples and local setup instructions. Keep a user's choice of backend explicit, including any switch to OpenRouter.
 
 ### What would justify putting the demo online
 
