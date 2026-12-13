@@ -1,0 +1,8 @@
+[
+  {
+    "target": "MIST",
+    "description": "Use infrared images of interstellar dust clouds to make maps of the temperatures of silicate grains.",
+    "locks": ["Silicate Temperatures"],
+    "max_internal": 0
+  }
+]

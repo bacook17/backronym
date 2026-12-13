@@ -8,8 +8,8 @@ import json
 from pathlib import Path
 from time import perf_counter
 
-from backronym import Request, generate
-from backronym.engine import validate
+from backronym import Request
+from backronym.engine import rank_drafts, validate
 from backronym.models import build_prompt, generate_local, parse_candidates
 from backronym.suggest import propose
 
@@ -43,6 +43,7 @@ def run_brief(
         "source": "heuristic",
         "raw_proposals": None,
         "raw_count": None,
+        "eligible_count": None,
         "validated_results": None,
         "verified_count": None,
     }
@@ -61,10 +62,11 @@ def run_brief(
             drafts = propose(request)
 
         report.update(raw_proposals=drafts, raw_count=len(drafts))
-        result = generate(request, answers=json.dumps({"candidates": drafts}))
+        result = rank_drafts(request, drafts)
+        report["eligible_count"] = len(result.candidates)
         ranked = [
             {"rank": rank, **asdict(candidate)}
-            for rank, candidate in enumerate(result.candidates, start=1)
+            for rank, candidate in enumerate(result.candidates[:request.limit], start=1)
         ]
         report.update(
             status="ok" if ranked else "empty",

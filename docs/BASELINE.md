@@ -43,3 +43,7 @@ For each request and source, the report shows the ordered raw proposals and thei
 Elapsed time is measured per source and brief, including proposal collection and validation. The first model load counts toward the elapsed time of the request that triggers it. Manual timings cover only local file reading, parsing and validation. The comparison script makes no network calls.
 
 Compare the raw and verified counts, then read the shortlist for scientific fit. Record any inaccurate terminology or unsupported claims alongside the names.
+
+## First recorded run
+
+See [the model comparison](TRIALS.md) for the saved responses and offline replay commands. The report separates `raw_count` (drafts), `eligible_count` (distinct matches before the limit) and `verified_count` (names shown). Inspect the wording of each result before judging quality.

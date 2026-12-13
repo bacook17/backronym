@@ -61,6 +61,12 @@ def generate(
     else:
         drafts = propose(req)
 
+    ranked = rank_drafts(req, drafts)
+    return replace(ranked, candidates=ranked.candidates[:req.limit])
+
+
+def rank_drafts(req: Request, drafts: list[str]) -> Result:
+    """Rank all distinct eligible drafts for a validated request, before shortlisting."""
     seen: set[str] = set()
     valid: list[tuple[int, Candidate]] = []
     nearest = None
@@ -86,7 +92,7 @@ def generate(
                     nearest = relaxed.internal
 
     ranked = sorted(valid, key=lambda row: row[0])
-    results = tuple(item for _, item in ranked[:req.limit])
+    results = tuple(item for _, item in ranked)
     if results:
         message = ""
     elif nearest == 0:

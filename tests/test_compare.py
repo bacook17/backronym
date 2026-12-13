@@ -97,3 +97,16 @@ class CompareTest(unittest.TestCase):
             self.assertEqual(heuristic["source"], "heuristic")
             self.assertEqual((gguf["source"], gguf["status"]), ("gguf", "error"))
             self.assertIn(model.name, gguf["error"])
+
+    def test_counts_unique_eligible_names_before_shortlisting(self):
+        brief = self.directory / "briefs.json"
+        brief.write_text(json.dumps([{"target": "AB", "description": "test",
+                                     "limit": 1, "max_internal": 0}]), encoding="utf-8")
+        (self.directory / "AB.answers.json").write_text(
+            json.dumps(["Alpha Beta", "Alpha Binary", "alpha beta", "Gamma"]),
+            encoding="utf-8",
+        )
+        result = self.compare("--briefs", brief, "--answers", self.directory)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        run = json.loads(result.stdout)["briefs"][0]["runs"][1]
+        self.assertEqual((run["raw_count"], run["eligible_count"], run["verified_count"]), (4, 2, 1))
