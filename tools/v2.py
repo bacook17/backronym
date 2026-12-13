@@ -1,0 +1,187 @@
+"""Prepare separate V2 inputs and evaluate saved first attempts, entirely offline."""
+
+import argparse
+from collections import Counter
+from hashlib import sha256
+import json
+from pathlib import Path
+
+from backronym import Request, hosted
+from backronym._payload import _response_format
+from backronym.review import _unique_keys
+from v2_naming import messages, training_rows
+
+
+EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
+NAMING = EXAMPLES / "v2" / "naming.json"
+PROJECTS = EXAMPLES / "v2" / "projects.json"
+REFERENCE = EXAMPLES / "quality" / "reviews.json"
+
+
+def load(path):
+    return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_unique_keys)
+
+
+def digest(value):
+    data = json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return sha256(data.encode("utf-8")).hexdigest()
+
+
+def prompts(projects):
+    """Freeze the conversation, including instructions, before comparing runs."""
+    cases = {project["target"]: messages(project) for project in projects}
+    if not cases or len(cases) != len(projects):
+        raise ValueError("Need a nonempty suite with unique targets.")
+    # The limit changes which titles an editor sees. Schema field order affects
+    # constrained decoding, so include it explicitly even in a sorted digest.
+    rules = {p["target"]: {"limit": p.get("limit", 5),
+             "schema": _response_format("original" in p)["json_schema"]["schema"]}
+             for p in projects}
+    signature = digest([cases, json.dumps(rules, separators=(",", ":"))])
+    return {"suite_sha256": signature, "cases": cases, "rules": rules}
+
+
+def prepare(directory, naming):
+    projects = load(PROJECTS)
+    suite = prompts(projects)
+    protected = [*projects, *(row["project"] for row in load(REFERENCE))]
+    protected.extend(load(path)["project"] for path in (EXAMPLES / "hosted").glob("*.json"))
+    rows = training_rows(naming, protected)
+    template = {"suite_sha256": suite["suite_sha256"], "stage": "", "checkpoint": "",
+                "replies": dict.fromkeys(suite["cases"])}
+    directory.mkdir(parents=True, exist_ok=False)
+    with (directory / "naming.jsonl").open("x", encoding="utf-8", newline="\n") as output:
+        for row in rows:
+            print(json.dumps(row, ensure_ascii=False), file=output)
+    for name, data in (("prompts", suite), ("run", template)):
+        (directory / f"{name}.json").write_text(json.dumps(data, indent=2), encoding="utf-8")
+    return {"training_examples": len(rows), "training_sha256": digest(rows),
+            "evaluation_projects": len(projects), "suite_sha256": suite["suite_sha256"]}
+
+
+def evaluate(projects, run, judgments=None):
+    """Count empty and invalid attempts against project coverage. Never retry."""
+    suite = prompts(projects)
+    if run["suite_sha256"] != suite["suite_sha256"]:
+        raise ValueError("The evaluation prompts have changed.")
+    if run["stage"] not in ("base", "astronomy", "naming", "combined", "frontier"):
+        raise ValueError("Unknown experiment stage.")
+    if not isinstance(run["checkpoint"], str) or not run["checkpoint"].strip():
+        raise ValueError("Identify the model and revision.")
+    replies = run["replies"]
+    if not isinstance(replies, dict) or replies.keys() != suite["cases"].keys():
+        raise ValueError("Record every target once. Use null for failed attempts.")
+    totals = Counter(dict.fromkeys(("returned", "passed", "distinct", "ranked", "shown",
+                                    "errors", "empty", "with_results"), 0))
+    cases = {}
+    originals = {"flagged": 0, "accepted": 0, "unassessed": 0}
+    reviewed = kept = first = useful = 0
+    for project in projects:
+        fields = dict(project)
+        original = fields.pop("original", None)
+        target = fields["target"]
+        try:
+            result = hosted.replay(Request(**fields), replies[target], original=original)
+        except hosted.HostedError:
+            cases[target] = {"status": "error", "titles": []}
+            totals["errors"] += 1
+            originals["unassessed"] += original is not None
+            continue
+        counts = result["counts"]
+        totals.update(counts)
+        totals["empty"] += counts["returned"] == 0
+        titles = [row["phrase"] for row in result["suggestions"]]
+        totals["with_results"] += bool(titles)
+        cases[target] = {"status": "shown" if titles else "no_results",
+                         "counts": counts, "titles": titles}
+        if original is not None:
+            # Spelling failures also suppress the score. Inspect the actual
+            # scientific verdict separately, even for an excluded word.
+            assessment = replies[target].get("original")
+            verdict = assessment.get("faithful") if isinstance(assessment, dict) else None
+            status = "flagged" if verdict is False else "accepted" if verdict is True else "unassessed"
+            originals[status] += 1
+            cases[target]["original"] = status
+        if judgments is not None:
+            decisions = []
+            for title in titles:
+                votes = judgments[target]["votes"][title]
+                if (judgments[target]["project"] != project or not isinstance(votes, list)
+                        or len(votes) != 2 or any(v not in ("keep", "edit", "reject") for v in votes)):
+                    raise ValueError("Need two independent decisions per displayed title.")
+                decisions.append(votes == ["keep", "keep"])
+            reviewed += len(titles)
+            kept += sum(decisions)
+            first += bool(decisions and decisions[0])
+            useful += any(decisions)
+    totals["projects"] = len(projects)
+    totals["discarded"] = totals["returned"] - totals["passed"]
+    totals["repeats"] = totals["passed"] - totals["distinct"]
+    return {"stage": run["stage"], "checkpoint": run["checkpoint"],
+            "suite_sha256": suite["suite_sha256"], "run_sha256": digest(run),
+            "totals": dict(totals), "originals": originals, "cases": cases,
+            "review": None if judgments is None else {
+                "reviewed": reviewed, "kept": kept, "top_kept": first, "any_kept": useful}}
+
+
+def blind(projects, results):
+    """Pool distinct titles across runs without model names, scores or rank order."""
+    packet = {}
+    for project in projects:
+        target = project["target"]
+        titles = {title for result in results for title in result["cases"][target]["titles"]}
+        packet[target] = {"project": project, "votes": {t: [] for t in sorted(titles)}}
+    return packet
+
+
+def demo():
+    """Replay historical assistant trials, without claiming they used today's prompt."""
+    rows = load(REFERENCE)
+    projects = [row["project"] for row in rows]
+    judgments = {
+        row["project"]["target"]: {"project": row["project"],
+            "votes": {name: [v[0] for v in votes] for name, votes in row["judgments"].items()}}
+        for row in rows
+    }
+    reports = []
+    for label in ("A", "B"):
+        run = {"stage": "frontier", "checkpoint": f"historical simulation {label}",
+               "suite_sha256": prompts(projects)["suite_sha256"],
+               "replies": {row["project"]["target"]: row["responses"][label] for row in rows}}
+        reports.append(evaluate(projects, run, judgments))
+    return reports
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    build = commands.add_parser("prepare", help="write naming rows and held-out prompts separately")
+    build.add_argument("directory", type=Path)
+    build.add_argument("--naming", type=Path, default=NAMING)
+    commands.add_parser("demo", help="replay two recorded assistant simulations")
+    score = commands.add_parser("compare", help="evaluate saved runs on exactly the same briefs")
+    score.add_argument("runs", type=Path, nargs="+")
+    options = score.add_mutually_exclusive_group()
+    options.add_argument("--blind", action="store_true", help="emit a blank independent review packet")
+    options.add_argument("--votes", type=Path, help="completed review packet")
+    args = parser.parse_args()
+    try:
+        if args.command == "prepare":
+            result = prepare(args.directory, args.naming)
+        elif args.command == "demo":
+            result = demo()
+        else:
+            projects = load(PROJECTS)
+            votes = load(args.votes) if args.votes else None
+            if args.votes and not isinstance(votes, dict):
+                raise ValueError("Supply a completed review packet.")
+            result = [evaluate(projects, load(path), votes) for path in args.runs]
+            if args.blind:
+                result = blind(projects, result)
+    except (ValueError, TypeError, OSError, KeyError, RecursionError) as exc:
+        parser.error(str(exc))
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+
+
+if __name__ == "__main__":
+    main()

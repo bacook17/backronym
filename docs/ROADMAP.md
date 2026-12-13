@@ -13,6 +13,7 @@ See the [V1 verification record](V1-CHECKS.md) for results and the remaining rea
 - [x] Evaluate [scientific usefulness on four new fictional projects](HOSTED-EXAMPLES.md#would-an-editor-keep-the-top-name) with and without required phrases in assistant simulations.
 - [x] Compare scoring, letter highlights and phrase rules in the Skill, website and Python package on fixed drafts.
 - [ ] Verify fresh live results, cost controls and revision quality across interfaces.
+- [x] [Prepare V2 inputs and first-attempt comparisons](V2.md) separately from V1.
 - [ ] V2 separates adapting to astronomy language from learning to propose and edit names. Compare each against the same frontier examples before committing to any architecture.
 
 ## First offline prototype

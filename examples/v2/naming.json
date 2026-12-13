@@ -1,0 +1,135 @@
+[
+  {
+    "project": {
+      "target": "RIFT",
+      "description": "We use an array of radio telescopes as an interferometer to study short-lived bursts.",
+      "max_internal": 0,
+      "banned": ["Survey"]
+    },
+    "reply": {
+      "question": "",
+      "reviews": [
+        {
+          "phrase": "Radio Interferometry for Fast Transients",
+          "faithful": true,
+          "precision": 4, "clarity": 4, "flair": 1,
+          "reason": "Fast transients captures the short duration of the bursts without narrowing them to one source class."
+        }
+      ]
+    }
+  },
+  {
+    "project": {
+      "target": "SKY",
+      "description": "Our Python package analyses the motions of stars.",
+      "max_internal": 1,
+      "locks": ["Python"]
+    },
+    "reply": {
+      "question": "",
+      "reviews": [
+        {
+          "phrase": "Stellar Kinematics in Python",
+          "faithful": true,
+          "precision": 4, "clarity": 4, "flair": 2,
+          "reason": "Kinematics covers the motions, and Python supplies the Y while identifying the language."
+        }
+      ]
+    }
+  },
+  {
+    "project": {
+      "target": "CATS",
+      "description": "We collect thermal emission spectra of asteroids in a public catalog.",
+      "max_internal": 0,
+      "locks": ["Thermal Spectra"]
+    },
+    "reply": {
+      "question": "",
+      "reviews": [
+        {
+          "phrase": "Catalog of Asteroid Thermal Spectra",
+          "faithful": true,
+          "precision": 4, "clarity": 4, "flair": 1,
+          "reason": "Names the data product, the objects and the type of spectra."
+        }
+      ]
+    }
+  },
+  {
+    "project": {
+      "target": "MOON",
+      "description": "We map outflows from young stars in the Orion Nebula.",
+      "original": "Mapping Orbits in the Orion Nebula",
+      "locks": ["Orion Nebula"],
+      "max_internal": 0
+    },
+    "reply": {
+      "original": {
+        "faithful": false,
+        "precision": 0, "clarity": 0, "flair": 0,
+        "reason": "The maps trace outflows. The brief makes no claim about orbital paths."
+      },
+      "question": "",
+      "reviews": [
+        {
+          "phrase": "Mapping Outflows in the Orion Nebula",
+          "faithful": true,
+          "precision": 3, "clarity": 4, "flair": 1,
+          "reason": "One word restores the observed phenomenon while leaving the stellar sources implicit."
+        }
+      ]
+    }
+  },
+  {
+    "project": {
+      "target": "PAIR",
+      "description": "We estimate characteristic ages of pulsars from their rotation periods and period derivatives.",
+      "original": "Pulsar Ages Inferred from Redshifts",
+      "locks": ["Pulsar Ages"],
+      "banned": ["Redshifts"],
+      "max_internal": 0
+    },
+    "reply": {
+      "original": {
+        "faithful": false,
+        "precision": 0, "clarity": 0, "flair": 0,
+        "reason": "Redshifts have no role in these age estimates."
+      },
+      "question": "",
+      "reviews": [
+        {
+          "phrase": "Pulsar Ages Inferred from Rotation",
+          "faithful": true,
+          "precision": 3, "clarity": 4, "flair": 1,
+          "reason": "Rotation covers both timing quantities but leaves the definition of characteristic age implicit."
+        }
+      ]
+    }
+  },
+  {
+    "project": {
+      "target": "MAP",
+      "description": "We measure how the abundances of molecules vary with radius in cold cloud cores.",
+      "original": "Measuring Abundance Profiles",
+      "max_internal": 0,
+      "banned": ["Atomic"]
+    },
+    "reply": {
+      "original": {
+        "faithful": true,
+        "precision": 2, "clarity": 4, "flair": 1,
+        "reason": "Describes the measurement but leaves the chemical species unspecified."
+      },
+      "question": "",
+      "reviews": [
+        {
+          "phrase": "Molecular Abundance Profiles",
+          "faithful": true,
+          "precision": 3, "clarity": 4, "flair": 1,
+          "reason": "Replacing Measuring with Molecular specifies what the abundance profiles trace."
+        }
+      ]
+    }
+  }
+]
