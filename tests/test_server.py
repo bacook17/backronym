@@ -44,9 +44,20 @@ class TestServer(unittest.TestCase):
         for payload in ("x", "null", "[]", "{}", '{"model_path":"x"}',
                         '{"target":"abc","description":"test","locks":false}'):
             self.assertEqual(self.request("/api/generate", payload)[0], 400)
-        self.assertEqual(self.request("/api/generate", " " * 100000)[0], 413)
-        for header in ("Origin", "Host"):
-            self.assertEqual(self.request("/api/generate", "{}", {header: "example.org"})[0], 403)
+
+    def test_rejected_headers_do_not_need_an_upload(self):
+        # Reject from the headers before sending the body. Closing a connection
+        # with unread upload bytes can reset it on Windows before the client
+        # sees the status. Keep these as real HTTP checks, with no retries.
+        for extra, status in (
+            ({"Content-Length": "100000"}, 413),
+            ({"Origin": "https://example.org"}, 403),
+            ({"Host": "example.org"}, 403),
+        ):
+            with self.subTest(headers=extra):
+                headers = {"Content-Type": "application/json", "Content-Length": "2",
+                           "Expect": "100-continue", **extra}
+                self.assertEqual(self.request("/api/generate", b"", headers)[0], status)
 
     def test_actual_request(self):
         payload = dict(target="FRIDAY", description="A search for faint rings in disks around "
@@ -80,6 +91,26 @@ class TestTermsHandler(unittest.TestCase):
         self.handler.headers["Content-Length"] = str(len(body))
         self.handler.rfile = BytesIO(body)
         self.handler.do_POST()
+
+    def test_rejected_headers_leave_supplied_body_unread(self):
+        for extra, body, status in (
+            ({}, b" " * 100000, 413),
+            ({"Origin": "https://example.org"}, b"{}", 403),
+            ({"Host": "example.org"}, b"{}", 403),
+        ):
+            with self.subTest(headers=extra):
+                self.handler._json.reset_mock()
+                self.handler.path = "/api/generate"
+                self.handler.headers = HTTPMessage()
+                headers = {"Host": "127.0.0.1:7860", "Content-Type": "application/json",
+                           "Content-Length": str(len(body)), **extra}
+                for key, value in headers.items():
+                    self.handler.headers[key] = value
+                self.handler.rfile = BytesIO(body)
+                self.handler.do_POST()
+                self.handler._json.assert_called_once()
+                self.assertEqual(self.handler._json.call_args.args[1], status)
+                self.assertEqual(self.handler.rfile.tell(), 0)
 
     def test_status_and_server_only_model_path(self):
         self.handler.path = "/api/status"
