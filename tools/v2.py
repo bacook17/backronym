@@ -131,11 +131,11 @@ def prepare(directory, naming, projects_path=PROJECTS):
             "evaluation_projects": len(projects), "suite_sha256": suite["suite_sha256"]}
 
 
-def discard_reasons(request, reviews):
-    """Explain mechanical misses only. A draft can also break a wording rule."""
+def mechanical_checks(request, reviews):
+    """Count passes by normalized title and failures by possibly overlapping reasons."""
     req = validate(request)
     counts = Counter(dict.fromkeys(REASONS, 0))
-    rejected = 0
+    passes = Counter()
     for item in reviews:
         raw = item.get("phrase") if isinstance(item, dict) else None
         phrase = hosted._line(raw, 256) if isinstance(raw, str) and len(raw) <= 256 else ""
@@ -155,8 +155,9 @@ def discard_reasons(request, reviews):
             if not matches_constraints(phrase, (), req.banned):
                 reasons.append("excluded_term")
         counts.update(reasons)
-        rejected += bool(reasons)
-    return rejected, counts
+        if not reasons:
+            passes[phrase.casefold()] += 1
+    return passes, counts
 
 
 def evaluate(projects, run, judgments=None):
@@ -194,7 +195,7 @@ def evaluate(projects, run, judgments=None):
     replies = run["replies"]
     if not isinstance(replies, dict) or replies.keys() != suite["cases"].keys():
         raise ValueError("Record every target once. Use null for failed attempts.")
-    totals = Counter(dict.fromkeys(("returned", "passed", "distinct", "ranked", "shown",
+    totals = Counter(dict.fromkeys(("returned", "passed", "distinct", "original_copies", "distinct_new", "ranked", "shown",
                                     "errors", "empty", "with_results"), 0))
     cases = {}
     originals = {"flagged": 0, "accepted": 0, "unassessed": 0}
@@ -212,9 +213,11 @@ def evaluate(projects, run, judgments=None):
             originals["unassessed"] += original is not None
             continue
         counts = result["counts"]
-        rejected, issues = discard_reasons(Request(**fields), replies[target]["reviews"])
-        if rejected != counts["returned"] - counts["passed"]:
+        passes, issues = mechanical_checks(Request(**fields), replies[target]["reviews"])
+        if sum(passes.values()) != counts["passed"] or len(passes) != counts["distinct"]:
             raise ValueError("Mechanical diagnostics disagree with application replay.")
+        copies = passes[result["original"]["phrase"].casefold()] if original is not None else 0
+        counts = dict(counts, original_copies=copies, distinct_new=len(passes) - int(copies > 0))
         reasons.update(issues)
         totals.update(counts)
         totals["empty"] += counts["returned"] == 0

@@ -48,7 +48,7 @@ class V2Test(unittest.TestCase):
         result = v2.evaluate(self.projects, self.run)
         self.assertEqual(result["totals"], dict(projects=6, errors=3, empty=1, returned=4,
                          passed=3, distinct=2, ranked=1, shown=1, with_results=1,
-                         discarded=1, repeats=1))
+                         discarded=1, repeats=1, original_copies=0, distinct_new=2))
         self.assertIsNone(result["review"])
         packet = v2.blind(self.projects, [result, result])
         self.assertEqual(packet["TIDE"]["votes"], {draft["phrase"]: []})
@@ -66,12 +66,34 @@ class V2Test(unittest.TestCase):
                 {"phrase": "Tracking Infrared Debris Emission"},
                 {"phrase": "Tracking Infrared Disk Emission", "faithful": False},
                 {"phrase": "Tracking Infrared Disk Emission"}]
-        rejected, reasons = v2.discard_reasons(req, rows)
+        passes, reasons = v2.mechanical_checks(req, rows)
+        rejected = len(rows) - sum(passes.values())
         self.assertEqual(rejected, 7)
         self.assertEqual(dict(reasons), dict(invalid_phrase=3, first_letter=1, letter_order=1,
                          spelling_limit=1, missing_lock=3, excluded_term=2))
         counts = v2.hosted.replay(req, {"reviews": rows})["counts"]
         self.assertEqual(rejected, counts["returned"] - counts["passed"])
+
+    def test_copies_require_a_mechanical_pass_but_no_rating(self):
+        original = "Velocities of Evaporating Ionized Layers"
+        new = "Velocities of Expanding Ionized Layers"
+        self.replies["VEIL"] = {"reviews": [
+            {"phrase": original}, {"phrase": original.upper().replace(" ", "   ")},
+            {"phrase": new, "faithful": False}, {"phrase": new},
+        ]}
+        report = v2.evaluate(self.projects, self.run)
+        counts = report["cases"]["VEIL"]["counts"]
+        self.assertEqual(counts, dict(returned=4, passed=4, distinct=2, original_copies=2,
+                                      distinct_new=1, ranked=0, shown=0))
+        self.assertEqual(report["totals"]["original_copies"], 2)
+        self.assertEqual(report["totals"]["distinct_new"], 1)
+        self.assertEqual(report["totals"]["repeats"], 2)
+        # A revision can start with a name that fails the requested constraints.
+        next(p for p in self.projects if p["target"] == "VEIL")["original"] = "Bad"
+        self.run["suite_sha256"] = v2.prompts(self.projects)["suite_sha256"]
+        self.replies["VEIL"] = {"reviews": [{"phrase": "Bad"}]}
+        total = v2.evaluate(self.projects, self.run)["totals"]
+        self.assertEqual((total["discarded"], total["original_copies"], total["distinct_new"]), (1, 0, 0))
 
     def test_discard_counts_in_report_but_not_blind_packet(self):
         self.replies["TIDE"] = {"reviews": [{"phrase": "Different title"}]}
