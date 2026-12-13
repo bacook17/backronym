@@ -51,7 +51,7 @@ See the [V1 verification record](V1-CHECKS.md) for results and the remaining rea
 See [where people will use BACKRONYM](ENDPOINTS.md) for the shared workflow and which model each interface uses.
 
 - [x] [Package the Skill locally](SKILL.md) for Codex and Claude Code. Check discovery, installation, parity with the library, local upgrades and removal in temporary profiles. The checker uses an existing Python interpreter.
-- [ ] Test Skill activation and public upgrades in both hosts. Follow up on the [Linux runtime experiment](SKILL.md#could-the-checker-work-without-a-python-installation) with clean-machine and cross-platform checks. Confirm licensing, verify public discovery and obtain approval before submitting.
+- [ ] Test Skill activation and public upgrades in both hosts. Follow up on the [Linux runtime experiment](SKILL.md#could-the-checker-work-without-a-python-installation) with clean-machine and cross-platform checks. Verify public discovery and obtain approval before submitting.
 - [ ] Try the public demo on unfamiliar briefs only after the model offers useful names beyond the rules. Check queue behavior and costs. Evaluate [visitor authorization](HOSTED.md#browser-client) separately from the free demo and the installed app.
 - [ ] Link the plugin, public demo, PyPI package, source and model downloads from the project page and paper as each becomes available.
 
@@ -66,7 +66,8 @@ These tasks span both software versions. Follow the release order above. The fin
 - [ ] Review the candidate corpus for revisions, reuse rights, attribution, scientific notation, corrections and near duplicates before training.
 - [ ] Adapt a compact model to astronomical prose. Teach the naming and revision task separately. Keep only changes that help on the example briefs.
 - [ ] Export and check the chosen model in a standard checkpoint and a quantized format. Add opt-in, verified one-time downloads and a disconnected startup test.
-- [ ] Choose a code license and confirm weights, corpus and distribution terms before a public release.
+- [x] Adopt the [MIT License](../LICENSE) for the original code, Skills and documentation.
+- [ ] Confirm terms for weights, corpus and distribution before a public release.
 - [ ] Prepare the Python package, public model card and a quota-limited website demo. Recheck free hosting eligibility, current costs and privacy disclosures before enabling a remote service.
 - [x] Add a [browser client](../web/README.md) with separate naming and review forms, direct OpenRouter authorization and simulated tests. A live owner trial is pending.
 - [x] Add [opt-in OpenRouter requests](HOSTED.md) to Python and the CLI with an exact preview and explicit approval. The loopback web app stays offline.

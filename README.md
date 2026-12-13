@@ -102,3 +102,9 @@ python -m unittest discover -s tests -v
 Tests run without network access or trained weights. Tests of the optional inference runtime use a stand-in. For the optional UI check, install Playwright and Chromium in a development environment and run `python tools/check_ui.py`. The [corpus guide](docs/CORPUS.md) describes preparing licensed astronomy prose for later adaptation.
 
 Keep unpublished drafts, corpus exports, credentials, and weights outside tracked files. The [plan](docs/PLAN.md) records the intended product and costs at planning time. Follow the [checklist](docs/ROADMAP.md) for current scope.
+
+## License
+
+BACKRONYM’s original software, including the website, Python tools, assistant Skills and accompanying documentation, is available under the [MIT License](LICENSE). Keep the copyright and license notice with copies or substantial portions of the software.
+
+Astronomy source material, third-party dependencies and model weights have their own terms. See the [corpus guide](docs/CORPUS.md) for the source and attribution records. This repository does not distribute the astronomy snapshot or a trained model.

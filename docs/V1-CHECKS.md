@@ -87,5 +87,6 @@ edit keeps the phrase and fixes the measurement.
    misleading name. Verify Skill selection, checker execution and retention
    of a locked phrase. A manual invocation and an automatically selected
    Skill are different observations.
-3. **Distribution.** Confirm licensing, directory requirements and release
-   approval with Ben. Keep artifacts private until approved.
+3. **Distribution.** MIT covers the software and Skills. The local Claude Code
+   directory checks passed. Confirm public listing requirements and obtain
+   release approval from Ben. Keep artifacts private until approved.

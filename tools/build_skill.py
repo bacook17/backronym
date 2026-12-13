@@ -25,7 +25,7 @@ def build(destination: Path) -> None:
     with tempfile.TemporaryDirectory(dir=destination.parent) as tmp:
         root = Path(tmp) / "marketplace"
         plugin = root / "plugins" / NAME
-        common = {"name": NAME, "version": "0.1.0-dev.0", "description": DESCRIPTION}
+        common = {"name": NAME, "version": "0.1.0-dev.0", "description": DESCRIPTION, "license": "MIT"}
         write_manifest(plugin / ".claude-plugin/plugin.json", {**common, "author": {"name": "Ben Cook"}})
         write_manifest(plugin / ".codex-plugin/plugin.json", {**common, "skills": "./skills/"})
 
@@ -44,6 +44,7 @@ def build(destination: Path) -> None:
         package = checker / "backronym"
         package.mkdir(parents=True)
         (plugin / ".claude-plugin/icon.png").write_bytes((ROOT / "skills/backronym.png").read_bytes())
+        (plugin / "LICENSE").write_bytes((ROOT / "LICENSE").read_bytes())
         (plugin / "README.md").write_bytes((ROOT / "skills/README.md").read_bytes())
         (skill / "SKILL.md").write_bytes((ROOT / "skills" / NAME / "SKILL.md").read_bytes())
         (checker / "__main__.py").write_bytes((ROOT / "tools/skill_checker.py").read_bytes())

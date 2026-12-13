@@ -40,7 +40,10 @@ def build(destination: Path) -> None:
 
     contents = BytesIO()
     with ZipFile(contents, "w") as archive:
-        members = {"__main__.py": ENTRY_POINT}
+        license_file = SOURCE.parents[1] / "LICENSE"
+        if license_file.is_symlink() or not license_file.is_file():
+            raise ValueError("Expected a regular LICENSE file.")
+        members = {"__main__.py": ENTRY_POINT, "LICENSE": license_file.read_bytes()}
         for name in FILES:
             path = SOURCE / name
             if path.is_symlink() or not path.is_file():

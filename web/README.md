@@ -17,7 +17,7 @@ Use the two links above the form on mobile or desktop. The highlighted link mark
 
 ## Hosting and maintenance
 
-Use HTTPS outside localhost, with no third-party scripts. Preserve the same origin for the app and `/connect/`. The latter must serve its own index, including when OpenRouter adds query parameters. Disable query logging on this path where possible. Keep the original tab open during authorization. If the second tab is blocked or the original tab cannot receive the code, close the dialog and reconnect in the same browser profile. If a send fails, check OpenRouter activity before trying again.
+Include the MIT notice in `public/LICENSE.txt` with any copy of the website. Use HTTPS outside localhost, with no third-party scripts. Preserve the same origin for the app and `/connect/`. The latter must serve its own index, including when OpenRouter adds query parameters. Disable query logging on this path where possible. Keep the original tab open during authorization. If the second tab is blocked or the original tab cannot receive the code, close the dialog and reconnect in the same browser profile. If a send fails, check OpenRouter activity before trying again.
 
 The model list and reference rates in `router.js` are a dated snapshot. Recheck them against the [public catalog](https://openrouter.ai/api/v1/models) before updating. Use models with structured outputs and token limits. The spelling logic in `align.js` mirrors Python. Check both versions on the saved examples after changing the rules. See [the integration notes](../docs/HOSTED.md).
 
