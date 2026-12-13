@@ -75,10 +75,10 @@ The first implementation was divided across six GPT-6.2 Sol agents in separate G
 | Local suggestions | `src/backronym/suggest.py` | A small English astronomy vocabulary, phrase extraction and templates propose up to 80 drafts. There is no default model download. |
 | Model paths | `src/backronym/models.py`, `skills/backronym/SKILL.md` | Export a prompt, import a JSON answer, or invoke a user-supplied chat GGUF through the optional llama.cpp Python binding. |
 | User interfaces | `src/backronym/cli.py`, `server.py`, `static/` | Command line, text files, stdin and a loopback-only web app with local assets, examples, letter highlighting, copy and refinement. |
-| Corpus | `tools/prepare_corpus.py`, `docs/CORPUS.md` | Stream local JSONL, check category and license metadata, deduplicate, and write text, provenance and counts. Three synthetic sample passages exercise the pipeline. |
+| Corpus | `tools/select_arxiv.py`, `tools/prepare_corpus.py`, `tools/split_corpus.py`, [corpus guide](CORPUS.md) | Prepare licensed astronomy abstracts, retain credit and separate validation by source and text. |
 | Checks | `tests/`, `tools/check_ui.py`, `.github/workflows/tests.yml` | Unit and integration tests, optional Chromium checks and a GitHub Actions matrix. |
 
-**Important boundaries.** The app accepts text. The Skill can use a manuscript already accessible to its host, but PDF extraction in the app is pending. Word locks preserve contiguous wording and order, ignoring case and whitespace. Pinning a phrase to particular target letters is pending. The app lets users select whole words in a result, keep them for the next round and remove them by keyboard. The [first comparison](TRIALS.md) records real frontier responses and local GGUF inference. No real training corpus has been gathered. No package, weights or hosted service have been published.
+**Important boundaries.** The app accepts text. The Skill can use a manuscript already accessible to its host, but PDF extraction in the app is pending. Word locks preserve contiguous wording and order, ignoring case and whitespace. Pinning a phrase to particular target letters is pending. The app lets users select whole words in a result, keep them for the next round and remove them by keyboard. The [first comparison](TRIALS.md) records real frontier responses and local GGUF inference. A local snapshot of 58,153 abstracts awaits rights and quality review before training. No package, weights or hosted service have been published.
 
 ## 5. How the engine makes a decision
 
@@ -149,7 +149,7 @@ mkdir -p data
 python tools/prepare_corpus.py examples/abstracts.jsonl data/corpus-example
 ```
 
-Use a new output directory for each run. The sample produces three passages totaling 167 words. Replace it later with a license-reviewed local JSONL export. See `docs/CORPUS.md` for schema, attribution and `--arxiv` behavior. The current tool admits CC0 1.0 and CC BY 4.0 with source metadata and requires author and title for attribution under CC BY. It checks the metadata supplied by the curator. Verify the underlying rights separately.
+Use a new output directory for each run. The sample produces three passages totaling 167 words. For real data follow the [version 316 recipe](CORPUS.md#rebuild-the-first-real-astronomy-snapshot). The first local run produced 52,313 training abstracts and 5,840 reserved for validation. Only the recipe and [counts and digests](arxiv-v316.json) belong in Git. Complete the source and quality review before training. See `docs/CORPUS.md` for schema, attribution and `--arxiv` behavior. The current tool admits CC0 1.0 and CC BY 4.0 with source metadata and requires author and title for attribution under CC BY. It checks the metadata supplied by the curator. Verify the underlying rights separately.
 
 It outputs `train.jsonl`, `provenance.jsonl` and `metrics.json`. Revisions of an arXiv paper and exact normalized duplicates are collapsed. Review a sample for boilerplate, corrupted notation, subfield coverage and near duplicates. Read [arXiv's bulk access and licensing notes](https://info.arxiv.org/help/bulk_data.html). Public availability alone does not authorize every training or redistribution use. Keep large datasets, project drafts, logs with sensitive text and model artifacts out of Git.
 

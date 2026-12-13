@@ -10,20 +10,32 @@ import hashlib
 import json
 from pathlib import Path
 import re
-from urllib.parse import urlsplit
+from urllib.parse import SplitResult, urlsplit
 
 
 LICENSE_URLS = {
     "CC0-1.0": "https://creativecommons.org/publicdomain/zero/1.0/",
     "CC-BY-4.0": "https://creativecommons.org/licenses/by/4.0/",
 }
-LICENSE_IDS = {}
-for license_id, license_url in LICENSE_URLS.items():
-    LICENSE_IDS[license_id.lower()] = license_id
-    LICENSE_IDS[license_url.rstrip("/")] = license_id
-    LICENSE_IDS[license_url.replace("https://", "http://").rstrip("/")] = license_id
-
-ARXIV_ID = re.compile(r"(?:[0-9]{4}\.[0-9]{4,5}|[a-z][a-z.-]*/[0-9]{7})(?:v[1-9][0-9]*)?")
+LICENSE_IDS = {license_id.lower(): license_id for license_id in LICENSE_URLS}
+LICENSE_PATHS = {
+    urlsplit(url).path.rstrip("/") + suffix: license_id
+    for license_id, url in LICENSE_URLS.items()
+    for suffix in ("", "/", "/deed.en", "/legalcode")
+}
+ASTRONOMY_CATEGORIES = frozenset(
+    ("astro-ph", "astro-ph.CO", "astro-ph.EP", "astro-ph.GA", "astro-ph.HE", "astro-ph.IM", "astro-ph.SR")
+)
+ARXIV_HOSTS = frozenset(("arxiv.org", "www.arxiv.org", "export.arxiv.org"))
+YEAR_MONTH = r"[0-9]{2}(?:0[1-9]|1[0-2])"
+ARXIV_ID = re.compile(
+    rf"(?:{YEAR_MONTH}\.[0-9]{{4,5}}|[a-z]+(?:-[a-z]+)*(?:\.[a-zA-Z]{{2}})?/"
+    rf"{YEAR_MONTH}[0-9]{{3}})(?:v[1-9][0-9]*)?"
+)
+ARXIV_PATH = re.compile(r"/(abs|pdf|html|format)/(.+?)/?")
+ARXIV_VERSION = re.compile(r"v[1-9][0-9]*$")
+HOST_LABEL = re.compile(r"[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?")
+URL_BAD_CHAR = re.compile(r'[<>"\\^`{|}]|%(?![0-9a-fA-F]{2})')
 
 
 def normalized(value: object) -> str:
@@ -37,35 +49,93 @@ def astronomy_categories(value: object) -> list[str]:
         value = value.split()
     if not isinstance(value, list):
         return []
-    return sorted({
-        category for category in value
-        if isinstance(category, str)
-        and re.fullmatch(r"astro-ph(?:\.[A-Z]{2})?", category)
-    })
+    return sorted({category for category in value if isinstance(category, str) and category in ASTRONOMY_CATEGORIES})
+
+
+def has_controls(value: str) -> bool:
+    return any(ord(character) < 32 or 127 <= ord(character) <= 159 for character in value)
+
+
+def http_url(value: str) -> SplitResult | None:
+    """Reject malformed URLs before urlsplit can discard invalid characters."""
+    if has_controls(value) or any(character.isspace() for character in value) or URL_BAD_CHAR.search(value):
+        return None
+    try:
+        parts = urlsplit(value)
+        host = parts.hostname
+        if parts.scheme not in {"http", "https"} or not host or parts.username is not None:
+            return None
+        port = parts.port
+        if ":" in host:
+            authority = f"[{host}]"
+        else:
+            ascii_host = host.removesuffix(".").encode("idna").decode("ascii")
+            if len(ascii_host) > 253 or not all(HOST_LABEL.fullmatch(label) for label in ascii_host.split(".")):
+                return None
+            authority = host
+        given_host = parts.netloc if port is None else parts.netloc.rsplit(":", 1)[0]
+        if given_host.lower() == authority.lower():
+            return parts
+    except ValueError:
+        pass
+    return None
+
+
+def license_for(value: object) -> str | None:
+    if not isinstance(value, str):
+        return None
+    value = value.strip()
+    if license_id := LICENSE_IDS.get(value.lower()):
+        return license_id
+    parts = http_url(value)
+    if parts and parts.netloc.lower() == "creativecommons.org" and not (parts.query or parts.fragment):
+        return LICENSE_PATHS.get(parts.path)
+    return None
 
 
 def source_for(record: dict, arxiv: bool) -> tuple[str, str]:
+    """Return the supplied source and its identity, or a skip reason."""
     source = record.get("source")
-    if source is None and arxiv:
-        identifier = normalized(record.get("id"))
-        if ARXIV_ID.fullmatch(identifier):
-            source = f"https://arxiv.org/abs/{identifier}"
+    raw_id = record.get("id") if arxiv else None
+    input_id = raw_id.strip() if isinstance(raw_id, str) else ""
+    if source is None or (isinstance(source, str) and not source.strip()):
+        if raw_id is None or raw_id == "":
+            return "", "missing_attribution"
+        if not ARXIV_ID.fullmatch(input_id):
+            return "", "invalid_source"
+        source = f"https://arxiv.org/abs/{input_id}"
     if not isinstance(source, str):
-        return "", ""
+        return "", "invalid_source"
     source = source.strip()
-    if not source or any(character.isspace() for character in source):
-        return "", ""
-    try:
-        parsed = urlsplit(source)
-        if parsed.scheme not in {"http", "https"} or not parsed.hostname or parsed.username is not None:
-            return "", ""
-    except ValueError:
-        return "", ""
-    identifier = parsed.path.removeprefix("/abs/")
-    if parsed.hostname == "arxiv.org" and parsed.path.startswith("/abs/") and ARXIV_ID.fullmatch(identifier):
-        unversioned = re.sub(r"v[1-9][0-9]*$", "", identifier)
+    parts = http_url(source)
+    if parts is None:
+        return "", "invalid_source"
+    authority = parts.netloc.lower()
+    default_port = 443 if parts.scheme == "https" else 80
+    if parts.port == default_port:
+        authority = authority.rsplit(":", 1)[0]
+    if parts.hostname.removesuffix(".") in ARXIV_HOSTS:
+        if parts.port not in (None, default_port):
+            return "", "invalid_source"
+        match = ARXIV_PATH.fullmatch(parts.path)
+        if not match:
+            return "", "invalid_source"
+        identifier = match[2].removesuffix(".pdf") if match[1] == "pdf" else match[2]
+        if not ARXIV_ID.fullmatch(identifier):
+            return "", "invalid_source"
+        unversioned = ARXIV_VERSION.sub("", identifier)
+        if raw_id is not None and raw_id != "":
+            same_work = ARXIV_ID.fullmatch(input_id) and ARXIV_VERSION.sub("", input_id) == unversioned
+            conflicting_versions = (
+                identifier != unversioned and input_id != unversioned and identifier != input_id
+            )
+            if not same_work or conflicting_versions:
+                return "", "invalid_source"
+            if identifier == unversioned and input_id != unversioned:
+                source = f"https://arxiv.org/abs/{input_id}"
         return source, f"https://arxiv.org/abs/{unversioned}"
-    return source, source
+    identity = parts._replace(netloc=authority, path=parts.path or "/").geturl()
+    return source, identity
 
 
 def attribution_authors(value: object) -> str | list[str]:
@@ -81,15 +151,23 @@ def passage_from(record: object, min_words: int, arxiv: bool) -> tuple[str, dict
     categories = astronomy_categories(record.get("categories"))
     if not categories:
         return "", {}, "outside_astronomy"
-    license_name = normalized(record.get("license")).lower().rstrip("/")
-    license_id = LICENSE_IDS.get(license_name)
+    license_id = license_for(record.get("license"))
     if not license_id:
         return "", {}, "unsupported_license"
     source, source_key = source_for(record, arxiv)
-    title = normalized(record.get("title"))
-    authors = attribution_authors(record.get("authors"))
-    attribution = normalized(record.get("attribution"))
-    if not source or (license_id == "CC-BY-4.0" and not (title and authors)):
+    if not source:
+        return "", {}, source_key
+    raw_title, raw_authors, raw_attribution = (record.get(field) for field in ("title", "authors", "attribution"))
+    if any(value is not None and not isinstance(value, str) for value in (raw_title, raw_attribution)):
+        return "", {}, "invalid_attribution"
+    if raw_authors is not None and not isinstance(raw_authors, (str, list)):
+        return "", {}, "invalid_attribution"
+    title = normalized(raw_title)
+    authors = attribution_authors(raw_authors)
+    attribution = normalized(raw_attribution)
+    if isinstance(raw_authors, list) and raw_authors and not authors:
+        return "", {}, "invalid_attribution"
+    if license_id == "CC-BY-4.0" and not (title and authors):
         return "", {}, "missing_attribution"
     passage = normalized(record.get("text", record.get("abstract")))
     if not passage:
@@ -97,6 +175,9 @@ def passage_from(record: object, min_words: int, arxiv: bool) -> tuple[str, dict
     words = len(passage.split())
     if words < min_words:
         return "", {}, "too_short"
+    names = [authors] if isinstance(authors, str) else authors
+    if any(has_controls(value) for value in (passage, title, attribution, *names)):
+        return "", {}, "invalid_characters"
     try:
         digest = hashlib.sha256(passage.encode("utf-8")).hexdigest()
         json.dumps([source, title, authors, attribution], ensure_ascii=False).encode("utf-8")
@@ -118,12 +199,26 @@ def passage_from(record: object, min_words: int, arxiv: bool) -> tuple[str, dict
     return passage, provenance, source_key
 
 
+def unique_fields(pairs: list[tuple[str, object]]) -> dict:
+    record = {}
+    for key, value in pairs:
+        if key in record:
+            raise ValueError("Duplicate JSON key")
+        record[key] = value
+    return record
+
+
+def reject_constant(value: str) -> None:
+    raise ValueError(f"Invalid JSON constant {value}")
+
+
 def prepare(input_path: Path, output_dir: Path, min_words: int, arxiv: bool) -> dict:
     skipped = Counter()
     categories = Counter()
     licenses = Counter()
-    seen_digests: set[str] = set()
-    seen_sources: set[str] = set()
+    seen_digests: dict[str, tuple[str, bytes]] = {}
+    seen_sources: dict[str, tuple[str, bytes]] = {}
+    duplicate_details = Counter()
     total_words = 0
     created_files = []
 
@@ -133,7 +228,7 @@ def prepare(input_path: Path, output_dir: Path, min_words: int, arxiv: bool) -> 
         created_files.append(path)
         return file
 
-    with input_path.open(encoding="utf-8") as source:
+    with input_path.open(encoding="utf-8-sig") as source:
         output_dir.mkdir()
         try:
             with (
@@ -142,8 +237,8 @@ def prepare(input_path: Path, output_dir: Path, min_words: int, arxiv: bool) -> 
             ):
                 for line_number, line in enumerate(source, start=1):
                     try:
-                        record = json.loads(line)
-                    except json.JSONDecodeError:
+                        record = json.loads(line, object_pairs_hook=unique_fields, parse_constant=reject_constant)
+                    except (ValueError, RecursionError):
                         skipped["invalid_json" if line.strip() else "blank_line"] += 1
                         continue
                     passage, provenance, source_key_or_reason = passage_from(record, min_words, arxiv)
@@ -151,11 +246,28 @@ def prepare(input_path: Path, output_dir: Path, min_words: int, arxiv: bool) -> 
                         skipped[source_key_or_reason] += 1
                         continue
                     digest = provenance["sha256"]
-                    if digest in seen_digests or source_key_or_reason in seen_sources:
+                    by_text = seen_digests.get(digest)
+                    by_source = seen_sources.get(source_key_or_reason)
+                    authors = provenance["authors"]
+                    if isinstance(authors, str):
+                        authors = [authors] if authors else []
+                    credit = json.dumps([provenance["title"], authors, provenance.get("attribution", "")])
+                    metadata = (provenance["license"], hashlib.sha256(credit.encode("utf-8")).digest())
+                    if by_text or by_source:
+                        # Reserve this work even if its first eligible version
+                        # duplicates a passage retained under another source.
+                        seen_sources.setdefault(source_key_or_reason, metadata)
                         skipped["duplicate"] += 1
+                        kind = "text_and_source" if by_text and by_source else "text" if by_text else "source"
+                        duplicate_details[kind] += 1
+                        matches = [existing for existing in (by_text, by_source) if existing]
+                        if any(existing[0] != metadata[0] for existing in matches):
+                            duplicate_details["different_license"] += 1
+                        if any(existing[1] != metadata[1] for existing in matches):
+                            duplicate_details["different_credit"] += 1
                         continue
-                    seen_digests.add(digest)
-                    seen_sources.add(source_key_or_reason)
+                    seen_digests[digest] = metadata
+                    seen_sources[source_key_or_reason] = metadata
                     total_words += provenance["words"]
                     categories.update(provenance["categories"])
                     licenses[provenance["license"]] += 1
@@ -167,6 +279,7 @@ def prepare(input_path: Path, output_dir: Path, min_words: int, arxiv: bool) -> 
                 "input_lines": sum(skipped.values()) + len(seen_digests),
                 "accepted": len(seen_digests),
                 "skipped": dict(skipped),
+                "duplicate_details": dict(duplicate_details),
                 "words": total_words,
                 "categories": dict(categories),
                 "licenses": dict(licenses),
