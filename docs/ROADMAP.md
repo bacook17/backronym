@@ -39,7 +39,7 @@ See [where people will use BACKRONYM](ENDPOINTS.md) for the shared workflow and 
 
 ## Next work
 
-- [ ] Help researchers disambiguate a method and its subject by locking both phrases. Test competing targets on new briefs.
+- [ ] Test whether a short clarification helps researchers resolve indirect references when both the method and object are locked. Try new briefs with competing targets.
 - [ ] Improve variety and let users pin a phrase to particular target letters.
 - [ ] Measure memory and time to a useful name on a reference laptop with a suitable local model.
 - [ ] Show an editable brief extracted from a local PDF. Keep all text on the device.
