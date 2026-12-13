@@ -1,8 +1,10 @@
 """Generate astronomy project names from a description using local vocabulary."""
 
 import re
+from collections import Counter
 from collections.abc import Iterable
 
+from .align import matches_constraints
 from .types import Request
 
 
@@ -40,6 +42,10 @@ _METHOD_MODIFIERS = {
     "ray tracing": "Ray-Traced",
     "adaptive optics": "Adaptive Optics",
 }
+
+# A field can qualify a result associated with it, without claiming that the
+# field itself is what the project estimates or measures.
+_FIELDS = re.compile(r"for (?:(?:weak|strong) )?(?:gravitational )?(lensing|microlensing)\b")
 
 _SUBJECTS = (
     (
@@ -104,6 +110,7 @@ _ACTIVITIES = (
     (r"search(?:es|ing)?(?:\s+for)?|find(?:s|ing)?", "Finding",
      ("Search", "Identification", "Survey", "Census")),
     (r"detect(?:s|ing|ion)?", "Detecting", ("Detection", "Identification", "Search")),
+    (r"deblend(?:s|ing)?", "Deblending", ("Deblending",)),
     (r"identif(?:y|ies|ying|ication)", "Identifying", ("Identification", "Detection")),
     (r"map(?:s|ping)?|atlas", "Mapping", ("Mapping", "Map", "Atlas")),
     (r"survey(?:s|ing)?", "Surveying", ("Survey", "Census", "Catalog")),
@@ -120,6 +127,7 @@ _ACTIVITIES = (
     (r"reconstruct(?:s|ing|ion)?", "Reconstructing", ("Reconstruction",)),
     (r"calibrat(?:e|es|ing|ion)", "Calibrating", ("Calibration",)),
     (r"track(?:s|ing)?", "Tracking", ("Tracking",)),
+    (r"monitor(?:s|ing)?", "Monitoring", ("Monitoring",)),
     (r"extract(?:s|ing|ion)?", "Extracting", ("Extraction",)),
     (r"reduc(?:e|es|ing|tion)", "Reducing", ("Reduction", "Processing")),
     (r"compar(?:e|es|ing|ison)", "Comparing", ("Comparison",)),
@@ -128,12 +136,14 @@ _ACTIVITIES = (
 )
 
 _SOFTWARE = re.compile(r"\b(?:software|packages?|libraries|library|toolkits?|tools?|frameworks?|pipelines?|code)\b")
-_PLATFORMS = ("Python", "Julia", "MATLAB", "Rust", "Fortran")
-_LINKS = frozenset("a an and at by for from in of on the to using via with".split())
-_WORD = re.compile(r"[^\W_]+(?:[-'][^\W_]+)*")
+_PLATFORMS = ("Python", "Julia", "MATLAB", "Rust", "Fortran", "C++", "C#")
+_LINKS = frozenset("a an and as at by for from in into of on or the to via with".split())
+_WORD = re.compile(r"c(?:\+\+|#)(?!\w)|[^\W_]+(?:[-'][^\W_]+)*", re.IGNORECASE)
 _RELATION = r"\b(?:using|via|with|in|on|around|from|across|through|towards?|at|for|of|to|by)\b"
 _END_TOPIC = re.compile(rf"\s+(?:{_RELATION}|\band\b|\bthat\b|\bwhich\b)\s+")
 _END_DETAIL = re.compile(r"\s+\b(?:using|via|with|from|through|for|to|by|and|which|that)\b\s+")
+_END_METHOD = re.compile(rf"\s+(?:{_RELATION}|\bwhich\b|\bthat\b)\s+")
+_NEGATED = re.compile(r"\b(?:without|rather than|instead of|not|no|never|cannot|\w+n't)\b")
 _GENERIC = frozenset("analysis astronomical astronomy data method model models project research study work".split())
 _SINGULAR_HEADS = {
     "axes": "axis",
@@ -150,6 +160,23 @@ def _contains(text: str, phrase: str) -> bool:
     return f" {phrase.casefold()} " in f" {text} "
 
 
+def _affirmed(sentence: str) -> str:
+    """Keep the affirmative text before an explicitly excluded alternative."""
+    text = " ".join(_WORD.findall(sentence.casefold().replace("’", "'")))
+    negative = _NEGATED.search(text)
+    if negative is None:
+        return text
+    if negative.group() in {"without", "rather than", "instead of"}:
+        return text[:negative.start()].rstrip()
+    return ""
+
+
+def _clauses(description: str) -> Iterable[str]:
+    for sentence in re.split(r"[.!?;\n]|\bbut\b", description, flags=re.IGNORECASE):
+        if text := _affirmed(sentence):
+            yield text
+
+
 def _mention_forms(phrase: str) -> Iterable[str]:
     yield phrase
     for expanded, short in _ABBREVIATIONS:
@@ -159,7 +186,10 @@ def _mention_forms(phrase: str) -> Iterable[str]:
 
 def _topic(fragment: str, max_words: int = 7) -> str:
     phrase = re.sub(r"^(?:\b(?:a|an|the|new|our|their)\b\s+)+", "", fragment.strip())
-    if 1 <= len(phrase.split()) <= max_words and phrase not in _GENERIC:
+    words = phrase.split()
+    if words and words[-1] in _LINKS:
+        return ""
+    if 1 <= len(words) <= max_words and phrase not in _GENERIC:
         return phrase
     return ""
 
@@ -207,16 +237,19 @@ def _rough_cost(phrase: str, target: str) -> tuple[int, int]:
     """Estimate internal letters and skip costs without validating an alignment."""
     folded = phrase.casefold()
     letters = iter(folded)
-    if not all(char in letters for char in target):
+    if not folded.startswith(target[0]) or not all(char in letters for char in target):
         return len(target) + 1, 0
     words = re.findall(r"[^\W\d_]+", folded)
-    states = {0: (0, 0)}
-    for word in words:
+    states: dict[int, tuple[int, int]] = {}
+    for word_index, word in enumerate(words):
         skip = int(word not in _LINKS)
         # An unused content word contributes a skip. Once a word has been
         # entered, subsequent selected characters in it cost internal letters.
         used: dict[int, tuple[int, int]] = {}
         for index, char in enumerate(word):
+            if word_index == 0 and index == 0:
+                used[1] = (0, 0)
+                continue
             for matched in range(len(target) - 1, -1, -1):
                 if char != target[matched]:
                     continue
@@ -237,27 +270,40 @@ def _rough_cost(phrase: str, target: str) -> tuple[int, int]:
     return states.get(len(target), (len(target) + 1, len(words)))
 
 
-def _source_options(description: str) -> tuple[
-    dict[str, int], dict[str, int], dict[str, int], list[tuple[int, str, tuple[str, ...]]]
+def _source_options(clauses: list[str]) -> tuple[
+    dict[str, int], dict[str, int], dict[str, int],
+    list[tuple[tuple[int, int], str, tuple[str, ...]]], dict[str, set[str]],
 ]:
     topics: dict[str, int] = {}
     methods: dict[str, int] = {}
     details: dict[str, int] = {}
     activities = []
-    for sentence_number, sentence in enumerate(re.split(r"[.!?;\n]", description)):
-        text = " ".join(_WORD.findall(sentence.casefold()))
-        if not text:
-            continue
-        action_starts = set()
+    activity_topics: dict[str, set[str]] = {}
+    for sentence_number, text in enumerate(clauses):
+        action_starts = {}
         for pattern, verb, nouns in _ACTIVITIES:
             match = re.search(rf"\b(?:{pattern})\b", text)
             if match:
-                action_starts.add(match.start())
-                tail = re.sub(r"^\s*(?:of|for)\s+", "", text[match.end():])
-                subject = _topic(_END_TOPIC.split(tail, maxsplit=1)[0])
-                position = sentence_number * len(description) + match.start()
+                action_starts[match.start()] = match.end()
+                tail = re.sub(r"^\s*(?:of|for)\s+", "", text[match.end():]).strip()
+                subject_fragment = _END_TOPIC.split(tail, maxsplit=1)[0]
+                subject = _topic(subject_fragment)
+                position = (sentence_number, match.start())
                 activities.append((position, verb, nouns))
                 _record(topics, subject, 13)
+                if subject:
+                    subjects = activity_topics.setdefault(verb, set())
+                    subjects.add(subject)
+                    context = tail[len(subject_fragment):].strip()
+                    if field := _FIELDS.match(context):
+                        qualified = f"{field[1]} {subject}"
+                        subjects.add(qualified)
+                        _record(topics, qualified, 15)
+                    if verb == "Fitting" and context.startswith("to "):
+                        fitted = _topic(_END_TOPIC.split(context[3:], maxsplit=1)[0])
+                        if fitted:
+                            subjects.add(fitted)
+                            _record(topics, fitted, 13)
         for group in _SUBJECTS:
             matches = [term for term in group if _contains(text, term)]
             if matches:
@@ -271,14 +317,18 @@ def _source_options(description: str) -> tuple[
         for match in re.finditer(_RELATION, text):
             relation = match.group()
             fragment = text[match.end():].strip()
+            start = len(text) - len(fragment)
             if relation in {"using", "via", "with"}:
-                _record(methods, _topic(_END_TOPIC.split(fragment, maxsplit=1)[0]), 5)
+                _record(methods, _topic(_END_METHOD.split(fragment, maxsplit=1)[0]), 5)
+            if relation in {"using", "via", "with", "by"}:
+                if end := action_starts.get(start):
+                    argument = _topic(_END_METHOD.split(text[end:].strip(), maxsplit=1)[0])
+                    _record(methods, argument, 6)
             elif relation in {"in", "on", "around", "from", "across", "toward", "towards", "at"}:
                 placement = _topic(_END_DETAIL.split(fragment, maxsplit=1)[0])
                 if placement and not re.match(r"^(?:a|the|some|various)$", placement):
                     _record(details, f"{relation} {placement}", 6)
             elif relation in {"of", "for"}:
-                start = len(text) - len(fragment)
                 if start not in action_starts:
                     lead = _END_TOPIC.split(fragment, maxsplit=1)[0]
                     subject = _topic(lead)
@@ -292,14 +342,18 @@ def _source_options(description: str) -> tuple[
         if not topics:
             _record(topics, _topic(_END_TOPIC.split(text, maxsplit=1)[0]), 5)
 
-    source_words = {word.casefold() for word in _WORD.findall(description)}
+    source_words = set(" ".join(clauses).split())
     for platform in _PLATFORMS:
         if platform.casefold() in source_words:
             _record(details, f"in {platform.lower()}", 6)
     unique_activities = {}
     for activity in sorted(activities, key=lambda activity: activity[0]):
         unique_activities.setdefault(activity[1], activity)
-    return topics, methods, details, list(unique_activities.values())[:3]
+    for subjects in activity_topics.values():
+        for group in _SUBJECTS:
+            if subjects.intersection(term.casefold() for term in group):
+                subjects.update(term.casefold() for term in group)
+    return topics, methods, details, list(unique_activities.values())[:3], activity_topics
 
 
 def propose(request: Request) -> list[str]:
@@ -308,10 +362,10 @@ def propose(request: Request) -> list[str]:
     target = request.target.lower()
     if not re.fullmatch(r"[a-z]{2,16}", target):
         return []
-    topics, methods, details, activities = _source_options(source)
+    clauses = list(_clauses(source))
+    topics, methods, details, activities, activity_topics = _source_options(clauses)
     locks = tuple(lock.strip() for lock in request.locks if lock.strip())
     lock_keys = {lock.casefold() for lock in locks}
-    banned = {word.casefold() for word in request.banned}
     capitals = {
         word.casefold(): word
         for word in _WORD.findall(source)
@@ -332,10 +386,8 @@ def propose(request: Request) -> list[str]:
         else:
             _record(topics, key, 17)
 
-    if not activities:
-        activities = [(0, "", ("",))]
-    software = bool(_SOFTWARE.search(source.casefold()))
-    instruments = ("Framework", "Toolkit", "Pipeline", "Package") if software else ()
+    software = bool(_SOFTWARE.search(" ".join(clauses)))
+    instruments = ("Framework", "Toolkit", "Package") if software else ()
     modifiers = list(dict.fromkeys(
         _METHOD_MODIFIERS[method] for method in methods if method in _METHOD_MODIFIERS
     ))[:3]
@@ -345,6 +397,8 @@ def propose(request: Request) -> list[str]:
             _record(bases, mention, weight)
             compound = mention if mention.casefold() in lock_keys else _compound(mention)
             for position, (_, verb, nouns) in enumerate(activities):
+                if subject not in activity_topics.get(verb, ()):
+                    continue
                 benefit = weight + 6 - position
                 if verb:
                     _record(bases, f"{verb} {mention}", benefit)
@@ -363,14 +417,20 @@ def propose(request: Request) -> list[str]:
                 _record(bases, f"{instrument} for {mention}", weight + 1)
 
     drafts: dict[str, int] = {}
-    for sentence in re.split(r"[.!?;\n]", source):
+    for sentence in clauses:
         # A concise brief may already read as a title, including coordinated
         # topics that the shorter topic fragments would otherwise split.
-        title = _topic(" ".join(_WORD.findall(sentence.casefold())), max_words=16)
+        title = _topic(sentence, max_words=16)
         _record(drafts, title, 16)
 
     suffixes = _ranked(details, 8)
     techniques = _ranked(methods, 4)
+    for _, verb, nouns in activities:
+        for option, weight in techniques:
+            for label in dict.fromkeys((verb, *nouns[:1])):
+                if label:
+                    for relation in ("with", "using", "via"):
+                        _record(drafts, f"{label} {relation} {option}", weight + 7)
     for base, weight in _ranked(bases, 120):
         _record(drafts, base, weight)
         for detail, detail_weight in suffixes:
@@ -386,6 +446,9 @@ def propose(request: Request) -> list[str]:
                 _record(drafts, f"{base} with {method} {detail}", weight + method_weight + detail_weight)
 
     scored = []
+    locked_words = Counter(
+        _compound(word) for lock in locks for word in _WORD.findall(lock.casefold())
+    )
     for draft, weight in drafts.items():
         if not draft or len(draft) > 256:
             continue
@@ -400,7 +463,13 @@ def propose(request: Request) -> list[str]:
         for variant in variants:
             for lock in locks:
                 variant = re.sub(rf"(?<!\w){re.escape(lock)}(?!\w)", lambda _: lock, variant, flags=re.IGNORECASE)
-            if banned.intersection(word.casefold() for word in _WORD.findall(variant)):
+            if not matches_constraints(variant, locks, request.banned):
+                continue
+            words = [
+                _compound(word) for word in _WORD.findall(variant.casefold())
+                if word not in _LINKS
+            ]
+            if any(count > max(1, locked_words[word]) for word, count in Counter(words).items()):
                 continue
             internal, skipped = _rough_cost(variant, target)
             if internal > len(target):
@@ -408,9 +477,11 @@ def propose(request: Request) -> list[str]:
             overflow = max(0, internal - request.max_internal) if request.max_internal is not None else 0
             if request.max_internal == 0:
                 overflow += skipped
-            missing_count = sum(not _contains(variant.casefold(), lock) for lock in locks)
             score = weight - 5 * internal - 4 * skipped - 2 * (variant != name and len(missing) == 1)
-            scored.append(((missing_count, overflow, -score, len(variant), variant), variant))
+            scored.append(((overflow, -score, len(variant), variant), variant, tuple(words)))
 
     scored.sort()
-    return list(dict.fromkeys(phrase for _, phrase in scored))[:_MAX_DRAFTS]
+    shortlist = {}
+    for _, phrase, words in scored:
+        shortlist.setdefault(words, phrase)
+    return list(shortlist.values())[:_MAX_DRAFTS]
