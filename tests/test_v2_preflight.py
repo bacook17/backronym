@@ -1,11 +1,13 @@
+from io import StringIO
 from pathlib import Path
 import sys
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 
 TOOLS = Path(__file__).resolve().parents[1] / "tools"
 with patch.object(sys, "path", [str(TOOLS), *sys.path]):
+    import v2_preflight
     from v2_preflight import measure, summarize
 
 
@@ -21,6 +23,24 @@ class Chat:
 
 
 class TokenizerPreflight(unittest.TestCase):
+    def test_direct_requires_prose(self):
+        argv = ["v2_preflight.py", str(TOOLS), "--max-length", "128", "--direct"]
+        with (patch.object(sys, "argv", argv), patch.object(sys, "stderr", new_callable=StringIO) as error,
+              self.assertRaises(SystemExit)):
+            v2_preflight.main()
+        self.assertIn("--direct requires --prose", error.getvalue())
+
+    def test_prose_selection_is_explicit(self):
+        argv = ["v2_preflight.py", str(TOOLS), "--max-length", "128", "--prose", "splits"]
+        for flags in ([], ["--direct"]):
+            with (self.subTest(flags=flags), patch.object(sys, "argv", argv + flags),
+                  patch.dict(sys.modules, {"transformers": Mock()}),
+                  patch.object(v2_preflight, "ReviewedProse", side_effect=ValueError("unverified")) as reader,
+                  patch.object(sys, "stderr", new_callable=StringIO) as error, self.assertRaises(SystemExit)):
+                v2_preflight.main()
+            reader.assert_called_once_with(Path("splits"), direct=bool(flags))
+            self.assertIn("unverified", error.getvalue())
+
     def test_blank_block_is_masked_only_with_explicit_option(self):
         row = {"messages": [{"role": r, "content": "abc"} for r in ("system", "user", "assistant")]}
         with self.assertRaisesRegex(ValueError, "preserve"):

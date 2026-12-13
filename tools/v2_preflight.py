@@ -44,10 +44,13 @@ def main():
     parser.add_argument("--naming", type=Path, default=NAMING)
     parser.add_argument("--projects", type=Path, default=PROJECTS, help="local projects reserved for evaluation")
     parser.add_argument("--prose", type=Path, help="optional reviewed split directory")
+    parser.add_argument("--direct", action="store_true", help="check --prose against the direct arXiv pilot")
     parser.add_argument("--max-length", type=int, required=True, help="reject longer sequences without clipping")
     parser.add_argument("--disable-thinking", action="store_true",
                         help="pass enable_thinking=False to both chat template calls")
     args = parser.parse_args()
+    if args.direct and args.prose is None:
+        parser.error("--direct requires --prose.")
     try:
         import transformers
         if not args.tokenizer.is_dir():
@@ -58,7 +61,7 @@ def main():
         if not tokenizer.is_fast:
             parser.error("A fast tokenizer is required to fingerprint the vocabulary.")
         result = measure(tokenizer, naming_rows(args.naming, evaluation_projects(args.projects)),
-                         ReviewedProse(args.prose) if args.prose else None,
+                         ReviewedProse(args.prose, direct=args.direct) if args.prose else None,
                          max_length=args.max_length, disable_thinking=args.disable_thinking)
         result["tokenizer"] = {
             "class": type(tokenizer).__name__, "transformers": transformers.__version__,
