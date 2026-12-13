@@ -4,6 +4,7 @@ import argparse
 from hashlib import sha256
 import json
 from pathlib import Path
+import sqlite3
 import sys
 from time import monotonic
 
@@ -12,19 +13,21 @@ from backronym.models import _load_model
 from v2 import PROJECTS, evaluation_projects, prompts
 from v2_initials import compile_grammar
 from v2_template import match_template
+from v2_progress import journal, publish
 
 
-def record(model, projects, stage, checkpoint, *, progress=None, demonstrations=False, initials=False, tokenizer=None):
+def record(model, projects, stage, checkpoint, *, progress=None, demonstrations=False,
+           initials=False, tokenizer=None, runtime=None, log=None):
     suite = prompts(projects, demonstrations=demonstrations, initials=initials)
     prior = model.chat_handler if tokenizer is not None else None
     try:
-        return _record(model, projects, stage, checkpoint, suite, progress, initials, tokenizer)
+        return _record(model, projects, stage, checkpoint, suite, progress, initials, tokenizer, runtime, log)
     finally:
         if tokenizer is not None:
             model.chat_handler = prior
 
 
-def _record(model, projects, stage, checkpoint, suite, progress, initials, tokenizer):
+def _record(model, projects, stage, checkpoint, suite, progress, initials, tokenizer, runtime, log):
     settings = {"temperature": 0.4, "max_tokens": 896, "seed": 42}
     run = {"suite_sha256": suite["suite_sha256"], "stage": stage, "checkpoint": checkpoint,
            "prompt": suite["prompt"], "usage": {},
@@ -35,13 +38,28 @@ def _record(model, projects, stage, checkpoint, suite, progress, initials, token
     if initials:
         grammars = {k: compile_grammar(rule["schema"]) for k, rule in suite["rules"].items()}
         run["grammar_sha256"] = {k: pair[1] for k, pair in grammars.items()}
+    if runtime is not None:
+        run["runtime"] = runtime
+    if log is not None:
+        log.start(run, list(suite["cases"]))
     for number, project in enumerate(projects, 1):
+        key = project["target"]
+        if key in run["replies"]:
+            if progress:
+                state = "interrupted" if run["failures"].get(key) == "Interrupted" else "recorded"
+                progress(f"Project {number}/{len(projects)} already {state}, skipping")
+            continue
         if progress:
             progress(f"Starting project {number}/{len(projects)}")
-        key = project["target"]
         schema = suite["rules"][key]["schema"]
         output = ({"grammar": grammars[key][0]} if initials else
                   {"response_format": {"type": "json_object", "schema": schema}})
+        if log is not None:
+            # Reserve the attempt before inference. A crash cannot earn a retry.
+            run["replies"][key] = None
+            run["failures"][key] = "Interrupted"
+            log.save(run)
+            del run["failures"][key]
         start = monotonic()
         try:
             response = model.create_chat_completion(
@@ -55,6 +73,8 @@ def _record(model, projects, stage, checkpoint, suite, progress, initials, token
                     if type(usage.get(name)) is int and usage[name] >= 0
                 }
             reply = hosted._completion(response)
+            # Reject nonfinite numbers and unpaired surrogates before saving.
+            json.dumps(reply, ensure_ascii=False, allow_nan=False).encode("utf-8")
         except hosted.HostedError as error:
             reply = None
             run["failures"][key] = str(error)
@@ -64,6 +84,8 @@ def _record(model, projects, stage, checkpoint, suite, progress, initials, token
             run["failures"][key] = type(error).__name__
         run["replies"][key] = reply
         run["seconds"][key] = round(monotonic() - start, 3)
+        if log is not None:
+            log.save(run)
         if progress:
             status = "failed" if reply is None else "received"
             progress(f"Project {number}/{len(projects)} {status} in {run['seconds'][key]:.1f}s")
@@ -75,6 +97,7 @@ def main():
     parser.add_argument("model", type=Path, help="trusted local GGUF file")
     parser.add_argument("stage", choices=("base", "astronomy", "naming", "combined"))
     parser.add_argument("output", type=Path, help="new private JSON file under data/")
+    parser.add_argument("--resume", action="store_true", help="continue the same interrupted recording")
     parser.add_argument("--projects", type=Path, default=PROJECTS, help="local evaluation suite")
     parser.add_argument("--match-tokenizer", type=Path,
                         help="verify against a trusted local naming tokenizer with thinking disabled")
@@ -89,22 +112,25 @@ def main():
         projects = evaluation_projects(args.projects)
     except (OSError, TypeError, KeyError, ValueError) as error:
         parser.error(str(error))
-    if args.output.exists():
-        parser.error("Choose a fresh output path.")
+    partial = args.output.with_name(args.output.name + ".progress")
+    if args.output.exists() or partial.exists() != args.resume:
+        parser.error("Choose a fresh output or use --resume with an unfinished recording.")
     h = sha256()
     with args.model.open("rb") as source:
         for chunk in iter(lambda: source.read(1024 * 1024), b""):
             h.update(chunk)
     model = _load_model(str(args.model.resolve()))
-    try:
-        run = record(model, projects, args.stage, h.hexdigest(), demonstrations=args.demonstrations, initials=args.initials,
-                     tokenizer=args.match_tokenizer, progress=lambda text: print(text, file=sys.stderr, flush=True))
-    except (OSError, TypeError, KeyError, ValueError, ImportError, RuntimeError) as error:
-        parser.error(f"Cannot record local run ({type(error).__name__}). Verify tokenizer, template and context.")
     import llama_cpp
-    run["runtime"] = {"llama_cpp": llama_cpp.__version__, "context": model.n_ctx()}
-    with args.output.open("x", encoding="utf-8") as output:
-        json.dump(run, output, indent=2, ensure_ascii=False)
+    runtime = {"llama_cpp": llama_cpp.__version__, "context": model.n_ctx()}
+    try:
+        with journal(args.output, resume=args.resume) as log:
+            run = record(model, projects, args.stage, h.hexdigest(),
+                         demonstrations=args.demonstrations, initials=args.initials,
+                         tokenizer=args.match_tokenizer, runtime=runtime, log=log,
+                         progress=lambda text: print(text, file=sys.stderr, flush=True))
+            publish(args.output, run)
+    except (OSError, TypeError, KeyError, ValueError, ImportError, RuntimeError, sqlite3.Error) as error:
+        parser.error(f"Cannot record local run ({type(error).__name__}). Check settings and private progress.")
 
 
 if __name__ == "__main__":
