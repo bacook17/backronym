@@ -1,9 +1,10 @@
 # V1 verification
 
-On 13 December 2026 we first tested the software at [4f5ac01](https://github.com/bacook17/backronym/commit/4f5ac015d67fdc4d1f21359829585249e636266a).
-We repeated the local checks at [1b39701](https://github.com/bacook17/backronym/commit/1b397017a4d90cdff34edb755920a720e46da421)
-after improving the CLI confirmation and browser feedback on incomplete reviews.
-The project is in private testing. No public release or trained model is implied.
+**13 December 2026 · private development build.** The software is ready
+for [account testing](#remaining-verification). The Python package and
+plugins have new development versions so a previous private install can
+be distinguished from this build. Nothing has been submitted
+to a package or plugin directory.
 
 ## What works
 
@@ -12,7 +13,7 @@ The project is in private testing. No public release or trained model is implied
 | Name generation and review | The [Python and browser request builders](HOSTED.md) produced byte-identical previews in 12 comparisons covering four model IDs. Both require explicit consent. | A matching request cannot guarantee a good model response. |
 | Spelling, scoring and revision | The library, hosted Python replay, packaged Skill and website agreed on 51 suggestions and one original across 11 cases. The [draft counts](HOSTED.md#how-many-drafts-survived) show 21 suggestions passed the spelling and phrase rules. The misleading original remained unscored. | These fixtures include deliberate failures and supplied ratings. They cannot predict a model’s success rate. |
 | Browser | Both workflows passed in Chromium at 1400, 390 and 320 pixels. Tests cover switching pages, retaining phrases, reviewing a request, selecting a result and disconnecting. | Simulated provider responses and phone viewports. No physical phone verification. |
-| Local installation | A fresh Linux environment installed a wheel, upgraded from the older development build, removed it and reinstalled it. The standalone archive ran without installed dependencies. | Both wheels use the same development version, so the upgrade required a forced reinstall. |
+| Local installation | A clean Linux environment upgraded from `0.1.0.dev0` to `0.1.0.dev1` without a forced reinstall. The installed command and standalone archive produced identical previews before and after removal and reinstallation. | These were local wheels. A public package index was never used. |
 | Assistant plugins | [Isolated Codex and Claude Code installations](SKILL.md#verify-explicit-activation-without-a-model) passed discovery, explicit activation, upgrades, checker replay and removal. | Scripted replies verified loading. Automatic selection by a live model is untested. |
 | Short briefs | [Two assistant trials](HOSTED-EXAMPLES.md) covered four invented projects, including a wrong measurement that still spelled the word. | No paid calls. The brief about exoplanet timing is fictional. |
 
@@ -21,8 +22,9 @@ The project is in private testing. No public release or trained model is implied
 In a development environment, install the checkout and follow the [website
 test setup](../web/README.md) for Node, jsdom and Playwright. Use `npm ci`
 as described there to install jsdom under `web/tests`. Without jsdom the
-Python suite skips its browser comparison. The repeat run passed 222 Python tests and
-16 browser tests. Two of the browser cases cover repeated originals and
+Python suite skips its browser comparison.
+
+At [2efdc55](https://github.com/bacook17/backronym/commit/2efdc55b4e9e710c9d1f67540060d2defd3f7389) the [checks](https://github.com/bacook17/backronym/actions/runs/49134040701) included 223 Python tests and 16 browser tests on Ubuntu with Python 3.12. Two of the browser cases cover repeated originals and
 incomplete reviews. The latest CLI tests also check the summary and cost
 warning beside the final confirmation.
 
@@ -45,10 +47,60 @@ python tools/build_skill.py dist/assistant
 python -ISB dist/backronym.pyz LENS 'Infer galaxy ellipticities from noisy shapes.' --openrouter openai/gpt-5.4-mini --preview
 ```
 
-Install the wheel with `python -m pip install PATH_TO_WHEEL`. Check the
-same preview with `backronym`, then uninstall with
-`python -m pip uninstall backronym`. Confirm the command is gone before
-reinstalling. Use the [Skill instructions](SKILL.md) in separate profiles.
+### Verify a private upgrade
+
+Use a POSIX shell at the repository root with Git history including
+`178ae92`, Python 3.10+, pip and setuptools 77.0.3 or newer. Run in a
+development environment. These commands build two wheels locally, then
+compare a free preview from an upgraded installation, the standalone
+archive and a fresh installation. All package operations use local files.
+
+```sh
+work=$(mktemp -d)
+(
+set -eu
+test -d "$work"
+unset PYTHONPATH OPENROUTER_API_KEY
+export PIP_NO_INDEX=1 PIP_DISABLE_PIP_VERSION_CHECK=1
+echo "$work"
+mkdir "$work/previous"
+git archive 178ae92 | tar -x -C "$work/previous"
+python3 -m pip wheel --no-deps --no-build-isolation "$work/previous" -w "$work/wheels"
+python3 -m pip wheel --no-deps --no-build-isolation . -w "$work/wheels"
+python3 tools/build_app.py "$work/backronym.pyz"
+cd "$work"
+python3 -m venv test-env
+test-env/bin/python -m pip install --no-index wheels/backronym-0.1.0.dev0-*.whl
+test-env/bin/python -m pip install --no-index --upgrade wheels/backronym-0.1.0.dev1-*.whl
+test-env/bin/python -c 'from importlib.metadata import version; assert version("backronym")=="0.1.0.dev1"'
+test-env/bin/backronym LENS "Infer galaxy ellipticities from noisy shapes." --openrouter openai/gpt-5.4-mini --preview > installed.json
+python3 -ISB backronym.pyz LENS "Infer galaxy ellipticities from noisy shapes." --openrouter openai/gpt-5.4-mini --preview > standalone.json
+cmp installed.json standalone.json
+test-env/bin/python -m pip uninstall -y backronym
+test ! -e test-env/bin/backronym
+test-env/bin/python -c 'from importlib.util import find_spec; assert find_spec("backronym") is None'
+test-env/bin/python -m pip install --no-index wheels/backronym-0.1.0.dev1-*.whl
+test-env/bin/backronym LENS "Infer galaxy ellipticities from noisy shapes." --openrouter openai/gpt-5.4-mini --preview > clean.json
+cmp installed.json clean.json
+)
+```
+
+The temporary directory printed by the script holds the builds and test
+environment. For the assistant upgrade, build the old and new catalogs
+from the checkout root in the same shell.
+
+```sh
+python3 "$work/previous/tools/build_skill.py" "$work/old-catalog"
+python3 tools/build_skill.py "$work/new-catalog"
+```
+
+Use [the local installation and removal steps](SKILL.md) in disposable
+profiles. Install the old catalog, remove it, then install the new one
+and remove it. Both Codex and Claude Code loaded `0.1.0-dev.0` and then
+`0.1.0-dev.1`. All four installed checkers returned an unscored LENS
+original and scores of 94 and 76 for the alternatives in
+[the saved review](../examples/review.json). Both hosts stopped listing
+the plugin on removal.
 
 ## Two Skill examples to try in a fresh session
 
@@ -78,8 +130,8 @@ edit keeps the phrase and fixes the measurement.
 
 1. **Real account.** The owner tried an earlier version and reported weak
    or missing results. The revised prompt still needs an approved live test.
-   Use a nonconfidential brief and check the selected model and cost before
-   each send. Generate, choose one result, keep a phrase, request a revision
+   Use the fictional MARS brief above without the original for generation.
+   Check the selected model and cost before each send. Generate, choose one result, keep a phrase, request a revision
    and disconnect. Check the actual charge in OpenRouter. Record the public
    model ID, draft counts and the quality of the best title. Keep login URLs,
    tokens, unpublished text and private names out of the repository.
