@@ -19,7 +19,16 @@ Choose a word and describe an astronomy project. BACKRONYM suggests names that s
 
 ## Try it locally
 
-Use Python 3.10 or newer. From the root of this checkout, ideally in a virtual environment, run
+With Python 3.10 or newer, build a single file for the offline CLI and web app from the checkout.
+
+```sh
+python tools/build_app.py dist/backronym.pyz
+python -ISB dist/backronym.pyz web
+```
+
+Copy `dist/backronym.pyz` to another folder or machine and run it with Python 3.10+. The archive includes the offline generator and web assets, with no pip installation required. Pass `--help` to see the CLI options. Choose a new output path when rebuilding.
+
+For the `backronym` command and Python imports, install the package in a virtual environment.
 
 ```sh
 python -m pip install .
@@ -30,7 +39,7 @@ The app opens a local browser tab at `http://127.0.0.1:7860/`. Try the radio exa
 
 To reuse part of a name, highlight whole words in a suggestion and choose **Keep selection**. Click **Generate names** to apply your edits. Each kept phrase has a remove button. You can also type phrases into the form, separated by commas.
 
-All assets and the default generator ship in the package. After installation, the app needs no account, network service or model download. On a completely offline machine with a source checkout, use `PYTHONPATH=src python -m backronym web` in a POSIX shell. On Windows PowerShell, set `$env:PYTHONPATH = "src"` first and run `python -m backronym web`.
+The offline generator needs no account, network service or model download. The `-ISB` command above isolates the portable app from installed packages. For optional GGUF inference, use the installed `backronym` command with `llama-cpp-python` and a local model file.
 
 ## Command line
 

@@ -5,6 +5,7 @@ The [original product plan](PLAN.md) is a snapshot of the agreed scope. Update t
 ## First offline prototype
 
 - [x] Python library, CLI and loopback web UI with examples.
+- [x] Build an [offline CLI and web archive](../README.md#try-it-locally) that runs with an existing Python interpreter and requires no pip installation.
 - [x] Word and phrase locks, excluded terms, selectable spelling limits and deterministic best alignments.
 - [x] Built-in offline vocabulary and phrase templates for early trials.
 - [x] Frontier prompt, Agent Skill, JSON import and optional local GGUF integration.
