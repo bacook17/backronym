@@ -143,15 +143,15 @@ const router = (() => {
       'An accurate short name can leave out details. Preserve the direction of the measurement. The description is the authority. Assess what a name actually claims, not whether you can verify that the scientific method works. Do not change the measured quantity to a related one.',
       'If no good exact match emerges, include one or two naturally worded near misses that spell the target in order with a slightly larger internal-letter budget. The app will mark them ineligible and offer a local recheck. Never change the locks or bans. Scientific faithfulness is independent of spelling.',
       'For a short topic, try a broad descriptive title first. Do not invent a telescope, dataset, performance gain or technique. Ordinary paraphrases are fine. Avoid attributing prior or future work to this project.',
-      'Set faithful=true only when the description supports the claim. If the best title needs one reasonable assumption, show it as a tentative option with faithful=null and say what needs confirming in reason. Do not offer contradictory revisions. Mark contradictions in the original false.',
-      'If missing context limits your suggestions, put one short, specific scientific question in question. Otherwise return an empty string. If no title works, still ask the question.',
+      'Use one judgment of fit. Set faithful=true for a reasonable description of this project, including general titles and natural paraphrases. Account for vagueness in precision rather than rejecting the name. Use false for a material mismatch or an invented claim. Rewrite those suggestions before returning them.',
+      'If no names fit, put one short, specific question in question. Otherwise use an empty string.',
       'Use unmarked titles under 256 characters. Give one short reason per title. Rate precision and clarity 0 to 4 and flair 0 to 2 as integers. Give zeros for unsupported titles.'
     ].join(' ');
   }
   function payload(model, project) {
     if (!models.has(model)) throw new Notice('Choose a model.');
     const rating = {
-      faithful:{type:['boolean','null']}, precision:{type:'integer',enum:[0,1,2,3,4]},
+      faithful:{type:'boolean'}, precision:{type:'integer',enum:[0,1,2,3,4]},
       clarity:{type:'integer',enum:[0,1,2,3,4]},flair:{type:'integer',enum:[0,1,2]},reason:{type:'string'}
     };
     const fields = {question:{type:'string'}, reviews:{type:'array',items:object({phrase:{type:'string'},...rating})}};

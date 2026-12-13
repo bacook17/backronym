@@ -9,14 +9,17 @@
 <header><div class="wrap bar"><div class="brand"><svg viewBox="0 0 50 50" aria-hidden="true"><circle cx="25" cy="25" r="16" fill="#4434b3"/><ellipse cx="25" cy="25" rx="24" ry="7" stroke="#9485ff" stroke-width="2.7" fill="none" transform="rotate(-33 25 25)"/><path d="M22 12Q23 22 32 22Q23 23 22 32Q21 23 12 22Q21 22 22 12" fill="white"/></svg>BACKRONYM</div>
 <nav><button id="how">How it works</button><button id="account" class="outline">Connect OpenRouter</button></nav></div></header>
 <main class="wrap">
-<div class="title"><div><h1>Astronomy naming lab</h1><p id="subtitle">Choose an acronym and describe the science.</p></div>
-<nav class="mode" aria-label="Naming task"><a href="#generate" id="generate">Generate names</a><a href="#review" id="revise">Score &amp; improve</a></nav></div>
+<div class="title"><h1>Astronomy naming lab</h1>
+<nav class="mode" aria-label="Switch pages">
+<a href="#generate" id="generate" aria-current="page">Generate names<span>Start from a brief</span></a>
+<a href="#review" id="revise">Score &amp; improve<span>Start from a name</span></a>
+</nav></div>
 <div class="grid">
 <section class="card controls">
 <div class="row"><h2 id="formTitle">New project</h2><label class="inline"><select id="case" aria-label="Load an example"></select></label></div>
 <label>Target acronym<input id="target" maxlength="16" placeholder="e.g. FRIDAY" autocomplete="off" spellcheck="false"></label>
 <label>What does the project do?<textarea id="brief" rows="4" placeholder="We estimate asteroid masses from their gravitational deflections during close encounters." maxlength="12000" aria-describedby="briefTip"></textarea></label>
-<p id="briefTip" class="fine" hidden>Give the model a little more to work with. What do you measure or build, and how? You can still try this brief.</p>
+<p id="briefTip" class="fine" hidden>Try adding what you measure or build and how.</p>
 <label hidden id="originalRow">Existing expansion<textarea id="original" rows="2" maxlength="256" placeholder="Enter an expansion to score it as you type"></textarea></label>
 <details id="advanced"><summary>Advanced options <span id="summary"></span></summary><div class="pair">
 <label>Keep phrases<input id="locks" maxlength="1450" placeholder="Required words"></label>
@@ -37,18 +40,16 @@
 <div class="eyebrow" id="source"></div><div id="word"></div><div id="expansion"></div>
 <div id="detail"></div>
 </section>
-<section class="card results"><div class="row"><h2 id="heading">Model drafts</h2><select id="model" aria-label="Recorded model"><option value="astra">GPT-6.3 Astra</option><option value="qwen">Qwen3-1.7B</option></select></div>
+<section class="card results" id="results"><div class="row"><h2 id="heading">Model drafts</h2><select id="model" aria-label="Recorded model"><option value="astra">GPT-6.3 Astra</option><option value="qwen">Qwen3-1.7B</option></select></div>
 <p id="origin"></p>
-<label id="adjust" hidden>Name weight <span id="weightLabel">60%</span><input type="range" min="0" max="100" step="5" id="weight" value="60"></label>
-<div id="counts" aria-live="polite"></div>
-<button id="specific" class="outline" hidden>Show the most precise name</button>
 <div id="guidance" role="status" hidden>
 <p id="explain"></p><p id="question"></p>
 <button id="editBrief">Add detail</button>
 <button id="relax" hidden></button>
 </div>
-<div class="row" id="filters"><div><button id="eligible">Matches</button><button id="all">All drafts</button></div><button id="copy">Copy name</button></div>
-<div id="rows"></div><button hidden id="improve" class="outline">Score &amp; improve selected name</button>
+
+<div id="rows" aria-live="polite"></div>
+<div class="row" id="actions"><button id="copy">Copy name</button><button hidden id="improve">Score &amp; improve</button></div>
 <details id="diagnostics" hidden><summary>Last request details</summary>
 <p class="fine">Only in this tab. This summary excludes your brief, titles, login and key. It describes the settings when you sent the request.</p>
 <pre id="report"></pre><button id="copyReport">Copy diagnostics</button> · <button id="reportIssue">Report a problem</button></details>
@@ -57,12 +58,11 @@
 </main>
 <dialog id="guide"><form method="dialog"><button class="close">Close</button></form>
 <h2>How it works</h2>
-<h3>Generation</h3><p>Six fictional briefs include saved first replies from two models. Switch models to see the original batches. For new work, connect OpenRouter and select a model, or transfer a prompt manually. Only a confirmed send can start a paid model call.</p>
-<h3>Validation</h3><p>The browser looks for letters in order, starting with the first initial. Initials only requires every content word. Common connectors such as “of” may be skipped. Looser settings also allow skipped words. Every draft must obey your kept and excluded phrases.</p>
-<h3>Deduplication</h3><p>Repeated matches count once. The pass rate includes valid repeats. The distinct count excludes them.</p>
-<h3>Scientific review</h3><p>A model or a person must check the meaning. Recorded batches have spelling scores only. With model ratings, contradictions and uncertainty block a combined score. Review the explanation before using a name.</p>
-<h3>Ranking</h3><p>Clean initials earn 100. Each internal letter costs 4, jumps cost 5 plus the gap, and skipped content words cost 30. For a target of length n, spelling equals 100 × 5n / (5n + cost). Name quality adds precision (0–4), clarity (0–4) and flair (0–2), multiplied by ten. The default overall score weights spelling at 40% and name quality at 60%.</p>
-<h3>Presentation</h3><p>Choose a row to inspect the letters. “All drafts” preserves the original order, including failed attempts. An original you type is checked separately from the batch.</p>
+<p>Describe your project and choose a word. The model suggests names. The app checks which letters spell your word, removes duplicates and ranks the strongest options. Select a name to see why it fits.</p>
+<h3>How scoring works</h3>
+<p>One score out of 100 combines wording and fit to your project (60%) with spelling (40%). Clean initials score highest. Internal letters and skipped words lower the score. Spelling alone is shown for examples without a model review. Scores are suggestions, so choose whichever name you like.</p>
+<h3>Fine-tune the wording</h3>
+<p>Open Advanced options to keep or exclude phrases and set a spelling limit. Edits recheck the current suggestions for free. Only a confirmed request sends your brief to OpenRouter.</p>
 </dialog>
 <dialog id="bridge"><form method="dialog"><button class="close">Close</button></form><h2>Ask your assistant</h2>
 <p>Copy this prompt into ChatGPT, Claude or another assistant. Share only text you’re comfortable sending to that service. Your account’s usual limits apply.</p>

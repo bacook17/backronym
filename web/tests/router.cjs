@@ -79,16 +79,16 @@ test('distinct forms, optional controls and all saved replies',async t=>{
   assert.ok($('advanced').contains($('locks'))&&$('advanced').contains($('banned')));
   for(const [name,expected] of [['FRIDAY',10],['DUST',6],['MIST',8],['LENS',8],['ORBIT',10],['PULSE',10]]){
     set('case',name,'change');
-    assert.equal($('rows').children.length,expected);
+    assert.equal($('rows').children.length,Math.min(expected,5));
     set('model','qwen','change');
     assert.equal($('rows').querySelectorAll('button').length,name==='PULSE'?1:0);
   }
   w.location.hash='review';await tick();
   assert.equal($('originalRow').hidden,false);
   set('case','BEAM','change');
-  assert.match($('detail').textContent,/Science conflict/);
+  assert.match($('detail').textContent,/Brightness was used/);
   $('rows').children[1].click();
-  assert.match($('detail').textContent,/Overall 88/);
+  assert.equal($('rows').querySelector('[aria-pressed=true] .points').textContent,'88/100');
   w.location.hash='generate';await tick();
   assert.equal($('target').value,'PULSE');
   assert.equal($('original').value,'');
@@ -112,18 +112,19 @@ test('sign in once, preview the exact request, one simulated completion, revise 
   assert.equal(payload.provider.allow_fallbacks,false);
   assert.equal(payload.response_format.json_schema.strict,true);
   assert.ok(!payload.messages[1].content.includes('original'));
-  assert.match($('detail').textContent,/Overall 88/);
+  assert.equal($('rows').querySelector('[aria-pressed=true] .points').textContent,'88/100');
   assert.ok(!w.document.documentElement.innerHTML.includes(fake));
   assert.equal(w.localStorage.length+w.sessionStorage.length,0);
   $('improve').click();await tick();
   assert.equal($('original').value,example.phrase);
-  const review={original:{...rating,faithful:false},reviews:[example,{...example,phrase:'Incorrect'}]};
+  const review={original:{...rating,faithful:false,reason:'This describes the wrong method.'},reviews:[example,{...example,phrase:'Incorrect'}]};
   replies(()=>Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify(review)}}]}));
   $('action').click();$('confirm').click();
   await waitFor(()=>!$('send').open);
   assert.equal(calls.length,3);
-  assert.match($('detail').textContent,/Science conflict/);
-  assert.match($('counts').textContent,/1\/2 passed/);
+  assert.match($('detail').textContent,/wrong method/);
+  assert.equal($('rows').querySelector('[aria-pressed=true] .points'),null);
+  assert.equal(JSON.parse($('report').textContent).passed,1);
   $('account').click();$('disconnect').click();
   assert.equal($('account').textContent,'Connect OpenRouter');
 });
@@ -171,7 +172,7 @@ function feed(replies,reply){
   replies(()=>Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify(reply)}}],
     usage:{prompt_tokens:523,completion_tokens:174,cost:0.001}}));
 }
-test('mixed short-brief response keeps good names and distinguishes unknown and false claims',async t=>{
+test('mixed response shows just the good names and one reason',async t=>{
   const {$,connect,replies,calls,set}=init(t);
   await connect();
   $('send').close();set('brief','asteroid masses');$('action').click();
@@ -183,17 +184,13 @@ test('mixed short-brief response keeps good names and distinguishes unknown and 
     {...example,phrase:'Bayesian Estimation of Asteroid Masses',clarity:56}, null]});
   await $('confirm').onclick();
   assert.equal(calls.length,2);
-  assert.match($('detail').textContent,/Overall 88/);
-  assert.match($('rows').textContent,/Needs your confirmation/);
-  assert.match($('question').textContent,/How are masses/);
-  assert.equal($('rows').querySelectorAll('button').length,2);
-  $('all').click();
-  assert.match($('rows').textContent,/Incomplete model review/);
-  assert.match($('rows').textContent,/Science conflict/);
+  assert.equal($('rows').querySelector('[aria-pressed=true] .points').textContent,'88/100');
+  assert.equal($('detail').textContent,example.reason);
+  assert.ok($('guidance').hidden);
+  assert.equal($('rows').children.length,1);
   const r=JSON.parse($('report').textContent);
-  assert.deepEqual([r.ranked,r.scienceConflicts,r.unconfirmed,r.incomplete,r.unreadable],[1,1,1,1,1]);
+  assert.deepEqual([r.ranked,r.poorFit,r.incomplete,r.unreadable],[1,2,1,1]);
   assert.equal(r.completion_tokens,174);
-  $('editBrief').click();
   assert.equal(calls.length,2);
 });
 test('save no project text, no raw provider text, no key and require opt-in to attach diagnostics',async t=>{
@@ -201,7 +198,7 @@ test('save no project text, no raw provider text, no key and require opt-in to a
   await connect();
   feed(replies,{question:'Which instrument?',reviews:[]});
   await $('confirm').onclick();
-  assert.match($('expansion').textContent,/No titles/);
+  assert.match($('expansion').textContent,/No matching names yet/);
   assert.match($('guidance').textContent,/Which instrument/);
   assert.equal(JSON.parse($('report').textContent).returned,0);
   $('reportIssue').click();
@@ -223,17 +220,17 @@ test('save no project text, no raw provider text, no key and require opt-in to a
   assert.ok(!$('report').textContent.includes(fake));
   assert.equal(calls.length,3);
 });
-test('no ranked names shows the model’s qualification and does not fabricate a score',async t=>{
+test('legacy unknown fit returns one prompt for detail, without extra lists',async t=>{
   const {$,connect,replies}=init(t);
   await connect();
   feed(replies,{reviews:[{...example,faithful:null,reason:'Requires confirmation.'}]});
   await $('confirm').onclick();
-  assert.match($('rows').textContent,/Unranked drafts/);
-  assert.match($('rows').textContent,/Requires confirmation/);
-  assert.doesNotMatch($('rows').textContent,/Overall/);
+  assert.equal($('rows').children.length,0);
+  assert.ok(!$('guidance').hidden);
+  assert.match($('explain').textContent,/measuring/);
   assert.equal(JSON.parse($('report').textContent).ranked,0);
 });
-test('a near miss is visible and rescored only on request without another API call',async t=>{
+test('a near miss is rechecked only on request without another API call',async t=>{
   const {$,connect,set,replies,calls}=init(t);
   await connect();
   $('send').close();
@@ -244,10 +241,10 @@ test('a near miss is visible and rescored only on request without another API ca
   await $('confirm').onclick();
   assert.equal($('budget').value,'0');
   assert.ok(!$('relax').hidden);
-  assert.match($('rows').textContent,/Spelling fails/);
+  assert.equal($('rows').children.length,0);
   $('relax').click();
   assert.equal($('budget').value,'1');
-  assert.match($('detail').textContent,/1 internal letter/);
+  assert.equal($('rows').querySelectorAll('.points').length,1);
   assert.equal(calls.length,2);
   assert.equal(JSON.parse($('report').textContent).spellingFailures,1);
 });
@@ -267,17 +264,53 @@ test('manual review still asks for a critique, replaces the last report and chec
   assert.ok($('diagnostics').hidden);
   assert.equal($('report').textContent,'');
 });
-test('a more precise name can be inspected without changing weights or billing again',async t=>{
+test('one ranked list shows one score per suggestion, with free selection',async t=>{
   const {$,connect,replies,calls}=init(t);
   await connect();
   feed(replies,{reviews:[
     {...example,precision:2},
-    {...example,phrase:'Bayesian Estimates of Asteroid Masses from Deflections',precision:4}
+    {...example,phrase:'Bayesian Estimation of Asteroid Masses',precision:4,reason:'Clear method.'}
   ]});
   await $('confirm').onclick();
-  assert.equal($('specific').hidden,false);
-  $('specific').click();
-  assert.match($('expansion').textContent,/Deflections/);
-  assert.equal($('weight').value,'60');
+  for(const id of ['specific','weight','counts','all'])assert.equal($(id),null);
+  assert.equal($('rows').children.length,2);
+  assert.equal($('rows').querySelectorAll('.points').length,2);
+  assert.equal($('detail').textContent,'Clear method.');
+  $('rows').children[1].click();
+  assert.equal($('expansion').textContent,example.phrase);
+  assert.equal($('detail').textContent,example.reason);
   assert.equal(calls.length,2);
+});
+test('phone users can leave review and generate without an existing name',async t=>{
+  const {w,$,connect,calls}=init(t);
+  w.location.hash='review';await tick();
+  assert.ok($('original').required);
+  assert.equal($('revise').getAttribute('aria-current'),'page');
+  assert.match($('generate').textContent,/Start from a brief/);
+  assert.match($('revise').textContent,/Start from a name/);
+  // jsdom does not evaluate viewport media queries. Apply all max-width
+  // rules that match a 375px phone in their original cascade order.
+  const css=w.document.createElement('style');
+  css.textContent=read('style.css');
+  w.document.head.append(css);
+  const phone=w.document.createElement('style');
+  phone.textContent=Array.from(css.sheet.cssRules,rule=>{
+    if(!rule.media)return rule.cssText;
+    const limit=rule.conditionText.match(/max-width:\s*(\d+)px/);
+    return limit&&Number(limit[1])>=375?Array.from(rule.cssRules,r=>r.cssText).join('\n'):'';
+  }).join('\n');
+  css.replaceWith(phone);
+  for(const id of ['generate','revise']){
+    for(let el=$(id);el;el=el.parentElement)assert.notEqual(w.getComputedStyle(el).display,'none',id);
+  }
+  $('generate').click();
+  await waitFor(()=>$('originalRow').hidden);
+  assert.equal($('original').required,false);
+  assert.equal($('generate').getAttribute('aria-current'),'page');
+  assert.equal($('action').textContent,'Generate names');
+  await connect();
+  assert.ok(!$('payload').textContent.includes('"original":'));
+  await $('confirm').onclick();
+  assert.equal(calls.length,2);
+  assert.equal($('expansion').textContent,example.phrase);
 });

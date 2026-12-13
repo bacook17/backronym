@@ -16,7 +16,7 @@ function score(d,r){
   let scale=5*r.target.length;
   let spelling=m?round(100*scale/(scale+m.cost)):null;
   let name=d.faithful===true?10*(d.precision+d.clarity+d.flair):null;
-  let w=Number($('weight').value);
+  const w=60;
   let overall=name!==null&&!problems.length?round(((100-w)*spelling+w*name)/100):null;
   return {...d,m,spelling,name,overall,problems};
 }
@@ -24,64 +24,48 @@ function mark(parent,d){
   parent.replaceChildren();
   Array.from(d.phrase).forEach((c,i)=>{if(d.m?.positions.includes(i))add(parent,'strong',c);else parent.append(c)});
 }
-function info(d){
-  let parts=[...d.problems];
-  if(d.m) parts.push('Spelling '+d.spelling+'/100',d.m.internal+' internal letter'+(d.m.internal===1?'':'s'));
-  if(d.duplicate)parts.push('Repeat');
-  if(d.name!==null)parts.push('Name '+d.name+'/100');
-  if(d.overall!==null)parts.push('Overall '+d.overall+'/100');
-  if(d.faithful===false)parts.push('Science conflict');
-  if(d.incomplete)parts.push('Incomplete model review');
-  else if(d.faithful===null)parts.push('Needs confirmation');
-  return parts.join(' · ');
+function scoreLabel(item){
+  if(item.overall!==null)return item.overall+'/100';
+  if(item.faithful===undefined&&item.spelling!==null&&!item.problems.length)
+    return 'Spelling '+item.spelling+'/100';
+  return '';
 }
-let base=null, imported=null, selected=null, showAll=false, active='';
+let base=null, imported=null, selected=null, active='';
 let reviewing=false, live='', busy=false, preview=null;
 function currentOriginal(){
   return reviewing ? $('original').value.trim().replace(/\s+/g,' ') : '';
 }
 function showHelp(r,rows,ranked,manual){
-  const diagnostics=imported?.issues||[];
-  const question=imported?.question||'';
-  const quantity=rows.length;
-  let message='';
+  $('briefTip').hidden=!r.description||r.description.split(/\s+/).length>=7;
   $('relax').hidden=true;
-  const sparse=r.description.length>0&&r.description.split(/\s+/).length<7;
-  $('briefTip').hidden=!sparse;
-  const tentative=rows.filter(d=>!d.problems.length&&d.faithful===null&&!d.incomplete);
-  if(!ranked.length&&(quantity||imported)){
-    if(!quantity){
-      message=diagnostics.length?'The reply had no usable new titles.':manual?'The model offered no revisions.':'The model returned no titles.';
-    }else if(tentative.length){
-      message='Some titles spell the target but depend on assumptions. Check the reasons below before using one.';
-    }else if(rows.every(d=>d.problems.length)){
-      message='No draft passed the spelling and phrase checks.';
-    }else{
-      message='No new title passed review. See the reasons beside each draft.';
-    }
-    const near=rows.filter(d=>!d.m&&matches(d.phrase,r.locks,r.banned)&&
-      d.faithful!==false&&d.faithful!==null&&!d.incomplete);
-    for(const limit of [1,2,3,null]){
-      if(!near.length||r.max_internal===null||(limit!==null&&limit<=r.max_internal))continue;
-      const hits=near.filter(d=>align(r.target,d.phrase,limit));
-      if(!hits.length)continue;
-      const count=Math.min(...hits.map(d=>align(r.target,d.phrase,limit).internal));
-      const label=!count?'Allow skipped words and 1 internal letter':limit===null?'Allow unlimited internal letters':'Allow '+limit+' internal letter'+(limit>1?'s':'');
-      text('relax',label+' · recheck free');
-      $('relax').hidden=false;
-      $('relax').onclick=()=>{
-        $('budget').value=limit??'';
-        $('budget').oninput();
-        showAll=false;render();
-      };
-      break;
-    }
-    if(!question&&!quantity)message+=' Add the object, measurement or method, or relax a phrase constraint.';
+  $('guidance').hidden=!!ranked.length||(!rows.length&&!imported);
+  if($('guidance').hidden)return;
+  const question=imported?.question||'';
+  let message='';
+  if(!question){
+    if(rows.length&&rows.every(d=>d.problems.length))message='Try a different spelling limit or change a phrase in Advanced options.';
+    else if(imported?.issues?.length)message='The model sent an incomplete reply. Check the request details.';
+    else message=manual?'No stronger revision came through. What should the name emphasize?':'What are you measuring or building, and how?';
   }
-  text('explain',[message,...diagnostics].filter(Boolean).join(' '));
-  text('question',question?'From the model · '+question:'');
-  $('editBrief').hidden=!question&&!!ranked.length;
-  $('guidance').hidden=!message&&!question&&!diagnostics.length;
+  text('explain',message);
+  text('question',question);
+  $('editBrief').hidden=false;
+  const near=rows.filter(d=>!d.m&&matches(d.phrase,r.locks,r.banned)&&
+    d.faithful!==false&&d.faithful!==null&&!d.incomplete);
+  for(const limit of [1,2,3,null]){
+    if(!near.length||r.max_internal===null||(limit!==null&&limit<=r.max_internal))continue;
+    const hits=near.filter(d=>align(r.target,d.phrase,limit));
+    if(!hits.length)continue;
+    const count=Math.min(...hits.map(d=>align(r.target,d.phrase,limit).internal));
+    const label=!count?'Allow skipped words and 1 internal letter':limit===null?'Allow unlimited internal letters':'Allow '+limit+' internal letter'+(limit>1?'s':'');
+    text('relax',label+' · recheck free');
+    $('relax').hidden=false;
+    $('relax').onclick=()=>{
+      $('budget').value=limit??'';
+      $('budget').oninput();
+    };
+    break;
+  }
 }
 function render(){
   const r=request(), original=currentOriginal();
@@ -93,8 +77,9 @@ function render(){
   if(r.banned.length)advanced.push('Exclude '+r.banned.join(', '));
   if(r.max_internal!==1)advanced.push($('budget').selectedOptions[0].textContent);
   text('summary',advanced.join(' · '));
-  text('heading',live?'OpenRouter results':imported===beam.assessment?'Scored revisions':imported?'Assistant reply':using?'Model drafts':'Your drafts');
-  text('origin',live?live+' · Check the model’s scientific judgment.':using?'Recorded first reply for '+base.target+'. Edits recheck the same drafts. Science is unreviewed.':imported===beam.assessment?'Recorded assistant review. Select a revision to compare it with the original.':imported?'Imported ratings reflect the assistant’s judgment. Confirm the science yourself.':reviewing?'Enter your existing expansion to check spelling. Run a review to score the name and get revisions.':'Use an example to explore recorded drafts or generate new names with your account.');
+  text('heading',reviewing?'Name review':'Suggestions');
+  text('origin',live|| (using?'Recorded example · Spelling only':imported===beam.assessment?'Recorded example':imported?'Imported suggestions':''));
+  $('origin').hidden=!$('origin').textContent;
   let seen=new Set(), rows=raw.map((draft,i)=>{
     const d=score(draft,r),key=backronymFold(d.phrase);
     if(!d.problems.length){d.duplicate=seen.has(key);seen.add(key)}
@@ -104,86 +89,69 @@ function render(){
   const matchesOnly=unique.filter(d=>d.faithful!==false&&d.faithful!==null&&
     (!original||backronymFold(original)!==backronymFold(d.phrase)));
   matchesOnly.sort((a,b)=>(b.overall??b.spelling)-(a.overall??a.spelling));
-  const tentative=unique.filter(d=>d.faithful===null&&!d.incomplete&&
-    (!original||backronymFold(original)!==backronymFold(d.phrase)));
-  const fallback=!matchesOnly.length&&rows.length>0&&!!imported;
-  const list=showAll||fallback?rows:matchesOnly;
-  let manual=original?score(imported?.original||{phrase:original},r):null;
-  const d=selected===-1&&manual?manual:rows.find(x=>x.i===selected)||manual||matchesOnly[0]||(showAll?rows[0]:null);
-  const precise=matchesOnly.filter(item=>item.name!==null)
-    .sort((a,b)=>b.precision-a.precision)[0];
-  $('specific').hidden=!precise||precise===d||precise.precision<=matchesOnly[0].precision;
-  $('specific').onclick=()=>{
-    if(!precise)return;
-    selected=precise.i;render();
-    $('word').scrollIntoView({block:'center'});
-  };
+  const list=matchesOnly.slice(0,5);
+  const manual=original?score(imported?.original||{phrase:original},r):null;
+  const d=list.find(x=>x.i===selected)||manual||list[0];
   active=d?.phrase||'';
   $('improve').hidden=reviewing||!active;
   text('word',r.target||'Your acronym');
-  $('adjust').hidden=!imported;
-  text('source',d===manual&&d?'Existing expansion':live?'OpenRouter draft':imported===beam.assessment?'Recorded revision':imported?'Imported draft':using?'Recorded draft':'Live spelling check');
+  text('source',d===manual&&d?'Your name':d?'Selected name':reviewing?'Name review':'Your acronym');
   showHelp(r,rows,matchesOnly,manual);
-  if(d){mark($('expansion'),d);text('detail',info(d)+(d.reason?' — '+d.reason:''))}
-  else if(imported||raw.length){
-    text('expansion',raw.length?'No confirmed matches':imported?.issues?.length?'No readable titles':'No titles returned');
-    text('detail',raw.length?'Review the drafts and their checks below.':'Try adding detail about the science before sending another request.');
+  if(d){
+    mark($('expansion'),d);
+    const reason=d.problems[0]||d.reason||(d.m?.internal
+      ? 'Uses '+d.m.internal+' internal letter'+(d.m.internal===1?'':'s')+'.'
+      : 'Spells the acronym using initials.');
+    text('detail',reason);
+  }else if(imported||raw.length){
+    text('expansion','No matching names yet');
+    text('detail','Try a small change below.');
   }else{
     text('expansion',reviewing?'Check the name you have.':'Find a name that fits.');
-    text('detail',reviewing?'Enter the full name to see its spelling score.':'Enter a project brief or choose an example to get started.');
+    text('detail',reviewing?'Enter the full name to check its spelling.':'Enter a project brief or load an example to get started.');
   }
-  $('counts').replaceChildren();
-  if(raw.length){
-    for(let s of [passed.length+'/'+rows.length+' passed validation ('+Math.round(100*passed.length/rows.length)+'%)',rows.length-passed.length+' failed',passed.length-unique.length+' repeats',unique.length+' distinct'])add($('counts'),'span',s)
-  }
-  if(imported&&rows.length)add($('counts'),'span',matchesOnly.length+' ranked');
-  $('filters').hidden=!rows.length&&!manual;
-  $('eligible').hidden=$('all').hidden=fallback||!rows.length;
-  $('eligible').setAttribute('aria-pressed',!showAll);$('all').setAttribute('aria-pressed',showAll);
-  $('copy').disabled=!active;
+  $('actions').hidden=!active;
   $('rows').replaceChildren();
   function row(item,i){
-    const b=add($('rows'),'button','');mark(b,item);
-    add(b,'small',(i===-1?'Your original · ':'')+info(item));
-    if(item.name!==null)add(b,'small','Precision '+item.precision+'/4 · Clarity '+item.clarity+'/4 · Flair '+item.flair+'/2');
-    if(item.reason&&(fallback||showAll||item.faithful!==true))add(b,'small',item.reason).className='reason';
-    b.setAttribute('aria-pressed',item===d);
-    b.onclick=()=>{selected=i;render();$('rows').querySelector('[aria-pressed=true]')?.focus({preventScroll:true})};
+    const button=add($('rows'),'button','');
+    const label=add(button,'span','');
+    mark(label,item);
+    if(i===-1)label.prepend('Original · ');
+    const number=scoreLabel(item);
+    if(number)add(button,'span',number).className='points';
+    button.setAttribute('aria-pressed',item===d);
+    button.onclick=()=>{
+      selected=i;render();
+      $('rows').querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
+    };
   }
   if(manual)row(manual,-1);
-  if(fallback)add($('rows'),'h3','Unranked drafts');
   list.forEach(item=>row(item,item.i));
-  if(!fallback&&!showAll&&tentative.length){
-    add($('rows'),'h3','Needs your confirmation');
-    tentative.forEach(item=>row(item,item.i));
-  }
-  if(!list.length&&rows.length)add($('rows'),'p','Open All drafts to inspect individual checks.');
-  if(!rows.length&&!manual&&!imported)add($('rows'),'p','No drafts yet.');
+  $('results').hidden=!manual&&!raw.length&&!imported&&!$('report').textContent;
   return {rows,matchesOnly,passed,unique};
 }
 function load(c){
   live='';$('advanced').open=false;
   text('report','');$('diagnostics').hidden=true;$('diagnostics').open=false;
-  base=c;imported=c?.assessment||null;selected=null;showAll=false;
+  base=c;imported=c?.assessment||null;selected=null;
   $('case').value=c?.target||'';
   $('model').value='astra';
   for(const id of ['target','locks','banned','brief','original']){
     const v=c?.[id==='brief'?'description':id];$(id).value=Array.isArray(v)?v.join(', '):v||'';
   }
-  $('weight').value=60;text('weightLabel','60%');
   $('budget').value=c?c.max_internal??'':1;
   render();
 }
 const sessions = new Map();
 let started=false, transfer=null;
-const fieldIds=['brief','target','locks','banned','budget','original','case','model','weight'];
+const fieldIds=['brief','target','locks','banned','budget','original','case','model'];
 function route(){
   if(busy)return;
   const next=location.hash==='#review';
   if(started&&next===reviewing)return;
   if(started){
     const fields=Object.fromEntries(fieldIds.map(id=>[id,$(id).value]));
-    sessions.set(reviewing,{fields,base,imported,live,selected,showAll,report:$('report').textContent});
+    sessions.set(reviewing,{fields,base,imported,live,selected,report:$('report').textContent});
   }
   started=true;
   reviewing=next;
@@ -193,7 +161,7 @@ function route(){
   $('revise').setAttribute('aria-current',reviewing?'page':'false');
   $('originalRow').hidden=!reviewing;
   $('original').required=reviewing;
-  text('subtitle',reviewing?'Check an existing name and explore better wording.':'Choose an acronym and describe the science.');
+  document.title=(reviewing?'Score & improve':'Generate names')+' · BACKRONYM';
   text('formTitle',reviewing?'Review a name':'Project brief');
   text('action',reviewing?'Score & improve':'Generate names');
   $('case').replaceChildren();
@@ -206,9 +174,8 @@ function route(){
   }else if(sessions.has(reviewing)){
     const saved=sessions.get(reviewing);
     for(let [id,value] of Object.entries(saved.fields))$(id).value=value;
-    ({base,imported,live,selected,showAll}=saved);
+    ({base,imported,live,selected}=saved);
     showReport(saved.report);
-    text('weightLabel',$('weight').value+'%');
   }
   render();
 }
@@ -229,8 +196,6 @@ for(let id of ['brief','target','locks','banned','budget','original']){
     selected=null;render()
   }
 }
-$('all').onclick=()=>{showAll=true;selected=null;render()};
-$('eligible').onclick=()=>{showAll=false;selected=null;render()};
 $('how').onclick=$('read').onclick=()=>$('guide').showModal();
 async function copy(id,value){
   let before=$(id).textContent;
@@ -245,11 +210,10 @@ $('ask').onclick=()=>{
   const original=r.original||'';
   $('prompt').value=router.instructions(r)+' Return only JSON '+JSON.stringify({
     question:'',reviews:[{phrase:'...',faithful:true,precision:4,clarity:4,flair:1,reason:'...'}],
-    ...(original?{original:{phrase:original,faithful:null,precision:0,clarity:0,flair:0,reason:'...'}}:{})
+    ...(original?{original:{phrase:original,faithful:false,precision:0,clarity:0,flair:0,reason:'...'}}:{})
   })+'\nProject data: '+JSON.stringify({...r,original});
   $('reply').value='';text('error','');$('bridge').showModal()
 };
-$('weight').oninput=()=>{text('weightLabel',$('weight').value+'%');render()};
 function review(item){
   if(typeof item?.phrase!=='string'||!item.phrase.trim()||Array.from(item.phrase).length>256)return null;
   const phrase=item.phrase.trim().replace(/\s+/g,' ');
@@ -266,7 +230,7 @@ $('import').onclick=()=>{
     imported=readReply(reply,currentOriginal(),false);
     showReport('');
     live='';
-    selected=null;showAll=false;render();$('bridge').close();$('word').scrollIntoView({block:'center'})
+    selected=null;render();$('bridge').close();$('word').scrollIntoView({block:'center'})
   }catch{text('error','Check the reply format and ratings. If you supplied an original, include its exact wording in the original object.')}
 };
 let seed=27;
@@ -303,6 +267,7 @@ $('editBrief').onclick=()=>{
 function showReport(report){
   text('report',report||'');
   $('diagnostics').hidden=!report;
+  if(report)$('results').hidden=false;
 }
 for(const id of ['copyReport','copyError'])$(id).onclick=()=>copy(id,$('report').textContent);
 function updateIssue(){
@@ -420,20 +385,20 @@ $('confirm').onclick=async()=>{
   $('provider').disabled=$('back').disabled=true;
   text('sendStatus','Waiting for OpenRouter. Keep this tab open…');
   const startedAt=Date.now();
-  const trace={version:3,model,task:input.original?'review':'generate',targetLetters:input.target.length,
+  const trace={version:4,model,task:input.original?'review':'generate',targetLetters:input.target.length,
     words:input.description.split(/\s+/).length,locks:input.locks.length,bans:input.banned.length,
     internalLimit:input.max_internal,stage:'authorization'};
   try{
     const {reply,cost}=await router.submit(body,trace);
     imported=readReply(reply,input.original,true);
     live=model+(Number.isFinite(cost)?' · $'+cost.toFixed(5):'');
-    selected=null;showAll=false;
+    selected=null;
     const {rows,matchesOnly,passed,unique}=render();
     Object.assign(trace,{stage:'checked',returned:reply.reviews.length,unreadable:imported.unreadable,
       incomplete:imported.incomplete,spellingFailures:rows.filter(d=>!d.m).length,
       phraseFailures:rows.filter(d=>!matches(d.phrase,input.locks,input.banned)).length,
-      passed:passed.length,distinct:unique.length,unconfirmed:unique.filter(d=>d.faithful===null&&!d.incomplete).length,
-      scienceConflicts:unique.filter(d=>d.faithful===false).length,ranked:matchesOnly.length});
+      passed:passed.length,distinct:unique.length,poorFit:unique.filter(d=>d.faithful!==true&&!d.incomplete).length,
+      ranked:matchesOnly.length,shown:Math.min(matchesOnly.length,5)});
     $('send').close();
     $('word').scrollIntoView({block:'center'});
   }catch(e){
