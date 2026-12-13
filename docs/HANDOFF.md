@@ -10,7 +10,7 @@ An astronomer has a name in mind before the project has a formal title. They wan
 
 **Build that naming tool.** Give the astronomer control over the words they care about and how far to bend the spelling. Let them try it immediately on the web and use it privately on a laptop. The longer-term goal is a downloadable, open-weight model fluent in the language of astrophysics, accompanied by a polished Python package and a short, memorable arXiv software paper.
 
-**Where to resume.** A functioning offline prototype, tests and model interfaces exist. The default generator uses rules and a small vocabulary. No specialized model has been trained. The [first comparison](TRIALS.md) is complete. Reproduce the two FRIDAY examples below and replay the saved replies. Focus next on forming natural names from the words of a new brief when the user has already supplied part of the expansion.
+**Where to resume.** A functioning offline prototype, tests and model interfaces exist. The default generator uses rules and a small vocabulary. No specialized model has been trained. The [first comparison](TRIALS.md) is complete. Reproduce the two FRIDAY examples below and replay the saved replies. The [follow-up examples](TRIALS.md#follow-up-on-names-that-end-in-a-required-phrase) show which names still give the offline rules trouble.
 
 ## 1. The 2019 origin
 
@@ -92,7 +92,7 @@ The first implementation was divided across six GPT-6.2 Sol agents in separate G
 
 ## 6. Open the project and reproduce the current behavior
 
-**Git checkpoint.** [bacook17/backronym](https://github.com/bacook17/backronym) is the new repository. The plan and this handoff are on `main`. The [first implementation](https://github.com/bacook17/backronym/pull/1) is on `feat/naming-app`. The second iteration on `feat/model-trials` builds on it with comparisons, offline vocabulary changes and selectable phrases. While under review, use the latest feature branch to run the prototype. After merge, use the latest `main`. Preserve the separate [2019 ACRONYM repository](https://github.com/bacook17/acronym) as a historical reference.
+**Git checkpoint.** [bacook17/backronym](https://github.com/bacook17/backronym) is the new repository. The plan and this handoff are on `main`. The [first implementation](https://github.com/bacook17/backronym/pull/1) is on `feat/naming-app`. The second iteration on `feat/model-trials` builds on it with comparisons, offline vocabulary changes and selectable phrases. The third iteration on `feat/strict-names` adds the MIST example and uses the project description to supply missing initials before a required phrase. While under review, use the latest feature branch to run the prototype. After merge, use the latest `main`. Preserve the separate [2019 ACRONYM repository](https://github.com/bacook17/acronym) as a historical reference.
 
 ```sh
 git clone https://github.com/bacook17/backronym.git
@@ -102,7 +102,7 @@ git status --short --branch
 git log -5 --oneline
 ```
 
-If `docs/TRIALS.md` is absent on main, run `git switch feat/model-trials` after cloning. On an existing checkout, check for uncommitted work first. Coordinate future work with focused branches and pull requests. When delegating, use Sol-level or stronger coding agents where available, with one integrator responsible for shared contracts and end-to-end checks.
+If `examples/strict.json` is absent on main, run `git switch feat/strict-names` after cloning. On an existing checkout, check for uncommitted work first. Coordinate future work with focused branches and pull requests. When delegating, use Sol-level or stronger coding agents where available, with one integrator responsible for shared contracts and end-to-end checks.
 
 ### Local quickstart
 
@@ -163,7 +163,7 @@ The working target is **zero recurring hosting cost** under available free tiers
 
 ## 9. Next session and release criteria
 
-**First assignment for the next agent.** Check the newest open pull request and read [the saved results](TRIALS.md). Run the tests. Try MIST with “Silicate Temperatures” locked. The next useful step is to find terms for the missing MI in the description and check that the assembled title makes scientific sense. Use fresh subjects to guard against tuning to the examples.
+**First assignment for the next agent.** Check the newest open pull request and read [the saved results](TRIALS.md). Run the tests. Try MIST with “Silicate Temperatures” locked, then run `python tools/compare.py --briefs examples/strict.json`. Read the missed TRACE and BOLD examples. Try asking a compact model for the action, object and modifiers supported by the description. Have Python check the spelling. Include new subjects to guard against tuning to the examples.
 
 1. Keep each fictional brief, model identity and version, settings, raw drafts and validated output together. Reuse the existing five cases. Include one new unfamiliar target as a sanity check. Do not report invented measurements.
 2. Inspect the failure point. If useful terms are missing, improve domain coverage. If the raw pool rarely spells the word, improve how difficult letters are planned or repair near misses. If excellent drafts are buried, improve deterministic selection and diversity. If an invented claim slips through, strengthen evidence handling.

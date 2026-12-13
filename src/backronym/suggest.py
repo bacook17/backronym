@@ -161,7 +161,7 @@ _PRODUCT_VERBS = r"(?:make|generate|produce|create|construct|build)"
 _PURPOSE = re.compile(rf"\b(?:to|that|for|we)(?: {_PRODUCT_VERBS})?$")
 _OBSERVED_SITE = re.compile(
     rf"\b(?:images?|observations?|spectra|measurements?|data) of "
-    rf"(?P<site>(?:\S+ ){{1,6}})to(?: {_PRODUCT_VERBS})?$"
+    rf"(?P<site>(?:\S+ ){{1,8}})to(?: {_PRODUCT_VERBS})?$"
 )
 _SITE = re.compile(r"^(?:in|within|across|around|throughout) (.+)")
 _SITE_MODIFIERS = frozenset(
@@ -169,6 +169,11 @@ _SITE_MODIFIERS = frozenset(
     "extragalactic galactic intergalactic interplanetary interstellar lunar "
     "martian nearby planetary solar stellar terrestrial".split()
 )
+_LAYER_NAMES = {
+    "solar corona": "coronal",
+    "solar photosphere": "photospheric",
+    "solar chromosphere": "chromospheric",
+}
 _PHYSICAL_HEADS = frozenset(
     "asteroid atmosphere body cloud cluster comet core disk disc dust environment field "
     "filament galaxy gas grain halo medium moon nebula object outflow planet region ring "
@@ -254,7 +259,10 @@ def _case_title(phrase: str, capitals: dict[str, str]) -> str:
 
 
 def _site_modifier(fragment: str) -> str:
-    words = _topic(fragment).split()
+    place = _topic(fragment)
+    if place in _LAYER_NAMES:
+        return _LAYER_NAMES[place]
+    words = place.split()
     if len(words) > 1 and words[0] in _SITE_MODIFIERS and _compound(words[-1]) in _PHYSICAL_HEADS:
         return words[0]
     return ""
@@ -262,6 +270,12 @@ def _site_modifier(fragment: str) -> str:
 
 def _locked_object(fragment: str, terms: tuple[str, ...]) -> tuple[str, str] | None:
     """Bind the lock to a direct noun phrase or an explicit 'quantity of object'."""
+    # Keep an explicit object intact even when it includes a connector
+    # such as "of" that ordinarily separates the quantity and its referent.
+    if any(term in _LINKS for term in terms):
+        tokens = re.sub(r"^(?:the|a|an) ", "", fragment).split()
+        if tuple(map(_compound, tokens[:len(terms)])) == terms:
+            return "", " ".join(tokens[len(terms):])
     lead = _END_TOPIC.split(fragment, maxsplit=1)[0]
     words = _topic(lead).split()
     tail = fragment[len(lead):].strip()
@@ -311,6 +325,8 @@ def _locked_prefixes(
                 after = clause[action.end():action.end() + 240].strip()
                 relation = re.match(r"^(of|for) ", after)
                 fragment = after[relation.end():] if relation else after
+                if verb == "Mapping":
+                    fragment = re.sub(r"^(?:the )?(?:spatial )?distribution of ", "", fragment)
                 labels = [verb]
                 if relation and _compound(action[0]) in nouns:
                     labels.append(f"{action[0]} {relation[1]}")
@@ -323,7 +339,9 @@ def _locked_prefixes(
                         if site := _SITE.match(tail):
                             qualifier = _site_modifier(_END_TOPIC.split(site[1], maxsplit=1)[0])
                         elif not tail and (site := _OBSERVED_SITE.search(before)):
-                            qualifier = _site_modifier(site["site"])
+                            # Use the observed material before any host location.
+                            material = _END_TOPIC.split(site["site"], maxsplit=1)[0]
+                            qualifier = _site_modifier(material.removeprefix("diffuse "))
                     for label in labels:
                         if label[0].lower() != target[0]:
                             continue
