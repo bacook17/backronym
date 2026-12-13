@@ -186,6 +186,25 @@ class V2Test(unittest.TestCase):
                 v2.main()
             self.assertEqual(json.loads(output.call_args.args[0]), v2.blind(self.projects, [plain, augmented]))
 
+    def test_local_context_boundary_is_recorded_and_compared(self):
+        model = Mock()
+        model.create_chat_completion.side_effect = ValueError("inference failed")
+        run = v2_local.record(model, self.projects, "base", "fixture")
+        self.assertEqual([call[0] for call in model.method_calls],
+                         ["reset", "create_chat_completion"] * len(self.projects))
+        for call in model.create_chat_completion.call_args_list:
+            self.assertNotIn("reset_before_project", call.kwargs)
+        self.assertIs(run["settings"]["reset_before_project"], True)
+        fresh = v2.evaluate(self.projects, run)
+        previous = v2.evaluate(self.projects, self.run)
+        for other in (previous, dict(previous, settings={"reset_before_project": False})):
+            with self.assertRaisesRegex(ValueError, "context reset"):
+                v2.check_comparison([fresh, other], False)
+        v2.check_comparison([fresh, dict(previous, stage="frontier")], False)
+        v2.check_comparison([previous, previous], False)
+        with self.assertRaisesRegex(ValueError, "boolean"):
+            v2.evaluate(self.projects, dict(run, settings={"reset_before_project": 1}))
+
     def test_local_first_attempts(self):
         model = Mock()
         model.create_chat_completion.side_effect = [

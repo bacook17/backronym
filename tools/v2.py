@@ -162,6 +162,10 @@ def mechanical_checks(request, reviews):
 
 def evaluate(projects, run, judgments=None):
     """Count empty and invalid attempts against project coverage. Never retry."""
+    settings = run.get("settings")
+    if isinstance(settings, dict) and "reset_before_project" in settings:
+        if type(settings["reset_before_project"]) is not bool:
+            raise ValueError("Expected a boolean context reset setting.")
     prompt = run.get("prompt", {})
     if not isinstance(prompt, dict):
         raise ValueError("Invalid prompt metadata.")
@@ -261,6 +265,10 @@ def evaluate(projects, run, judgments=None):
 def check_comparison(reports, compare_prompts, *, compare_initials=False):
     modes = [report["prompt"]["mode"] for report in reports]
     local = [r for r in reports if r["stage"] != "frontier"]
+    reset_modes = {r["settings"].get("reset_before_project") if isinstance(r.get("settings"), dict)
+                   else None for r in local}
+    if len(reset_modes) > 1:
+        raise ValueError("Use matching local context reset settings.")
     if len({digest(r.get("template")) for r in local}) > 1:
         raise ValueError("Use matching local chat templates.")
     if not compare_prompts and len({r.get("prompt_tokens_sha256") for r in local}) > 1:

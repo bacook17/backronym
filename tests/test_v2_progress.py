@@ -66,6 +66,7 @@ with v2_progress.journal(Path(sys.argv[3]), resume=False) as log:
         updates = []
         run = self.run_local(resume=True, progress=updates.append)
         self.model.create_chat_completion.assert_called_once()
+        self.model.reset.assert_called_once()
         self.assertEqual(run["replies"], {"TIDE": {"reviews": []}, "SPIN": None, "SNOW": {"reviews": []}})
         self.assertEqual(run["failures"], {"SPIN": "Interrupted"})
         self.assertEqual(run["usage"]["TIDE"], RESPONSE["usage"])

@@ -31,7 +31,8 @@ def _record(model, projects, stage, checkpoint, suite, progress, initials, token
     settings = {"temperature": 0.4, "max_tokens": 896, "seed": 42}
     run = {"suite_sha256": suite["suite_sha256"], "stage": stage, "checkpoint": checkpoint,
            "prompt": suite["prompt"], "usage": {},
-           "settings": settings, "replies": {}, "failures": {}, "seconds": {}}
+           "settings": {**settings, "reset_before_project": True},
+           "replies": {}, "failures": {}, "seconds": {}}
     if tokenizer is not None:
         run["template"], run["prompt_tokens_sha256"] = match_template(
             model, tokenizer, suite["cases"].values(), reserve=settings["max_tokens"])
@@ -54,6 +55,9 @@ def _record(model, projects, stage, checkpoint, suite, progress, initials, token
         schema = suite["rules"][key]["schema"]
         output = ({"grammar": grammars[key][0]} if initials else
                   {"response_format": {"type": "json_object", "schema": schema}})
+        # A shared prefix can change the decode even with the same seed.
+        # Keep the loaded weights but give each project a fresh context.
+        model.reset()
         if log is not None:
             # Reserve the attempt before inference. A crash cannot earn a retry.
             run["replies"][key] = None
