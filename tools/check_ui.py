@@ -90,12 +90,17 @@ def check_page(browser, url, width, height):
     page.select_option("#max-internal", "0")
     page.click("#generate")
     page.get_by_text("No matching names", exact=True).wait_for()
-    for example, target in [("disks", "FRIDAY"), ("transit", "MESA")]:
+    for example, target in [("disks", "FRIDAY"), ("transit", "MESA"), ("dust", "MIST")]:
         page.click(f'[data-example="{example}"]')
         page.click("#generate")
         page.wait_for_selector(".result-card")
         marks = page.locator(".result-card").first.locator("mark")
         assert "".join(marks.all_inner_texts()).upper() == target
+        if example == "dust":
+            assert page.input_value("#max-internal") == "0"
+            assert page.input_value("#locks") == "Silicate Temperatures"
+            assert "Interstellar Silicate Temperatures" in first.inner_text()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert all(u.startswith(url) for u in requests), requests
     assert not errors, errors
     page.close()

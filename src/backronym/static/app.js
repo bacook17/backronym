@@ -19,6 +19,12 @@ const examples = {
     locks: "",
     maxInternal: "0",
   },
+  dust: {
+    target: "MIST",
+    description: "Use infrared images of interstellar dust clouds to make maps of the temperatures of silicate grains.",
+    locks: "Silicate Temperatures",
+    maxInternal: "0",
+  },
 };
 
 const form = document.getElementById("project-form");

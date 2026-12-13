@@ -1,0 +1,56 @@
+[
+  {
+    "target": "CIDER",
+    "description": "Use exposure ramps made from nondestructive reads to calibrate infrared detectors for a cryogenic spectrograph.",
+    "locks": [
+      "Exposure Ramps"
+    ],
+    "banned": [],
+    "max_internal": 0
+  },
+  {
+    "target": "MINE",
+    "description": "Use mid-infrared spectra of diffuse interstellar gas in nearby dwarf galaxies to map the spatial distribution of neon emission.",
+    "locks": [
+      "Neon Emission"
+    ],
+    "banned": [],
+    "max_internal": 0
+  },
+  {
+    "target": "TRACE",
+    "description": "Track the rapid color evolution of gamma-ray burst afterglows during their first ten minutes using simultaneous optical photometry.",
+    "locks": [
+      "Color Evolution"
+    ],
+    "banned": [],
+    "max_internal": 0
+  },
+  {
+    "target": "CORE",
+    "description": "Compare recoil estimates for candidate recoiling supermassive black holes. The estimates are observational, based on velocity offsets between broad emission lines and their host galaxies.",
+    "locks": [
+      "Recoil Estimates"
+    ],
+    "banned": [],
+    "max_internal": 0
+  },
+  {
+    "target": "ECHO",
+    "description": "Estimate the heating of outflows in the solar corona from ultraviolet emission line widths and densities.",
+    "locks": [
+      "Heating of Outflows"
+    ],
+    "banned": [],
+    "max_internal": 0
+  },
+  {
+    "target": "BOLD",
+    "description": "Take optical spectra of H II regions and bin their line diagnostics by galactocentric radius. Use fixed radial bins. This analysis does not use Bayesian modeling.",
+    "locks": [
+      "Line Diagnostics"
+    ],
+    "banned": [],
+    "max_internal": 0
+  }
+]
