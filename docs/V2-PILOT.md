@@ -47,6 +47,59 @@ experiment as a separate diagnostic on public cases.
 
 None of these choices has been authorized. No weights have been updated.
 
+## How much would a small pilot cost?
+
+**Prefer an existing GPU.** If none is available, a single 24 GB L4 on
+Hugging Face Jobs is a plausible fallback for a small adapter test.
+Its listed GPU charge for 60 billable minutes is about **$0.80**.
+This estimate covers one attempt. It does not establish fit, speed or
+the cost of the full comparison. Keep the private data here until Ben
+approves both the transfer and the spend.
+
+| Option | GPU memory | Temporary disk | 30 min | 60 min |
+| --- | ---: | ---: | ---: | ---: |
+| Existing suitable machine | Check locally | Check locally | No rental | No rental |
+| Hugging Face Jobs `l4x1` | 24 GB | 400 GB | $0.40 | $0.80 |
+| Hugging Face Jobs `a10g-small` | 24 GB | 110 GB | $0.50 | $1.00 |
+
+We checked the [public hardware catalog](https://huggingface.co/api/jobs/hardware)
+and [billing rules](https://huggingface.co/docs/hub/jobs-pricing) on
+13 December 2026. Multiply 13,333 or 16,667 microdollars per minute by
+the number of billable minutes, then round to cents. Starting and running
+time count. A positive credit balance is required. Check current rates,
+minimum account funding, taxes and any storage charges before booking.
+A low compute estimate might still require a larger cash outlay.
+
+For a paid pilot, propose a **$1 total spending limit** and use only
+the L4 if the complete estimate fits, including any extras.
+Skip the rental if it requires a larger top-up. Use
+[one attempt and a 60-minute timeout](https://huggingface.co/docs/hub/jobs-configuration),
+no public ports and no automatic retries. A timeout limits duration.
+Check the budget separately. Allow for setup, the longest-input test,
+an evaluation and a private save. [Job storage is temporary](https://huggingface.co/docs/hub/jobs-training).
+Confirm private, access-restricted input and output locations before
+starting. A local folder mount uploads its contents. Stage just the
+approved files, excluding answer keys and the final evaluation set.
+Never upload the workspace or the entire data directory.
+
+### Would 24 GB suffice?
+
+Try a small adapter with the base weights frozen. The published BF16
+weight files total about 4.06 GB. A full update of all
+[1.7 billion parameters](https://huggingface.co/Qwen/Qwen3-1.7B/blob/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e/README.md)
+could use about 31 GB for model and optimizer state alone.
+That estimate assumes 2 bytes for a
+BF16 weight, 4 for a master copy, 4 for a gradient and 8 for two optimizer
+moments per parameter. Other implementations differ.
+
+The [pinned configurations](V2-PREFLIGHT.md#candidate-checkpoints)
+use a vocabulary of 151,936. If a trainer materializes a full FP32
+output tensor, a batch of four 1,024-token sequences needs another
+`4 × 1,024 × 151,936 × 4` bytes, about 2.49 GB, for that tensor.
+Begin the fit test with one sequence. Include temporary buffers, saved
+activations, adapter state and the optimizer step in peak memory
+measurements. None of these GPU estimates has been benchmarked.
+
 ## What fits, and what can we use?
 
 A private check combined six public fixtures with 24 new fictional examples
@@ -96,11 +149,10 @@ The numbers above cannot be reproduced from the six public fixtures alone.
 - **Naming.** The [source audit](V2-SOURCES.md) matched all 30 conversations
   to their source files. No training grants were documented. The 24 new
   fictional examples were generated with AI assistance.
-  The [OpenAI consumer terms](https://openai.com/policies/terms-of-use/)
-  reviewed on 13 December restrict using outputs to develop competing
-  models. Check which terms apply and whether the planned use is covered.
-  Prefer independently human-authored examples with documented permission
-  if reuse is unclear. Keep comparison responses out of training.
+  [Source terms](V2-SOURCES.md#can-we-use-the-ai-assisted-examples)
+  require review. Prefer independently human-authored examples with
+  documented permission if reuse is unclear. Keep comparison responses
+  out of training.
 - **Distribution.** Both upstream checkpoints carry Apache 2.0. Check
   tokenizer, notices, adapter and conversion terms before choosing a
   weight license. Software, data and model rights are separate.
