@@ -1,10 +1,11 @@
 """Compose candidate titles from model-extracted evidence in a brief."""
 
+from dataclasses import replace
 import re
 from collections.abc import Iterable
 from itertools import pairwise
 
-from .align import align, matches_constraints
+from .align import _WORD as _ALIGN_WORD, align, matches_constraints
 from .suggest import (
     _ACTIVITIES, _LINKS, _OBSERVED_SITE, _PLATFORMS, _PRODUCT_VERBS, _SITE, _WORD,
     _case_title, _clauses, _compound, _contains, _locked_object, _site_modifier,
@@ -142,8 +143,154 @@ def _topic_forms(
     return list(dict.fromkeys(topics))
 
 
+_METHOD_HEADS = frozenset(
+    "analysis astrometry averages imaging inference interferometry lensing mapping masking "
+    "observations optimization photometry polarimetry spectroscopy spectropolarimetry timing tomography".split()
+)
+_PAIR_ACTION = r"(?:stud(?:y|ies)|measures?|monitors?|observes?|maps?|tracks?|images?|resolves?|analy[sz]es?)"
+_PAIR_HAZARD = re.compile(
+    r"\b(?:earlier|prior|previous\w*|published|separate|other|their (?:work|team|project)|third-party|future|"
+    r"planned|hypothetical|simulated|proposed|reject\w*|instead|unrelated|ruled? out|comparison (?!sources|stars)|compare\w*)\b"
+)
+
+
+def _rejects_pair(request: Request, method: str, subject: str) -> bool:
+    method_key = method.casefold().replace("’", "'")
+    m = re.escape(method_key)
+    s = re.escape(subject.casefold().replace("’", "'"))
+    rejected = re.compile(
+        r"^(?:(?:for|in) (?:this|the|our) (?:final )?(?:project|analysis|survey|study|results),? )?"
+        rf"(?:(?:we|our (?:project|team|survey)) )?(?:reject(?:ed|s)?|rul(?:e[sd]?|ing) out|"
+        rf"(?:(?:do|does|did) )?(?:not|never) (?:use|using)) (?:the )?{m}\b(.*)"
+    )
+    # A decision about another project or another object does not retract
+    # a positive statement about this one.
+    for part in re.split(r"[.!?;]|\bbut\b(?! not\b)", request.description.casefold().replace("’", "'")):
+        # Exclusive allocations and explicitly excluded objects must be
+        # corrected in the brief before a short reply can be used.
+        use = re.match(
+            rf"^\s*(?:we |our (?:team|project|survey) )?((?:only|exclusively) )?"
+            rf"(?:use[sd]?|employ(?:s|ed)?) (?:the )?{m}\b(.*)", part
+        )
+        if use:
+            tail = use[2].strip()
+            if re.search(rf"\b(?:rather than|instead of|not(?: for)?) (?:the )?{s}\b", tail):
+                return True
+            allocation = re.match(rf"((?:only|exclusively) )?(?:on|for|to {_PAIR_ACTION}) (only )?(.+)", tail)
+            if allocation and (use[1] or allocation[1] or allocation[2]):
+                # Keep lists of objects together. A new action or technique
+                # introduces a different allocation.
+                objects = re.split(
+                    r"\b(?:while|whereas|with)\b|(?:, |\band )(?=(?:we |use\w* |\S+ (?:\S+ ){0,3}for ))",
+                    allocation[3], maxsplit=1,
+                )[0]
+                if not re.search(rf"\b{s}\b", objects):
+                    return True
+        if match := rejected.match(part.strip()):
+            tail = match[1].strip()
+            if (not tail or re.search(rf"\b{s}\b", tail)
+                    or re.match(r"^(?:for|in) (?:our|the|this) (?:project|survey|final|analysis|study)\b", tail)):
+                return True
+    return False
+
+
+def _supports_pair(request: Request, method: str, subject: str) -> bool:
+    if _rejects_pair(request, method, subject):
+        return False
+    # Check the object attached to this technique, not any occurrence in the sentence.
+    method_key = method.casefold().replace("’", "'")
+    m = re.escape(method_key)
+    s = re.escape(subject.casefold().replace("’", "'"))
+    action = _PAIR_ACTION
+    owner = r"(?:(?:we|our (?:team|survey|project)) (?:will )?)?"
+    # Permit short measurement phrases such as "map temperature gradients in"
+    # without stepping across a second action or technique.
+    quantity = r"(?:(?!(?:and|or|with|using|via|by|for|to) )\S+ ){1,3}(?:in|of) "
+    direct = re.compile(
+        rf"^(?:"
+        rf"(?:{owner}(?:use[sd]?|employ(?:s|ed)?|combine[sd]?|reports?) |our )?"
+        rf"{m} (?:only )?(?:of |for |tracks |measures |observes |monitors |to {action} (?:{quantity})?)(?:the )?{s}"
+        rf"|{owner}{action} (?:(?:the|its|their) (?:\S+ )?)?{s} (?:using|with|via|by) {m}"
+        rf"|(?:the )?{s} (?:will )?undergo(?:es)? {m}"
+        rf"|(?:the )?{s} (?:is|are) (?:the )?targets? of our {m}"
+        rf")(?:$| (?:and|with|while|during|to|in|over|at|throughout|for|around) )"
+    )
+    ambiguous = False
+    for clause in _clauses(request.description):
+        if not _contains(clause, method_key):
+            continue
+        # Purpose-first proposals can introduce the main action mid-sentence.
+        if clause.startswith("to ") and " we will " in clause:
+            clause = "we will " + clause.split(" we will ", 1)[1]
+        if _PAIR_HAZARD.search(clause):
+            ambiguous = True
+        elif direct.match(clause):
+            return True
+        elif re.search(r"\b(?:and (?!\S+ of )|(?:or|while|whereas|against)\b)", clause):
+            ambiguous = True
+    if ambiguous:
+        return False
+
+    # Keep established method titles when the researcher locks the method
+    # during a second round. This reuses the ordinary single-subject check.
+    # Probe the canonical initials, so changing the requested spelling
+    # never changes which scientific relationship the composer recognizes.
+    title = f"{method} of {subject}".casefold()
+    initials = "".join(word[0] for word in _ALIGN_WORD.findall(title)).upper()
+    one_lock = replace(request, target=initials, locks=(subject,), banned=(), max_internal=0)
+    return any(candidate.casefold() == title for candidate in compose_method(one_lock))
+
+
+def locked_pair(request: Request) -> tuple[str, str] | None:
+    """Identify a distinct technique and object regardless of lock order."""
+    if len(request.locks) != 2 or not all(lock.strip() for lock in request.locks):
+        return None
+    methods = [lock for lock in request.locks if lock.casefold().split()[-1] in _METHOD_HEADS]
+    if len(methods) != 1:
+        return None
+    method, = methods
+    subject = next(lock for lock in request.locks if lock != method)
+    if matches_constraints(method, (subject,), ()) or matches_constraints(subject, (method,), ()):
+        return None
+    # A complete title supplied by the researcher can describe the
+    # phenomenon itself, e.g. gravitational lensing by galaxy clusters.
+    if " ".join(_WORD.findall(request.description.casefold())) in {
+        f"{method} {link} {subject}".casefold() for link in ("by", "by the", "from", "from the")
+    }:
+        return None
+    return method, subject
+
+
+def can_clarify(request: Request, method: str, subject: str) -> bool:
+    """A short answer can resolve ambiguity, but cannot undo an explicit rejection."""
+    return matches_constraints(request.description, request.locks, ()) and not _rejects_pair(
+        request, method, subject
+    )
+
+
+def pair_options(method: str, subject: str) -> list[str]:
+    return [f"{method} of {subject}", f"{method} for {subject}", f"{subject} with {method}"]
+
+
+def paired_titles(request: Request) -> list[str] | None:
+    """None leaves ordinary requests alone. An empty list declines a disputed pairing."""
+    pair = locked_pair(request)
+    if pair is None:
+        return None
+    if not _supports_pair(request, *pair):
+        return []
+    for title in pair_options(*pair):
+        if matches_constraints(title, request.locks, request.banned) and align(
+            request.target, title, request.max_internal
+        ):
+            return [title]
+    return None  # Other supported phrasings may still fit.
+
+
 def compose(request: Request, terms: dict[str, list[str]]) -> list[str]:
     """Return bounded drafts grounded in a positive clause and valid for the request."""
+    if paired_titles(request) is not None:
+        return []  # Already handled by the offline search.
     evidence = _evidence(terms)
     action_terms = list(dict.fromkeys(evidence["actions"] + evidence["methods"]))
     capitals = {name.casefold(): name for name in _PLATFORMS}

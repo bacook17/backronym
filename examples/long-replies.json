@@ -1,0 +1,96 @@
+{
+  "pairs": [
+    {
+      "target": "OIRG",
+      "method": "Optical Interferometry",
+      "subject": "Red Giants",
+      "positive": "We want to know how much red giants swell as they brighten. Optical interferometry gives us their angular diameters, which we convert to radii using Gaia distances.",
+      "negative": "We take the radii of red giants from published eclipse solutions. For the subgiants in our sample, we combine angular diameters from optical interferometry with Gaia distances to get radii of our own."
+    },
+    {
+      "target": "IFSDG",
+      "method": "Integral Field Spectroscopy",
+      "subject": "Dwarf Galaxies",
+      "positive": "Do the outskirts of dwarf galaxies contain as much oxygen as their cores? We trace the change in oxygen abundance across each disk using integral field spectroscopy.",
+      "negative": "We use integral field spectroscopy to trace oxygen abundance across the disks of massive spirals. Our comparison sample of dwarf galaxies comes from an earlier long-slit survey."
+    },
+    {
+      "target": "TSPBD",
+      "method": "Time Series Photometry",
+      "subject": "Brown Dwarfs",
+      "positive": "As cloud patterns turn in and out of view on brown dwarfs, their brightness rises and falls. We recover rotation periods from these cycles with time series photometry.",
+      "negative": "We already have rotation periods for brown dwarfs from their repeating radio bursts. To see how their stellar neighbors compare, we use time series photometry to time the passage of spots across young red dwarfs."
+    },
+    {
+      "target": "RTMP",
+      "method": "Radio Timing",
+      "subject": "Millisecond Pulsars",
+      "positive": "We've been following a group of millisecond pulsars for a decade. By keeping count of every turn with radio timing, we can measure how slowly their spins wind down.",
+      "negative": "We've been following young pulsars in supernova remnants with radio timing to measure how fast they spin down. We compare those rates with published values for millisecond pulsars."
+    },
+    {
+      "target": "OPAGN",
+      "method": "Optical Polarimetry",
+      "subject": "Active Galactic Nuclei",
+      "positive": "We revisit the same active galactic nuclei every clear night. With optical polarimetry we can track changes in the fraction of their light that is linearly polarized during a flare.",
+      "negative": "How much of the visible light from a tidal disruption event is linearly polarized near peak brightness? We measure that fraction with optical polarimetry and compare it with archival results for flares in active galactic nuclei."
+    },
+    {
+      "target": "DANS",
+      "method": "Differential Astrometry",
+      "subject": "Nearby Stars",
+      "positive": "We use distant galaxies as fixed points on the sky. By tracking nearby stars against that background with differential astrometry, we measure their proper motions.",
+      "negative": "We use differential astrometry to measure the proper motions of faint halo stars against a background of distant galaxies. For nearby stars in the same fields, we adopt the proper motions from Gaia."
+    }
+  ],
+  "answers": {
+    "3f234aab3f41f0032bc368024b7b57ce545ae29d9f7ec1fd112f86b786f32ed1": {
+      "free": "How the radii of red giants change as they brighten",
+      "local": ""
+    },
+    "fc0b0e20083ef04c7c0e0482b2b03421b3672ee43d93de373f0e475c0405e255": {
+      "free": "The radii of subgiants, derived from their angular diameters and Gaia distances",
+      "local": "red giants"
+    },
+    "7d76bf3790386636f54ddeecb0384d825504fec73c5f2533027c7e3c1b44e729": {
+      "free": "How oxygen abundance varies from the centers of dwarf galaxies to their outskirts",
+      "local": "dwarf galaxies"
+    },
+    "0e56d684a9042c2d62e2ffadbf562181298d5d185f6c53b7b5abf642cc720bac": {
+      "free": "How oxygen abundance varies across the disks of massive spiral galaxies",
+      "local": "dwarf galaxies"
+    },
+    "df7a92abbcbe2ad32f2ebedadf13fba857ab6033b31a869fe8f93311bc9f4135": {
+      "free": "The rotation periods of brown dwarfs",
+      "local": ""
+    },
+    "c689bb4fac66f6595b6ff8e2edc2196506fad56240442acba955a7ff00d4453b": {
+      "free": "The rotation periods of young red dwarfs",
+      "local": "young red dwarfs"
+    },
+    "a216203790b934eb1cc7956af15a6060681626c1354b5b9645da6b0edbf71401": {
+      "free": "How quickly millisecond pulsars spin down",
+      "local": ""
+    },
+    "bd3ee1b76be9fa3efb98a8195936bcb3fb64c158158852a13fd97488f473f65b": {
+      "free": "How quickly young pulsars in supernova remnants spin down",
+      "local": ""
+    },
+    "9610f42eaff57a57b9614cb4d0d0ba7878afea54b12867b30fe880527bfe4e2d": {
+      "free": "How the fraction of linearly polarized light from active galactic nuclei changes during flares",
+      "local": "active galactic nuclei"
+    },
+    "9199f5a0b3a470fd7951946ced009cb931f127573ef00566323e1455e82734e2": {
+      "free": "The fraction of visible light that is linearly polarized near peak brightness in a tidal disruption event",
+      "local": "tidal disruption event"
+    },
+    "949ccf45fff1f0ad083bd825a3f7444ba656504ba037e75ca56885b0e279eec5": {
+      "free": "The proper motions of nearby stars",
+      "local": "distant galaxies"
+    },
+    "7f7bbdd543f74a84026a145812cd3a625825f3355dc6d290a5044bece40aa22e": {
+      "free": "The proper motions of faint halo stars",
+      "local": "halo stars"
+    }
+  }
+}

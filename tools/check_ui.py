@@ -130,6 +130,75 @@ def check_page(browser, url, width, height):
     assert submitted.value.post_data_json["max_internal"] == 4
     page.wait_for_selector(".result-card")
     assert first.inner_text() == "Diffusion"
+    page.fill("#target", "USBS")
+    page.fill("#locks", "Ultraviolet Spectroscopy, Blue Stragglers")
+    page.select_option("#max-internal", "0")
+    page.fill("#description", "We use ultraviolet spectroscopy for horizontal branch stars "
+              "and optical photometry for blue stragglers.")
+    with page.expect_request(f"{url}api/generate") as original:
+        page.click("#generate")
+    answer = page.get_by_role("textbox", name="Ultraviolet Spectroscopy")
+    answer.wait_for()
+    assert answer.input_value() == ""
+    assert "blue stragglers" not in page.locator("#clarification").inner_text().lower()
+    assert not page.locator(".result-card").count()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    answer.fill("horizontal branch stars")
+    with page.expect_request(f"{url}api/generate") as retry:
+        answer.press("Enter")
+    assert retry.value.post_data_json == {**original.value.post_data_json, "observed_object": "horizontal branch stars"}
+    page.locator("#empty-description").filter(has_text="does not match").wait_for()
+    assert not page.locator(".result-card").count()
+    assert answer.input_value() == "horizontal branch stars"
+    assert answer.evaluate("input => document.activeElement === input")
+    page.click("#generate")
+    answer.wait_for()
+    assert answer.input_value() == ""
+    answer.fill("old answer")
+    page.fill("#description", "We use ultraviolet spectroscopy for blue stragglers "
+              "and optical photometry for horizontal branch stars.")
+    assert page.locator("#clarification").is_hidden()
+    assert page.input_value("#observed-object") == ""
+    with page.expect_request(f"{url}api/generate") as edited:
+        page.click("#generate")
+    assert "observed_object" not in edited.value.post_data_json
+    page.wait_for_selector(".result-card")
+    assert first.inner_text() == "Ultraviolet Spectroscopy of Blue Stragglers"
+    assert "".join(first.locator("mark").all_inner_texts()).upper() == "USBS"
+
+    page.fill("#target", "TPHJ")
+    page.fill("#locks", "Transit Photometry, Hot Jupiters")
+    page.fill("#description", "For the hot Jupiters in our sample, we combined transit photometry "
+              "with radial velocities to work out the bulk densities.")
+    with page.expect_request(f"{url}api/generate") as original:
+        page.click("#generate")
+    answer = page.get_by_role("textbox", name="Transit Photometry")
+    answer.wait_for()
+    assert answer.input_value() == ""
+    answer.fill("   ")
+    assert not answer.evaluate("input => input.checkValidity()")
+    answer.fill("hot Jupiters and brown dwarfs")
+    answer.press("Enter")
+    page.locator("#empty-description").filter(has_text="does not match").wait_for()
+    assert not page.locator(".result-card").count()
+    assert answer.input_value() == "hot Jupiters and brown dwarfs"
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    answer.fill("bulk densities of hot Jupiters")
+    # A broken response must not throw away the researcher's correction.
+    page.route("**/api/generate", lambda route: route.fulfill(status=200, body="{"), times=1)
+    answer.press("Enter")
+    page.locator("#empty-description").filter(has_text="local engine").wait_for()
+    assert answer.input_value() == "bulk densities of hot Jupiters"
+    assert answer.evaluate("input => document.activeElement === input")
+    with page.expect_request(f"{url}api/generate") as retry:
+        page.get_by_role("button", name="Try again").click()
+    assert retry.value.post_data_json == {**original.value.post_data_json, "observed_object": "bulk densities of hot Jupiters"}
+    page.wait_for_selector(".result-card")
+    assert first.inner_text() == "Transit Photometry of Hot Jupiters"
+    assert page.input_value("#description") == original.value.post_data_json["description"]
+    assert page.input_value("#locks") == "Transit Photometry, Hot Jupiters"
+    assert page.locator("#result-note").filter(has_text="The brief has changed").is_hidden()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert all(u.startswith(url) for u in requests), requests
     assert not errors, errors
     page.close()

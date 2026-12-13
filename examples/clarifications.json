@@ -1,0 +1,288 @@
+{
+  "additional_pairs": [
+    {
+      "target": "OSRG",
+      "method": "Optical Spectroscopy",
+      "subject": "Red Giants",
+      "positive": "We use optical spectroscopy to measure iron abundances in red giants. We also use broadband photometry to estimate the temperatures of white dwarfs.",
+      "negative": "We use broadband photometry to estimate the temperatures of red giants. We also use optical spectroscopy to measure surface gravities in white dwarfs."
+    },
+    {
+      "target": "RIPD",
+      "method": "Radio Interferometry",
+      "subject": "Protoplanetary Disks",
+      "positive": "We trace the dust in protoplanetary disks with radio interferometry and the gas in stellar jets with infrared spectroscopy.",
+      "negative": "We trace the gas in protoplanetary disks with infrared spectroscopy and the knots in stellar jets with radio interferometry."
+    },
+    {
+      "target": "DPEB",
+      "method": "Differential Photometry",
+      "subject": "Eclipsing Binaries",
+      "positive": "Our targets are flare stars and eclipsing binaries. We use differential photometry for the binaries and time-resolved spectroscopy for the flare stars.",
+      "negative": "Our targets are flare stars and eclipsing binaries. We use differential photometry for the flare stars and time-resolved spectroscopy for the binaries."
+    },
+    {
+      "target": "OPAGN",
+      "method": "Optical Polarimetry",
+      "subject": "Active Galactic Nuclei",
+      "positive": "While we monitor young stars in the infrared, we use optical polarimetry to study how dust scatters light from active galactic nuclei.",
+      "negative": "While we monitor active galactic nuclei in the infrared, we use optical polarimetry to study how dust scatters light from young stars."
+    },
+    {
+      "target": "IIPN",
+      "method": "Infrared Imaging",
+      "subject": "Planetary Nebulae",
+      "positive": "We study planetary nebulae and supernova remnants using infrared imaging and optical spectroscopy, respectively.",
+      "negative": "We study supernova remnants and planetary nebulae using infrared imaging and optical spectroscopy, respectively."
+    },
+    {
+      "target": "PTMP",
+      "method": "Pulse Timing",
+      "subject": "Millisecond Pulsars",
+      "positive": "We measure how fast millisecond pulsars spin down. For this we rely on pulse timing. Our magnetar study uses X-ray spectroscopy to track surface cooling.",
+      "negative": "We measure how fast magnetars spin down. For this we rely on pulse timing. Our study of millisecond pulsars uses X-ray spectroscopy to constrain the temperatures of their polar caps."
+    }
+  ],
+  "answers": {
+    "163b06f7f226ab6f5afabd783d1ce4ce4470d3d72d230d68c8e90a747a8da45b": {
+      "free": "blue stragglers",
+      "short": "blue stragglers",
+      "local": ""
+    },
+    "207e341c86320dda46afc43d92bbf26e31ef6ded09d92ab3becb87853becdb00": {
+      "free": "horizontal branch stars",
+      "short": "horizontal branch stars",
+      "local": "horizontal branch stars"
+    },
+    "4b535f626503ce13b8e6ba8c6242b2db6079b0e3fe06b772e0cdc8c1d2e215c9": {
+      "free": "pulsar wind nebulae",
+      "short": "pulsar wind nebulae",
+      "local": ""
+    },
+    "d4da5f05888f7c9cc7f9eff6f0d90fd6e2d3a3ad95adcde58ebafb972afa45ab": {
+      "free": "shell remnants",
+      "short": "shell remnants",
+      "local": "pulsar wind nebulae"
+    },
+    "fd42555f6d40b2625f30e6140f124c98f1780723630ed3ce13fc4ff6cd159998": {
+      "free": "dust rings in debris disks",
+      "short": "debris disks",
+      "local": ""
+    },
+    "7cee54263265d3f15ecdc986ad996ee25598443ee5de7497efb57cd3f2c7913b": {
+      "free": "dust rings in transition disks",
+      "short": "transition disks",
+      "local": ""
+    },
+    "39b0fa96b24d4a3d60fc1d71af113dc78fa3c2c80d72c5ac05d34eebac5e4df4": {
+      "free": "changes in blazar jet activity",
+      "short": "blazars",
+      "local": "blazars"
+    },
+    "4d1407aed1f7be6c7deda8977512a6f782bd25797f7a59720d9fae4783916618": {
+      "free": "changes in radio galaxy jet activity",
+      "short": "radio galaxies",
+      "local": "radio galaxies"
+    },
+    "6793af7c897ee3cf1a63dbcdb6ad066c95048380bb5eb2d8bc2614a9ea4a153e": {
+      "free": "atmospheric motions in Cepheid variables",
+      "short": "Cepheid variables",
+      "local": "Cepheid variables"
+    },
+    "18a325a078015d8ba39fe0dcce209697d44a57bc1bffe4f07adab1ed36118c11": {
+      "free": "atmospheric motions in RR Lyrae stars",
+      "short": "RR Lyrae stars",
+      "local": "RR Lyrae stars"
+    },
+    "6a595586624ca1943c58179afcb6148783a1a130a8c5d1b8c8299823f43dc921": {
+      "free": "solar prominences",
+      "short": "Solar prominences",
+      "local": "Solar prominences"
+    },
+    "da651140f684a1382f5b94b665e91394ab14a902d4deacae2697ef34cd6afd90": {
+      "free": "sunspots",
+      "short": "Sunspots",
+      "local": "Sunspots"
+    },
+    "165d8f89b9e017b82c0eb34aba017ec8d474c2ff63f543695b035d1cc9e876de": {
+      "free": "spin evolution of millisecond pulsars",
+      "short": "millisecond pulsars",
+      "local": "millisecond pulsars"
+    },
+    "366b468bcb3cf940909f08d9371251002380ba9bced756cf3bb96c353080d60f": {
+      "free": "An earlier group did the radio timing.",
+      "short": "",
+      "local": ""
+    },
+    "54db98e3208743238bdfd2f874d12cee11d8df0242b178d3d9e88a23dd4f4e6e": {
+      "free": "eclipsing binaries",
+      "short": "eclipsing binaries",
+      "local": ""
+    },
+    "87c886bf383b9be5c05a911486b5fcae87dfd140f21ae8900f3a831239126849": {
+      "free": "spotted stars",
+      "short": "spotted stars",
+      "local": ""
+    },
+    "45272d7068de7593579f59dc8a581f0c813620e40104aec627e7bd26c2426472": {
+      "free": "dust distribution in prestellar cores",
+      "short": "prestellar cores",
+      "local": "prestellar cores"
+    },
+    "2ffb589a4cd2a2f21bab60cfea0d7f22ff55cabb88a57fdfe64fe5d8671448c5": {
+      "free": "We chose extinction measurements instead.",
+      "short": "",
+      "local": ""
+    },
+    "86aebfcb8c28b46303e2661d7d0027c15e1cc0f46b75b77ceb91f1f02c821698": {
+      "free": "temperature gradients in dusty envelopes around young stars",
+      "short": "Dusty Envelopes around young stars",
+      "local": ""
+    },
+    "bda2f81220e6550c13b3d536bf2dea9355fb7921f3df7a8297689dfddb334c62": {
+      "free": "Our partners plan to image warm knots in jets.",
+      "short": "",
+      "local": ""
+    },
+    "a38b4a6a3e27fa023a0c1d42ae56432a9632afb94ad8f5d5f2525b9e8900a4de": {
+      "free": "water maser emission tracing protostellar disk rotation",
+      "short": "a protostellar disk",
+      "local": "water Maser Emission"
+    },
+    "cc6a3d13b9439649ee6101b5b597018861b8fd73e4062835381c433783782684": {
+      "free": "continuum emission from the protostellar jet",
+      "short": "the protostellar jet",
+      "local": "water Maser Emission"
+    },
+    "12dd93cc7487050732623b57f9054b058f38e622fc4ab21972993054c278f83f": {
+      "free": "inner pairs in faint triples",
+      "short": "Faint Triples",
+      "local": ""
+    },
+    "b0c722544b8d00cad35cd67429f31c3c07a517fbaadd824ca12ff1a583bf502b": {
+      "free": "Our collaborators plan to image bright binaries.",
+      "short": "",
+      "local": ""
+    },
+    "bc201db6b94b75684de0bfc5b3ff9a304d8740b2b78a16cfb6b9d382a616e0a2": {
+      "free": "period drifts in pulsating stars",
+      "short": "Pulsating Stars",
+      "local": ""
+    },
+    "1de9a73b4317d8378a20b0b4231a52b9f2d4f2d02331751a6ba2c28a2c7b4435": {
+      "free": "eclipse timing shifts in eclipsing binaries",
+      "short": "eclipsing binaries",
+      "local": "eclipsing binaries"
+    },
+    "15438aad8baecc7752e4b128c26a07d638dd0d00d278e886aa2c7ea265191ac7": {
+      "free": "molecular band strengths in six carbon stars",
+      "short": "carbon stars",
+      "local": "carbon stars"
+    },
+    "490dc9e1229e8f80499f592f6ab73d40f19d4e6aa49ed105e23f58db492d5141": {
+      "free": "white dwarfs",
+      "short": "white dwarfs",
+      "local": "carbon stars"
+    },
+    "79304039d821a06b086b5363a5b2d0886df229a2b62ae20eaf3126f6dcebf58d": {
+      "free": "knot speeds in protostellar jets",
+      "short": "knots in these protostellar jets",
+      "local": ""
+    },
+    "2c9e939cacef21660c94824e16dcd15789ef1bff7ed28bfbecc5350a9d741843": {
+      "free": "a different cloud",
+      "short": "a different cloud",
+      "local": ""
+    },
+    "cc5386f7a19671e9757548c442658950ee7a912eff878284ce7c92787a95fd48": {
+      "free": "bulk densities of hot Jupiters",
+      "short": "hot Jupiters",
+      "local": ""
+    },
+    "66c7e82d337d1046482ae327eeb1c715cb0befb4aac9ba026028214b90c19369": {
+      "free": "smaller planets",
+      "short": "smaller planets",
+      "local": "hot Jupiter"
+    },
+    "3f18495bf3b0063cd849efa033431f0bed44d37dafcdbd9ac82141fbeaa44e8a": {
+      "free": "brown dwarfs",
+      "short": "brown dwarfs",
+      "local": ""
+    },
+    "f90ae0a4bb56f4297b7d252f37cd834be3fc3ef18146bb49cedc07f3c2eb715a": {
+      "free": "a nearby binary",
+      "short": "a nearby binary",
+      "local": ""
+    },
+    "accc8f9ff9ad72f48ce417a94722f4d858e1f83a789f870e240183b6f9e36a3a": {
+      "free": "possible orbital decay in two neutron star binaries",
+      "short": "neutron star binaries",
+      "local": ""
+    },
+    "c98909242ee0710a1b01199c7140e7208751f11cb2174966d90c680104fd6e3d": {
+      "free": "We only cited a separate pulsar timing study.",
+      "short": "",
+      "local": ""
+    },
+    "7cc28556ea6348f3eb3c93e3db7ccbfca23eb6df66585c24434a03e80fc1ff1c": {
+      "free": "iron abundances in red giants",
+      "short": "red giants",
+      "local": ""
+    },
+    "91eece154bc39e377c78395e0e99545934c5818c06cc2a883522048928b42f80": {
+      "free": "surface gravities of white dwarfs",
+      "short": "white dwarfs",
+      "local": ""
+    },
+    "039ed407ae9b10ff07b8857eaf82c86a3ec060a40ab1e4fadb6ddf6836a4eb5e": {
+      "free": "dust in protoplanetary disks",
+      "short": "protoplanetary disks",
+      "local": ""
+    },
+    "4b317877c75d6c653b3e4f5e50bd965a30ba51d9b8735dd9644f8afce4bca691": {
+      "free": "knots in stellar jets",
+      "short": "knots in stellar jets",
+      "local": ""
+    },
+    "6c5e2f4296a597722e1848de6d41cc833bdf48a8e316c3dd8f2a7471c89e4dbb": {
+      "free": "eclipsing binaries",
+      "short": "eclipsing binaries",
+      "local": ""
+    },
+    "3f2419022301fe9236d81500bc0a71f8bf0c1444ad5c7e8cf79d6734b5e366f9": {
+      "free": "flare stars",
+      "short": "flare stars",
+      "local": "flare stars"
+    },
+    "642304f06cef48f196f7e86f95a6d8240b29bee820c3096bfb855da0d08c0806": {
+      "free": "dust scattering of light from active galactic nuclei",
+      "short": "active galactic nuclei",
+      "local": "active galactic nuclei"
+    },
+    "85fe9b677b38372637bb2208752b33be5c6e28880bcc0b7e6c9dbdd2fff35209": {
+      "free": "dust scattering of light from young stars",
+      "short": "young stars",
+      "local": "young stars"
+    },
+    "33933d058eb20888a0ad8a4b604177dccee7967df6207afbcf52d4efc4548e8a": {
+      "free": "planetary nebulae",
+      "short": "planetary nebulae",
+      "local": "planetary nebulae"
+    },
+    "21907c9ba1f0ef7f5f53ae229f29ea309cf1b1d00e40f18ec30d44fed252884d": {
+      "free": "supernova remnants",
+      "short": "supernova remnants",
+      "local": "supernova remnants"
+    },
+    "f4194900861bb0d53927bc0a7f58e94e185ebd039861ed52f8ad92c0ff04d357": {
+      "free": "spin-down rates of millisecond pulsars",
+      "short": "millisecond pulsars",
+      "local": ""
+    },
+    "8f666d7e48665490cec39605d0e30965c9e6ed03a088859a34fb87f7d8654a5d": {
+      "free": "magnetar spin-down rates",
+      "short": "magnetars",
+      "local": "magnetars"
+    }
+  }
+}

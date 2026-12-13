@@ -1,6 +1,7 @@
 """Apply one spelling policy to offline, local model and pasted proposals."""
 
 from dataclasses import replace
+import re
 
 from .align import align
 from .models import generate_local, parse_candidates
@@ -50,6 +51,54 @@ def needs_method(req: Request, drafts: list[str]) -> bool:
     )
 
 
+# Permit one property of the object. A closed vocabulary keeps negations,
+# alternative targets and attributions out of the part before the lock.
+_PROPERTY = re.compile(
+    r"(?:we (?:measure|measured|study|studied|track|tracked) )?(?:the )?"
+    r"(?:(?:atmospheric|band|bulk|dust|inner|knot|line|molecular|orbital|proper|"
+    r"radial|rotation|spectral|spin|spin-down|surface|transit) ){0,2}"
+    r"(?:abundances?|decay|densit(?:y|ies)|depths?|distribution|dust|emission|"
+    r"evolution|flux(?:es)?|gravit(?:y|ies)|knots?|mass(?:es)?|motions?|pairs?|"
+    r"periods?|radii|radius|rates?|rings?|speeds?|strengths?|temperatures?|"
+    r"velocit(?:y|ies)|widths?) (?:of|in|from) "
+)
+_SAMPLE = re.compile(
+    r"(?:(?:the|these|our) )?(?:(?:[1-9][0-9]*|one|two|three|four|five|six|seven|eight|nine|ten) )?"
+)
+
+
+def _matches_object(answer: str, subject: str) -> bool:
+    """Require the complete subject at the end of a single affirmative answer."""
+    answer = answer.casefold().removesuffix(".").strip()
+    subject = subject.casefold()
+    if answer == subject:
+        return True
+    if not answer.endswith(" " + subject):
+        return False
+    prefix = answer[:-len(subject)]
+    measurement = _PROPERTY.match(prefix)
+    return _SAMPLE.fullmatch(prefix, measurement.end() if measurement else 0) is not None
+
+
+def _clarified_result(req: Request) -> Result:
+    """Treat a short researcher reply as a separate statement, never as a new brief."""
+    from .compose import can_clarify, locked_pair, pair_options
+
+    pair = locked_pair(req)
+    if pair is None or not can_clarify(req, *pair):
+        raise ValueError("Check that the brief includes both locks and does not reject the method.")
+    method, subject = pair
+    if not _matches_object(req.observed_object, subject):
+        return Result(req.target, (), (
+            "The object you supplied does not match the locked phrase. Check your brief or change the lock."
+        ))
+    ranked = rank_drafts(req, pair_options(method, subject))
+    if not ranked.candidates:
+        return ranked
+    return replace(ranked, candidates=ranked.candidates[:1],
+                   message="Based on the object you supplied. Check that the name describes your project.")
+
+
 def generate(
     request: Request,
     *,
@@ -61,6 +110,10 @@ def generate(
     req = validate(request)
     if sum(source is not None for source in (model_path, answers, terms_model_path)) > 1:
         raise ValueError("Choose one of a local model, a terms model or supplied answers.")
+    if req.observed_object is not None:
+        if any(source is not None for source in (model_path, terms_model_path, answers)):
+            raise ValueError("Answer a clarification in offline mode without model or imported drafts.")
+        return _clarified_result(req)
     if answers is not None:
         drafts = parse_candidates(answers)
     elif model_path is not None:
@@ -80,4 +133,16 @@ def generate(
         drafts, _ = offline_drafts(req)
 
     ranked = rank_drafts(req, drafts)
+    if not ranked.candidates and len(req.locks) == 2 and model_path is None and answers is None:
+        from .compose import can_clarify, locked_pair, paired_titles
+
+        pair = locked_pair(req)
+        if pair and paired_titles(req) == []:
+            if terms_model_path is None and can_clarify(req, *pair):
+                question = f"What did your team use {pair[0]} to study?"
+                return replace(ranked, clarification=question, message=(
+                    f"{question} Give just the object or class of objects, using the wording in your brief. "
+                    "If your team did not use this technique, leave it blank."
+                ))
+            return replace(ranked, message="Check the link between the technique and its object or change a lock.")
     return replace(ranked, candidates=ranked.candidates[:req.limit])

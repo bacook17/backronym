@@ -41,6 +41,10 @@ def validate(request: Request) -> Request:
         target=target.upper(),
         description=_text(request.description, "Project description", 12000),
         locks=locks,
+        observed_object=(
+            _text(request.observed_object, "Observed object", 120)
+            if request.observed_object is not None else None
+        ),
         banned=banned,
     )
 

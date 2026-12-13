@@ -135,6 +135,13 @@
           </svg>
           <p class="empty-title" id="empty-title">Your suggestions will appear here</p>
           <p id="empty-description">The highlighted letters will spell your target.</p>
+          <form id="clarification" hidden>
+            <label id="object-question" for="observed-object"></label>
+            <input id="observed-object" type="text" autocomplete="off" maxlength="120" required pattern=".*\S.*"
+              aria-describedby="object-help empty-description">
+            <p class="field-help" id="object-help">Use the object name from your brief. If the technique belongs to another project, change the lock instead.</p>
+            <button class="generate" type="submit">Try again</button>
+          </form>
         </div>
 
         <p class="selection-help" id="selection-help" hidden>Select whole words in a suggestion to keep them.</p>

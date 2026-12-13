@@ -3,7 +3,6 @@
 import argparse
 import json
 import sys
-from dataclasses import asdict
 from pathlib import Path
 
 from .types import Request, Result
@@ -57,6 +56,10 @@ def _generation_parser(prog: str) -> argparse.ArgumentParser:
     )
     parser.add_argument("--json", action="store_true", help="print generation results as JSON")
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--observed-object", metavar="PHRASE",
+        help="answer the offline follow-up with the object studied using the locked technique",
+    )
     mode.add_argument("--model", metavar="PATH", help="generate with a local GGUF model")
     mode.add_argument(
         "--terms-model", metavar="PATH", help="extract terms with a local GGUF and compose names"
@@ -106,7 +109,7 @@ def _read_utf8(path: str) -> str:
 
 def _print_result(result: Result, as_json: bool) -> None:
     if as_json:
-        print(json.dumps(asdict(result), ensure_ascii=False))
+        print(json.dumps(result.payload(), ensure_ascii=False))
         return
 
     for index, candidate in enumerate(result.candidates, start=1):
@@ -119,6 +122,8 @@ def _print_result(result: Result, as_json: bool) -> None:
         print(f"{index}. {marked} ({candidate.internal} internal {unit})")
     if result.message:
         print(result.message)
+    if result.clarification:
+        print("Repeat the command with --observed-object followed by your answer in quotes.")
 
 
 def _run_generation(args: argparse.Namespace) -> None:
@@ -136,6 +141,7 @@ def _run_generation(args: argparse.Namespace) -> None:
         banned=tuple(args.ban),
         max_internal=args.max_internal,
         limit=args.limit,
+        observed_object=args.observed_object,
     )
     if args.prompt:
         from .engine import validate
