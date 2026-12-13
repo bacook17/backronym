@@ -392,6 +392,7 @@ test('a missing assessment cannot read like a successful review',async t=>{
   set('case','BEAM','change');
   for(const [original,reason] of [
     [undefined,'The model did not fully assess this name.'],
+    [{...rating,faithful:null},'The model did not fully assess this name.'],
     [{...rating,precision:99},'The model did not fully assess this name.'],
     [{faithful:false},'Reviewer flagged a conflict with the brief.'],
   ]){

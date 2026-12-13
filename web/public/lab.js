@@ -252,7 +252,7 @@ function readReply(reply,original,fromRouter){
       if(!fromRouter)throw Error();
       draft={phrase:original,faithful:null,incomplete:true};
     }
-    if(draft.incomplete){
+    if(draft.incomplete||draft.faithful===null){
       issues.push('The original did not receive a complete assessment.');
       draft.reason=draft.faithful===false?'Reviewer flagged a conflict with the brief.':'The model did not fully assess this name.';
     }
