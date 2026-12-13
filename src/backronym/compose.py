@@ -331,7 +331,13 @@ def _linked_methods(description: str, lock: str) -> Iterable[str]:
             continue
         observed_object = _NEW_ACTION.split(observed[1], maxsplit=1)[0]
         if (reference := re.fullmatch(_DATA_REFERENCE, subject)) and _observed_lock(observed[1], lock):
-            if _TYPED_OUTPUTS[reference[1]].search(before):
+            # The data must be the product of the main observation. A
+            # later time or location clause may describe unrelated work.
+            product = observed[1].removeprefix("the ")
+            action = before.removeprefix("we ").partition(" ")[0]
+            if product.startswith(f"{reference[1]} of ") or (action, reference[1]) in {
+                ("map", "maps"), ("image", "images"),
+            }:
                 yield method
             continue
         # A technique resolving parts of a named feature can use the feature's
