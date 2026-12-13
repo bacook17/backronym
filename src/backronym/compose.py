@@ -162,7 +162,16 @@ def _rejects_pair(request: Request, method: str, subject: str) -> bool:
     )
     # A decision about another project or another object does not retract
     # a positive statement about this one.
-    for part in re.split(r"[.!?;]|\bbut\b", request.description.casefold().replace("’", "'")):
+    for part in re.split(r"[.!?;]|\bbut\b(?! not\b)", request.description.casefold().replace("’", "'")):
+        # Exclusive allocations and explicitly excluded objects must be
+        # corrected in the brief before a short reply can be used.
+        if re.match(rf"^\s*(?:we |our (?:team|project|survey) )?(?:use[sd]?|employ(?:s|ed)?) {m}\b", part):
+            if re.search(rf"\b(?:rather than|instead of|not(?: for)?) (?:the )?{s}\b", part):
+                return True
+            if allocation := re.search(rf"\b{m} (?:only for|for only|exclusively for|only to study) (.+)", part):
+                first_object = re.split(r",|\b(?:and|while|whereas|with)\b", allocation[1], maxsplit=1)[0]
+                if not re.search(rf"\b{s}\b", first_object):
+                    return True
         if match := rejected.match(part.strip()):
             tail = match[1].strip()
             if (not tail or re.search(rf"\b{s}\b", tail)

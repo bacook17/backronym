@@ -31,6 +31,24 @@ class ClarificationTests(unittest.TestCase):
             self.assertEqual(generate(request), result)
             self.assertEqual(answer.description, BRIEF)
 
+    def test_article_and_punctuation(self):
+        result = generate(replace(REQ, observed_object="The hot Jupiters."))
+        self.assertEqual(result.candidates[0].phrase, "Transit Photometry of Hot Jupiters")
+
+    def test_exclusive_assignment_needs_an_edit(self):
+        for allocation in (
+            "only for horizontal branch stars and optical photometry for blue stragglers",
+            "for horizontal branch stars rather than blue stragglers",
+            "for horizontal branch stars but not blue stragglers",
+            "exclusively for horizontal branch stars, while we image blue stragglers",
+        ):
+            request = Request("USBS", f"We use ultraviolet spectroscopy {allocation}.",
+                              locks=("Ultraviolet Spectroscopy", "Blue Stragglers"))
+            self.assertIsNone(generate(request).clarification)
+            self.assertFalse(generate(request).candidates)
+            with self.assertRaises(ValueError):
+                generate(replace(request, observed_object="blue stragglers"))
+
     def test_answers_must_be_whole_and_unambiguous(self):
         for reply in ("Jupiters", "not hot Jupiters", "hot Jupiters and brown dwarfs",
                       "We previously studied hot Jupiters", "yes"):

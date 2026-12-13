@@ -45,7 +45,8 @@ def _clarified_result(req: Request) -> Result:
     if pair is None or not can_clarify(req, *pair):
         raise ValueError("Check that the brief includes both locks and does not reject the method.")
     method, subject = pair
-    if req.observed_object.casefold() != subject.casefold():
+    answer = req.observed_object.casefold().removesuffix(".").strip()
+    if answer not in {subject.casefold(), "the " + subject.casefold()}:
         return Result(req.target, (), (
             "The object you supplied does not match the locked phrase. Check your brief or change the lock."
         ))

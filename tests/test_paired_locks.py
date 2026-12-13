@@ -37,7 +37,7 @@ class PairedLockTests(unittest.TestCase):
                             "USBS", "XRIPWN", "OPB", "LPACV", "ISSP", "DPEB", "TIDE", "RIME", "TAPS",
                         }:
                             self.assertEqual([c.phrase for c in result.candidates], [title])
-                        if not result.candidates:
+                        if row["supported"] and not result.candidates:
                             self.assertIn(method, result.clarification)
                             self.assertNotIn(subject.casefold(), result.message.casefold())
 

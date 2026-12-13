@@ -1,6 +1,5 @@
 """Verify the Skill outside a checkout, without an installed package."""
 
-from dataclasses import asdict
 import json
 from pathlib import Path
 import subprocess
@@ -86,7 +85,7 @@ class SkillTests(unittest.TestCase):
                     self.assertEqual(item.pop("marked"), "".join(
                         f"[{ch}]" if i in positions else ch for i, ch in enumerate(phrase)
                     ))
-                self.assertEqual(result, json.loads(json.dumps(asdict(reference))))
+                self.assertEqual(result, json.loads(json.dumps(reference.payload())))
 
     def test_normalization_deduplication_and_limit(self):
         run = self.check_batch({
