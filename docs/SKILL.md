@@ -76,6 +76,15 @@ On Linux we used temporary profiles with Codex CLI 0.172.0-alpha.2 and Claude Co
 
 Both hosts also picked up changed instructions after reinstalling a fresh build at `0.1.0-dev.0` and after upgrading to `0.1.0-dev.1`. Claude Code kept old files in its cache and loaded the correct replacement after reinstalling.
 
+A separate V1 replay used `examples/review.json` with the checker from each installed copy. All six copies across the two hosts and three installation rounds left the misleading original unranked and returned 94 and 76 for the alternatives. These tests exercised the local tooling without logging into a provider. A fresh model session still needs to demonstrate activation and revision.
+
+For a new build, run both checks below from the repository root. The first validates the plugin locally. The second also checks selected public directory requirements. Neither submits the plugin.
+
+```sh
+claude plugin validate --strict dist/assistant/plugins/backronym
+claude plugin validate --strict --profile directory dist/assistant/plugins/backronym
+```
+
 ### Could the checker work without a Python installation?
 
 A private Linux x86-64 experiment bundled CPython 3.12.14 with the unchanged checker. We traced the standard library files loaded by the DUST example above, copied 53 modules and the interpreter into a local runtime, and ran its Python with `-ISB` against the staged `scripts/check` directory. The compressed archive was about 11.3 MiB, or 30.7 MiB unpacked.
@@ -88,4 +97,4 @@ We installed a local test copy with the runtime under `scripts/native/linux-x86_
 
 ### Public distribution
 
-Public listing needs separate approval. Claude Code's directory checks still require a license and recommend an icon. The owner must decide licensing before submission. Public installation, automatic activation and public upgrades still need testing. See the [distribution plan](ENDPOINTS.md).
+Public listing needs separate approval. The build includes the website’s planet mark as a square 512-pixel plugin icon. Claude Code’s directory checks still require a license. The owner must decide licensing before submission. Public installation, automatic activation and public upgrades still need testing. See the [distribution plan](ENDPOINTS.md).

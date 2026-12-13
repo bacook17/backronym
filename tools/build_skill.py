@@ -43,6 +43,7 @@ def build(destination: Path) -> None:
         checker = skill / "scripts" / "check"
         package = checker / "backronym"
         package.mkdir(parents=True)
+        (plugin / ".claude-plugin/icon.png").write_bytes((ROOT / "skills/backronym.png").read_bytes())
         (plugin / "README.md").write_bytes((ROOT / "skills/README.md").read_bytes())
         (skill / "SKILL.md").write_bytes((ROOT / "skills" / NAME / "SKILL.md").read_bytes())
         (checker / "__main__.py").write_bytes((ROOT / "tools/skill_checker.py").read_bytes())

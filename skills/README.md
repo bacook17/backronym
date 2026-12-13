@@ -2,7 +2,23 @@
 
 Choose a word and describe your astronomy project. BACKRONYM asks your current assistant to propose expansions, keep required phrases, exclude unwanted terms and highlight the letters that spell the word.
 
-Try asking in a fresh session after installing the plugin.
+Install from a local build by opening the folder containing `.agents`, `.claude-plugin` and `plugins` in your terminal. Use the commands for your assistant.
+
+**Codex**
+
+```sh
+codex plugin marketplace add "$PWD"
+codex plugin add backronym@backronym-local
+```
+
+**Claude Code**
+
+```sh
+claude plugin marketplace add "$PWD"
+claude plugin install backronym@backronym-local
+```
+
+Keep the folder in place. Start a fresh session and try asking the following.
 
 > Use BACKRONYM to name a project called MIST. We use infrared images of interstellar clouds to map the temperatures of silicate grains. Keep “Silicate Temperatures” together and use initials only.
 

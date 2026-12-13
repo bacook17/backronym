@@ -49,6 +49,11 @@ class SkillTests(unittest.TestCase):
             self.assertEqual(plugin["name"], "backronym")
             self.assertEqual(entry["name"], plugin["name"])
         self.assertTrue((self.plugin / "README.md").is_file())
+        icon = (self.plugin / ".claude-plugin/icon.png").read_bytes()
+        self.assertEqual(icon, (ROOT / "skills/backronym.png").read_bytes())
+        self.assertTrue(icon.startswith(b"\x89PNG\r\n\x1a\n"))
+        self.assertLess(len(icon), 2_000_000)
+        self.assertEqual([int.from_bytes(icon[i:i+4], "big") for i in (16, 20)], [512, 512])
         self.assertEqual((self.skill / "SKILL.md").read_bytes(), (ROOT / "skills/backronym/SKILL.md").read_bytes())
         package = self.checker / "backronym"
         self.assertEqual({p.name for p in package.iterdir()},
