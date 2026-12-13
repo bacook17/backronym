@@ -487,6 +487,12 @@ def propose(request: Request) -> list[str]:
     target = request.target.lower()
     if not re.fullmatch(r"[a-z]{2,16}", target):
         return []
+    if len(request.locks) == 2:
+        from .compose import paired_titles
+
+        paired = paired_titles(request)
+        if paired is not None:
+            return paired
     clauses = list(_clauses(source))
     topics, methods, details, activities, activity_topics = _source_options(clauses)
     locks = tuple(lock.strip() for lock in request.locks if lock.strip())
