@@ -28,9 +28,11 @@ the model explicit letter positions and hold the vocabulary fixed.
 
 ## Reproduce locally
 
-Use a local [corpus split](CORPUS.md) from tools/split_corpus.py and a
-local GGUF with the optional llama-cpp-python dependency. Set SPLIT and
-MODEL to their paths. Run from the repository root in a POSIX shell.
+For the recorded run, use the [third reviewed split from PR #13](https://github.com/bacook17/backronym/blob/e97f3db3b3f94dde30998e2e0cd3a889e8f8b834/docs/CORPUS.md#third-review-of-the-printed-abstracts).
+That revision holds out three more editorial records than the earlier
+52,301-row training set. Set SPLIT to the local candidate3-splits directory
+and MODEL to the local GGUF file. Check both hashes below. Run from this
+experiment’s repository root in a POSIX shell with llama-cpp-python installed.
 
 ```sh
 export PYTHONPATH="$PWD/src"
