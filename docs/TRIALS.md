@@ -65,7 +65,7 @@ These failures motivated the next test. Can a compact model propose scientifical
 
 ## Asking the model about the science
 
-**The revised offline tool found a name for 16 of 24 projects. Adding the small model produced the same 24 shortlists, including eight empty ones.** We now ship the useful improvements in the default path. The local AI option remains experimental.
+**At [a5f23ce](https://github.com/bacook17/backronym/tree/a5f23ce), the offline tool found a name for 16 of 24 projects. Adding the small model produced the same shortlists.** The [later comparison](#connecting-two-sentences) adds RIMS to both paths. The local AI option remains experimental.
 
 Instead of asking Qwen to spell a title, we asked it to copy actions, subjects, modifiers and methods from the description. Python discards absent phrases and tries to assemble a name from words that occur together in a suitable part of the description. For some difficult requests we also asked which method the project uses to study the locked subject. We tested the same construction rules with ordinary words from the brief to isolate how much the model helped.
 
@@ -81,9 +81,75 @@ The earlier rules are the original proposal function at [e892c06](https://github
 - **TRACE** now produces “Tracking Rapid Afterglow Color Evolution.” The phrase “color evolution of gamma-ray burst afterglows” supplies the word that belongs before the lock.
 - **BOLD** now yields “Binning Optical Line Diagnostics.” Qwen put “bin” in its method list. The surrounding sentence shows it acts as a verb.
 - **WASP** gives “Wavelet Analysis of Stellar Pulsations.” A focused question returned “wavelet analysis,” which the broad prompt missed as a method. A simple check of the words after “Use” worked as well.
-- **WAVE** exposed a risk. One reply listed “wavelet analysis” despite the explicit denial. The focused reply correctly gave “weighted averages.” The program declines to join words across separate sentences here. That also costs plausible names on DIVA, BOSS and RIMS. RING mentions a method used by another group.
-- **SAGE, DRIFT and PLANE** still get no names. **TREAT** passes but redundantly mentions both extrasolar planets and exoplanets. Read the actual outputs when judging progress.
+- **WAVE** exposed a risk. One reply listed “wavelet analysis” despite the explicit denial. The focused reply correctly gave “weighted averages.” At this stage the program declined to join words across sentences. That also cost plausible names on DIVA, BOSS and RIMS. RING mentions a method used by another group.
+- **SAGE, DRIFT and PLANE** still get no names. **TREAT** originally passed but redundantly mentioned both extrasolar planets and exoplanets. The [follow-up](#which-technique-belongs-to-this-project) improved this title. Read the actual outputs when judging progress.
 
 The [recordings](../examples/terms/qwen.json) contain the model's reply, prompt digest and elapsed seconds for each call. We used the same Qwen3-1.7B GGUF file, CPU runtime and context length as above, JSON schema, temperature zero, seed 42, and up to 320 output tokens for the general question or 80 for the method question. The median general call on the first 18 projects took 10.86 seconds. Other CPU jobs overlapped, especially for the final six. Timings are indicative only. No model was trained or selected for release.
 
-[Replay all four groups](BASELINE.md#compare-local-term-extraction) without downloading weights. The next test should ask for the **relationship** between a method and its subject, with supporting text. Require a benefit over the inexpensive rules before making a download part of the usual workflow.
+[Replay all four groups](BASELINE.md#compare-local-term-extraction) without downloading weights.
+
+## Which technique belongs to this project?
+
+If a researcher locks **Accretion Disks**, the offline app can now turn “We reconstruct the emission pattern of accretion disks using Doppler tomography” into **Doppler Tomography of Accretion Disks** (DTAD). If the authors used eclipse mapping and only compare their results with earlier Doppler tomography, a DTAD title would misrepresent the work.
+
+We tried 12 pairs of fictional descriptions. In each pair, both descriptions mention the same method and subject. One supports the proposed relationship. The other rules it out, credits another group or uses the method for something else. We locked the subject and allowed initials only. Each number counts briefs with at least one returned name. We read the names to confirm that every result in the negative columns incorrectly attributed a technique.
+
+| Cases | Earlier offline, supported / wrong | Model experiment, supported / wrong | [First revision](https://github.com/bacook17/backronym/tree/53e2412), supported / wrong |
+| --- | ---: | ---: | ---: |
+| [Six familiar projects and their counterparts](../examples/relationships/known.json) | 1 / 0 | 4 / 1 | 1 / 0 |
+| [Six new pairs](../examples/relationships/unseen.json) | 3 / 2 | 5 / 1 | 6 / 0 |
+
+The new pairs were written independently before seeing the model replies. The [earlier offline code](https://github.com/bacook17/backronym/tree/a5f23ce) and model faced those cases cold. **We then used the failures to improve the offline rules.** The final column measures progress on development examples. These small samples cannot establish general accuracy.
+
+The model saw the description and locked subject only. It copied a technique and a supporting quote. The script requires the quote to occur in the brief and the technique to occur in the quote, ignoring case and whitespace. It tries “method of subject” with the usual spelling and lock checks. This is a separate experiment from the app's optional term extraction. Even a quote consisting solely of the method can pass. A matching quote does not prove that the technique belongs to this work. Conversely, the model copied “single-dish radio imaging” correctly but the extra initial prevented RING. These counts measure the resulting names, rather than every correct method identified.
+
+- The model connected evidence across sentences to recover DIVA (“Direct Imaging of Volcanic Activity”) and RIMS (“Radio interferometry of Mira Stars”). It also recovered BOSS, but credited the project with another group's Bayesian optimization in the paired example. On the new DTAD pair it accepted the earlier study's technique too. **Keep this approach experimental.**
+- The earlier offline version proposed transmission spectroscopy even when ruled out and weak lensing when the necessary background galaxies were missing. The updated rules recognize those exclusions and more direct statements of how the observations were made. This first revision still missed DIVA and RIMS.
+- Locking a technique instead of a subject can also help. With “Transmission Spectroscopy” locked, **TREAT** now leads with “Transmission Spectroscopy of Exoplanet Atmospheres” using two internal letters. This first revision still found names on the same 16 of the original 24 projects, with or without term extraction.
+
+### Reproduce the paired comparison
+
+Run from an installed checkout. The default includes the [24 original replies and 40 follow-up replies](../examples/relationships/qwen.json) keyed by the SHA-256 digest of each UTF-8 prompt. Each report includes the brief, the reference title (deliberately wrong on the negative side), the reply and both sets of names. For a live rerun we used the same Qwen3-1.7B GGUF and CPU settings as above with a JSON schema, seed 42, temperature zero and a maximum of 160 output tokens.
+
+```sh
+python tools/compare_methods.py --group known --group unseen
+# Optional local rerun with a trusted GGUF and a new output file
+python tools/compare_methods.py --model /path/to/chat.gguf --save-replies replies.json
+python tools/compare_methods.py --replay replies.json
+```
+
+To reproduce the earlier column on a Unix checkout with Git history, run the current script with the old library on its import path.
+
+```sh
+before=$(mktemp -d)
+git archive a5f23ce src | tar -x -C "$before"
+PYTHONPATH="$before/src" python tools/compare_methods.py --group known --group unseen
+```
+
+## Connecting two sentences
+
+**The offline tool now finds “Radio Interferometry of Mira Stars” (RIMS).** The brief first describes masers around Mira stars, then says the authors use radio interferometry to resolve individual maser spots. The repeated feature connects the measurement to its host. The original DIVA brief stays unanswered. Changing “Our goal is to track volcanic activity” to “Our goal with these images is to track volcanic activity” makes the connection explicit enough to return **Direct Imaging of Volcanic Activity**.
+
+Replaying the original 24 projects now gives 17 names out of 24 with or without term extraction, counting each project once. Both paths share the offline rules. For the familiar pairs above, RIMS changes the offline count to two supported titles and no wrong ones.
+
+### When a quote contains both terms
+
+We tried [six new pairs](../examples/relationships/linked.json) on the existing Qwen3-1.7B setup. The first question asked for a technique and a quote, as above. After seeing errors, we asked the model to check **who used the method on which object**, and required a verbatim quote containing both the method and the locked subject. We then ran both questions on [four more pairs](../examples/relationships/followup.json) written independently and frozen before those runs. These two changes to the question and filter were evaluated together.
+
+| Fictional pairs | Earlier offline | Current offline | First question | Both terms required |
+| --- | ---: | ---: | ---: | ---: |
+| Six new pairs | 0 / 0 | 1 / 0 | 3 / 4 | 3 / 1 |
+| Four follow-up pairs | 0 / 0 | 1 / 0 | 4 / 1 | 2 / 0 |
+
+Each cell counts **supported titles / incorrect titles**. We checked which project actually used each technique in the fictional brief. The earlier offline column uses [53e2412](https://github.com/bacook17/backronym/tree/53e2412). We changed the offline rules after reading these examples, so treat both sets as development examples for the software. The first RAMP draft had incompatible initials. We corrected the method and associated measurements before model inference.
+
+**One incorrect title survived the stronger check.** In the counterexample for FIST, the team applies far-infrared spectroscopy to Saturn and takes optical images of Titan. The model quoted both sentences exactly, then offered “far-infrared spectroscopy of Titan.” The offline tool recognizes the direct object of “we apply this technique to” and declines that title. It returns the title when the two targets are reversed. The stricter question also lost two valid names on the follow-up. Neither question is used to generate names in the app.
+
+Run the following commands from an installed checkout. Omit the group flags to replay all 44 briefs. The two new groups include both replies and prompt digests. Use the same optional live model flags as above to repeat the 40 calls.
+
+```sh
+python tools/compare_methods.py --group linked --group followup
+before=$(mktemp -d)
+git archive 53e2412 src | tar -x -C "$before"
+PYTHONPATH="$before/src" python tools/compare_methods.py --group linked --group followup
+```

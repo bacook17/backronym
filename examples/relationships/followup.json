@@ -1,0 +1,30 @@
+[
+  {
+    "target": "RMAGN",
+    "method": "Reverberation Mapping",
+    "subject": "Active Galactic Nuclei",
+    "positive": "Our goal is to measure the sizes of the broad emission line regions in active galactic nuclei. We use reverberation mapping to measure these sizes.",
+    "negative": "Our goal is to measure the sizes of the broad emission line regions in active galactic nuclei. A previous team used reverberation mapping to measure these sizes, while we use interferometry."
+  },
+  {
+    "target": "HSPWD",
+    "method": "High-Speed Photometry",
+    "subject": "White Dwarfs",
+    "positive": "We search for rapid pulsations in white dwarfs. We observe them with high-speed photometry during this campaign.",
+    "negative": "We search for rapid pulsations in white dwarfs. We observe them with time-resolved spectroscopy during this campaign and reserve high-speed photometry for a future project."
+  },
+  {
+    "target": "ESCC",
+    "method": "Echelle Spectroscopy",
+    "subject": "Cometary Comae",
+    "positive": "We use echelle spectroscopy to resolve individual molecular emission lines. We apply this technique to cometary comae and use broadband imaging for the dust tails.",
+    "negative": "We use echelle spectroscopy to resolve individual molecular emission lines. We apply this technique to the ion tails and use broadband imaging for cometary comae."
+  },
+  {
+    "target": "AMRS",
+    "method": "Aperture Masking",
+    "subject": "Red Supergiants",
+    "positive": "We study bright patches on the surfaces of red supergiants. We resolve these patches using aperture masking.",
+    "negative": "We study bright patches on the surfaces of red supergiants. Our collaborators resolve these patches using aperture masking in a separate project, while we model them with convection simulations."
+  }
+]

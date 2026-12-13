@@ -2,7 +2,7 @@
 
 Use complete scientific passages for continued language-model training. Suitable material includes abstracts and longer sections about observations, theory, simulations, instrumentation, or astronomical software. Include enough surrounding text to show how authors use technical terms and describe their methods.
 
-The [current review candidate](#candidate-after-the-second-review) has 58,140 abstracts. The original snapshot below is an intermediate step.
+The [review collection](#candidate-after-the-second-review) has 58,140 abstracts. For further work use the [subset after checking editorial marks](#third-review-of-the-printed-abstracts), with 58,137 abstracts. Neither set has been approved for training or redistribution.
 
 ## Run locally
 
@@ -78,15 +78,83 @@ Using the [trial Qwen3 tokenizer](TRIALS.md#conditions-and-limits) with `llama-c
 
 We checked the selected metadata and raw text against the archive and verified the written passages after whitespace normalization. Keep the raw selection. In TeX, joining lines can change the scope of a percent-sign comment. An approximate search for repeated five-word sequences in the preliminary 58,313 passages flagged four pairs with high overlap. None crossed the split. The final filter removed 160 passages from that run and kept the remaining assignments. The screen can miss paraphrases and overlapping excerpts.
 
+### Replay the arXiv metadata sample
+
+The saved OAI page was captured on December 13, 2026. It contains the first 1,300 records returned for the January 28–31, 2025 query window. After building the candidate below, put the saved XML at `data/astronomy-v316/oai-jan.xml` and run the check offline. A fresh response includes a new timestamp and can contain updated metadata. [arXiv OAI query](https://oaipmh.arxiv.org/oai?verb=ListRecords&metadataPrefix=arXiv&set=physics:astro-ph&from=2025-01-28&until=2025-01-31)
+
+```sh
+d=data/astronomy-v316
+python tools/check_corpus_sample.py "$d/oai-jan.xml" "$d/reviewed/candidate" \
+    --selection "$d/reviewed/selected.jsonl" \
+    --sha256 fcf0603584752d709521450a8cb7db0d010308f0cfa8330123c6df3ed77f6a60
+```
+
+The checker reports counts only. With `--selection`, it also follows each candidate's input line back to the selected metadata and reconstructs the stored text and credit, including revision, title, authors, license and supplied comments. It stops on a mismatch. Verify the original selection before relying on this comparison. The SHA-256 of our selected file is `dd4f51c58386e59e17880f8ece857a43946705932b4885ff8b259d8b7898dde0`.
+
+**Full credit check.** All 58,140 candidate records matched their selected rows. We also compared the selected credit fields for retained records directly with the pinned ZIP. The export preserved the supplied author strings, including long collaboration lists, after whitespace normalization. This checks that the pipeline kept what the source supplied. It cannot establish that the source names every contributor.
+
+Keep the supplied `authors` field when reproducing the snapshot. We traced two apparent extra letters in `authors_parsed` to TeX accent commands. Compare the author list in the abstract metadata with the PDF byline at position 52 for [2205.12878v1](https://arxiv.org/abs/2205.12878v1) and metadata entry 140 (PDF author 141) for [2206.02901v1](https://arxiv.org/abs/2206.02901v1). The `u` in `\u{c}` or `\u{s}` represents a breve in the printed name. The parsed metadata shows a literal extra letter there. We preserved the original TeX and made no edits to names.
+
+**Attribution follow-up.** For 2206.02901v1, the source omits a separator between the authors at byline positions 15 and 16. Both names appear in the retained text. The parsed metadata combines them in entry 15, which explains the offset above. Flag this record for review against the versioned PDF before generating a public credit list. The raw selection and partitions remain unchanged.
+
+**Independent metadata sample.** Of 690 shared paper IDs, 473 abstracts matched after collapsing whitespace. The other 217 matched after applying a limited set of TeX and Unicode glyph and spacing rules to the full abstracts. All declared license URLs agreed after normalizing schemes and trailing slashes. The saved `arXiv` metadata format supplies dates without revision numbers. This page is a small, nonrandom sample and cannot establish the exact revision or the underlying reuse rights for each record.
+
+### Editorial marks in the candidate
+
+The screen below flagged three training records for comparison with their versioned sources. All five nonempty lines of `2606.25667v1` begin with a percent sign. Record `2110.10795v2` contains text after an inline double percent. Record `2012.07301v1` retains both alternatives in two `\replaced` commands and the argument of one `\deleted` command. These are review flags. We kept the original files intact and prepared a separate subset below.
+
+Run this narrow check after creating the candidate splits below. It prints those three IDs and no validation IDs. Inspect the original lines because whitespace normalization removes line boundaries. Keep numerical percentages intact. This check cannot detect all editorial comments or establish the intended science.
+
+```sh
+python - <<'PYTHON'
+from pathlib import Path
+import json, re
+
+root = Path("data/astronomy-v316/reviewed")
+splits = {}
+for split in ("train", "validation"):
+    with (root / "candidate-splits" / f"{split}.provenance.jsonl").open(encoding="utf-8") as f:
+        for line in f:
+            splits[json.loads(line)["source"].rsplit("/", 1)[-1]] = split
+with (root / "selected.jsonl").open(encoding="utf-8") as f:
+    for line in f:
+        row = json.loads(line)
+        key, raw = row["id"], row["abstract"].strip()
+        if key not in splits:
+            continue
+        if (all(s.lstrip().startswith("%") for s in raw.splitlines() if s.strip())
+                or re.search(r"%%[ \t]*\w|\\(?:replaced|deleted)\b", raw)):
+            print(key, splits[key])
+PYTHON
+```
+
+### Review author boundaries
+
+A faithful copy of the author field can still group two people together. Before producing any credit list, run this offline screen on the [third review](#third-review-of-the-printed-abstracts) files.
+
+```sh
+python tools/check_credit_boundaries.py data/astronomy-v316/reviewed/candidate3-splits
+```
+
+The tool prints only the paper ID, split, one-based entry position and reason. It splits plain author strings on commas or a standalone lowercase “and”. A possible join is a unique entry that occurs as two adjacent multiword entries in the same order on at least two other papers. A repeated pair is the same two distinct entries appearing twice in immediate succession. The check skips strings with parentheses, square brackets, colons or semicolons. It misses many cases, including the previously identified [2206.02901v1](https://arxiv.org/abs/2206.02901v1).
+
+We found these **13 additional records** in the 58,137 retained papers. We compared the flagged author fields with the selected rows and checked each byline against the versioned PDF. The source metadata already contains the discrepancies. The output does not decide how to write anyone's name.
+
+| What the PDF shows | Paper and entry position in the metadata |
+| --- | --- |
+| Two contributors separated by a comma and affiliation numbers on page 1 | 2201.08398v2 (20), 2212.11319v1 (65), 2302.12896v1 (30), 2309.08675v1 (20), 2401.12049v1 (13), 2406.10547v1 (31), 2408.11248v1 (55), 2411.19686v1 (41), 2510.23933v1 (36), 2311.03472v1 (3), 2503.15335v1 (55) |
+| Two contributors separated by an affiliation number and collaboration heading on page 1 | 2102.07338v1 (22) |
+| One pair on page 2, appearing twice in the metadata | 2312.16668v1 (49–50 and 51–52) |
+
+To recheck, inspect the indicated positions in the split provenance and follow `input_line` to the source in `selected.jsonl`. Open `https://arxiv.org/pdf/<versioned-id>`, confirm the printed version and compare the names between neighboring entries. Use `pdftotext -layout -f 1 -l 2 paper.pdf -` to help locate the text. Inspect affiliations, collaboration boundaries and accents visually before deciding on any correction. Keep raw credits intact. Track any future reviewed display correction separately, with its source. Neither the texts nor the split assignments changed.
+
 ### Checks still needed
 
-We compared 690 overlapping paper IDs from the first page of [an arXiv OAI query](https://oaipmh.arxiv.org/oai?verb=ListRecords&metadataPrefix=arXiv&set=physics:astro-ph&from=2025-01-01&until=2025-01-31) with the selected abstracts passing the length filter. All declared licenses agreed after normalizing URL schemes and trailing slashes. For 217 papers the abstract strings differed after collapsing whitespace. Examples included Greek letters represented as TeX in the ZIP and Unicode in the OAI feed. We have not established the reason for every difference. Matching by paper ID alone does not verify the revision.
-
-This snapshot is a candidate for review. Check near duplicates, corrections, language, source revisions, notices and attribution before approving training. The license sample covers a small, nonrandom slice of records. No fine-tuning or redistribution is implied by preparation.
+Check near duplicates, corrections, language, source revisions, notices and attribution before approving training or redistribution.
 
 ## Candidate after the second review
 
-**Use this smaller candidate for the next review.** The first run above is retained to make the decisions auditable. Start with the same `selected.jsonl` file. Reapply the review decisions before deduplication, then split the candidate into new files.
+**Reproduce this intermediate collection to check editorial marks.** The first run above is retained to make the decisions auditable. Start with the same `selected.jsonl` file. Reapply the review decisions before deduplication, then split the candidate into new files.
 
 ```sh
 d=data/astronomy-v316/reviewed
@@ -112,3 +180,31 @@ A manual check also found that several titles beginning with “Correction” de
 The program rejects invalid or repeated IDs, version suffixes, unmatched holds and non-arXiv sources among eligible records when this option is active. `review.sha256` hashes the sorted JSON mapping from canonical unversioned abstract URLs to reason codes. It identifies the decisions independently of file whitespace. The program cannot detect a missing decision in an otherwise valid file. Review changes to that mapping and compare with the recorded digest.
 
 Final review of source terms, TeX-sensitive passages and metadata discrepancies remains open. Neither partition has been used for training.
+
+## Third review of the printed abstracts
+
+On 13 December 2026 we compared the three flagged inputs with each versioned arXiv page and the abstract on page one of its PDF. The HTML `citation_abstract` values match the selected records after whitespace normalization. The markup is present upstream. Generic TeX comment stripping would lose scientific text.
+
+| Source | Evidence in this version |
+| --- | --- |
+| [2606.25667v1](https://arxiv.org/pdf/2606.25667v1) | The five lines starting with percent signs contain the science in braces. All five section texts and headings appear in the PDF. The template instructions do not. |
+| [2110.10795v2](https://arxiv.org/pdf/2110.10795v2) | Both words after the double percent and all 53 words on subsequent lines appear in the PDF. The PDF also supplies two definite articles. |
+| [2012.07301v1](https://arxiv.org/pdf/2012.07301v1) | The printed abstract uses the second argument of both replacement commands and omits the deleted word. A solar symbol was visible on the page but missing from text extraction. These choices are specific to this version. |
+
+To repeat the check, open each ID at `https://arxiv.org/abs/<id>` and compare the metadata with the corresponding `abstract` in `selected.jsonl`. Inspect the matching version on the first page. Run `pdftotext -f 1 -l 1 paper.pdf -` on a local copy, adding `-layout` for 2012.07301v1 to preserve the line-break hyphen. Check missing symbols visually. Keep PDFs and extracted text outside Git. Do not execute embedded TeX.
+
+We set aside the three passages under `editorial_markup` pending individual corrections with provenance. This [combined list](arxiv-v316-editorial-holds.json) includes all 14 earlier holds. From the same version 316 selection, write new files with
+
+```sh
+d=data/astronomy-v316/reviewed
+python tools/prepare_corpus.py "$d/selected.jsonl" "$d/candidate3" --arxiv \
+    --review-holds docs/arxiv-v316-editorial-holds.json
+python tools/split_corpus.py "$d/candidate3" "$d/candidate3-splits"
+python tools/check_corpus_sample.py "$d/../oai-jan.xml" "$d/candidate3" \
+    --selection "$d/selected.jsonl" \
+    --sha256 fcf0603584752d709521450a8cb7db0d010308f0cfa8330123c6df3ed77f6a60
+```
+
+The last command requires the [saved metadata sample](#replay-the-arxiv-metadata-sample). It checked all 58,137 retained credits against the selection. The 690 shared paper IDs still agreed on rendered text and declared license.
+
+Compare the [counts and SHA-256 digests](arxiv-v316-editorial-review.json) with your outputs. The training partition has 52,298 abstracts and 10,757,814 words. Validation retains all 5,839 abstracts and 1,196,669 words. We compared the retained records in source order, skipping the three held IDs in the previous files. Every retained text, source, credit and partition matched. Line numbers changed where earlier rows had been removed, including references from validation back to the combined file. The remaining source, attribution and rights checks still apply.

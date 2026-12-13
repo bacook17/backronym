@@ -1,6 +1,8 @@
 """Compose candidate titles from model-extracted evidence in a brief."""
 
 import re
+from collections.abc import Iterable
+from itertools import pairwise
 
 from .align import align, matches_constraints
 from .suggest import (
@@ -210,21 +212,46 @@ def literal_completions(request: Request) -> list[str]:
 
 _OTHER_WORK = re.compile(
     r"\b(?:prior|earlier|previous|previously|published|other|separate|unrelated|another|comparison|"
-    r"compare|reference|instead|independent study|background|literature)\b"
+    r"compare|reference|instead|independent study|background (?:reading|work|study|research)|literature)\b"
 )
 _DIRECT_METHOD = re.compile(
-    r"^(?:(?:we )?use|we report|we (?:measure|observe|resolve|map|study|track) "
+    r"^(?:(?:we )?use|our (?:survey|project|study|team|observing program) uses|we report|"
+    r"we (?:measure|observe|resolve|map|study|track|estimate|reconstruct) "
     r"(?:(?!(?:by|using|via|that|which|to|from|and) )\S+ ){1,12}(?:by|using|via)) "
 )
 _NEW_ACTION = re.compile(
     r" (?:and (?!\S+ of )|(?:or|then|while|before|after|whereas|which|that|against|but|by|using|via|"
     r"independently|independent|separately|separate|unrelated|unlike|excluding|regardless|apart) |to \w+ )"
 )
+_OBSERVING_ACTION = re.compile(
+    r"^(?:we )?(?:analy[sz]e|detect|estimate|image|map|measure|monitor|observe|resolve|study|survey|track) (.+)$"
+)
+_LINK_HAZARD = re.compile(
+    r"\b(?:alternatively|calibrat\w*|external|independen\w*|only|otherwise|simulat\w*|"
+    r"synthetic|third-party|future|planned|proposed|their (?:group|study|team)|(?:detector|instrumental|readout) (?:noise|drift))\b"
+)
+_DATA_REFERENCE = r"(?:these|those|the resulting) (images|maps|spectra)"
+_LINKED_GOALS = tuple(re.compile(pattern) for pattern in (
+    rf"^we use {_DATA_REFERENCE} to (.+)$",
+    rf"^{_DATA_REFERENCE} (?:allow us to|let us|are used to) (.+)$",
+    rf"^(?:our (?:aim|goal|objective|purpose) (?:with|using)|the (?:aim|goal|objective|purpose) of) "
+    rf"{_DATA_REFERENCE} is to (.+)$",
+))
+_TYPED_OUTPUTS = {
+    "images": re.compile(r"\bimag(?:e|es|ing)\b"),
+    "maps": re.compile(r"\bmap(?:s|ping)?\b"),
+    "spectra": re.compile(r"\b(?:spectra|spectrometr\w*|spectroscop\w*)\b"),
+}
+_FEATURE_PART = re.compile(
+    r"^(?:(?:the|these|those|individual) )*(\S+) (?:clumps?|components?|filaments?|knots?|spots?)$"
+)
+_HOST_RELATION = r"(?:around|orbiting|surrounding|within)"
+_GENERIC_FEATURES = frozenset("data feature image object observation region sample source structure target".split())
 
 
 def _method_subject(marker: str, tail: str, lock: str) -> bool:
     """Accept an explicit object or purpose. Another sentence is insufficient."""
-    if marker.startswith(("we use ", "use ", "we report ")):
+    if marker.endswith(("use ", "uses ", "report ")):
         purpose = re.match(r"^(?:to \S+|for|of|on) (.+)$", tail)
         if not purpose:
             return False
@@ -234,21 +261,134 @@ def _method_subject(marker: str, tail: str, lock: str) -> bool:
     return _contains(_NEW_ACTION.split(subject, maxsplit=1)[0], lock)
 
 
+def _linked_usage(clause: str) -> tuple[str, str] | None:
+    """Read an ordinary first-party method and the object of its action."""
+    if not (marker := _DIRECT_METHOD.match(clause)) or marker[0].endswith("report "):
+        return None
+    tail = clause[marker.end():]
+    method = _ARGUMENT_END.split(tail, maxsplit=1)[0]
+    if method.startswith(("this ", "these ", "that ", "those ", "the resulting ")):
+        return None
+    if marker[0].endswith(("use ", "uses ")):
+        rest = tail[len(method):].strip()
+        if not rest.startswith("to "):
+            return None
+        action = rest[3:]
+    else:
+        action = marker[0].rstrip().rsplit(" ", 1)[0]
+    if observed := _OBSERVING_ACTION.match(action):
+        return method, observed[1]
+    return None
+
+
+def _observed_lock(subject: str, lock: str) -> bool:
+    """A target behind or near the observed object is not itself observed."""
+    return bool(re.fullmatch(
+        rf"(?:the )?(?:(?:spectra|images|maps|observations|measurements) of (?:the )?)?"
+        rf"{re.escape(lock.casefold())}(?: (?:over|during|across|from) .+)?",
+        subject,
+    ))
+
+
+def _linked_methods(description: str, lock: str) -> Iterable[str]:
+    """Yield techniques connected to a lock by adjacent affirmative sentences."""
+    sentences = []
+    rejected = []
+    for raw in re.split(r"(?<=[.!?])\s+", description):
+        text = " ".join(_WORD.findall(raw.casefold().replace("’", "'")))
+        affirmative = list(_clauses(raw))
+        if affirmative != [text]:
+            rejected.append(text)
+            sentences.append("")
+        else:
+            eligible = not (_OTHER_WORK.search(text) or _LINK_HAZARD.search(text) or raw.endswith("?"))
+            sentences.append(text if eligible else "")
+
+    for before, after in pairwise(sentences):
+        if not before or not after:
+            continue
+        if (usage := _linked_usage(before)) and not re.search(r"\b(?:and|or|then|while|that|which|alongside|acquired|received)\b", before):
+            method, _ = usage
+            # The first object of "apply this technique" matters. A
+            # different method may be used for the second object.
+            apply = re.match(r"^we apply this (?:technique|method) to (?:the )?(.+)$", after)
+            if apply and apply[1].partition(" and ")[0] == lock.casefold():
+                if not any(_contains(clause, method) for clause in rejected):
+                    yield method
+            for frame in _LINKED_GOALS:
+                if (goal := frame.match(after)) and _TYPED_OUTPUTS[goal[1]].search(method):
+                    action = _OBSERVING_ACTION.match(goal[2])
+                    if action and _observed_lock(action[1], lock):
+                        if not any(_contains(clause, method) for clause in rejected):
+                            yield method
+                    break
+
+        observed, usage = _OBSERVING_ACTION.match(before), _linked_usage(after)
+        if not observed or not usage:
+            continue
+        method, subject = usage
+        if any(_contains(clause, method) for clause in rejected):
+            continue
+        observed_object = _NEW_ACTION.split(observed[1], maxsplit=1)[0]
+        if (reference := re.fullmatch(_DATA_REFERENCE, subject)) and _observed_lock(observed[1], lock):
+            # The data must be the product of the main observation. A
+            # later time or location clause may describe unrelated work.
+            product = observed[1].removeprefix("the ")
+            action = before.removeprefix("we ").partition(" ")[0]
+            if product.startswith(f"{reference[1]} of ") or (action, reference[1]) in {
+                ("map", "maps"), ("image", "images"),
+            }:
+                yield method
+            continue
+        # A technique resolving parts of a named feature can use the feature's
+        # host from the preceding observation, provided no competing host is named.
+        if part := _FEATURE_PART.fullmatch(subject):
+            sites = list(re.finditer(rf"(?<!\S){_HOST_RELATION}(?!\S)", observed[1]))
+            host = re.search(
+                rf"(?<!\S)(\S+) {_HOST_RELATION} (?:the )?{re.escape(lock.casefold())}(?!\S)",
+                observed_object,
+            )
+            alternatives = re.search(
+                rf"\bor\b|\b{re.escape(lock.casefold())} (?:and|as well as|along with)\b",
+                observed[1],
+            )
+            if len(sites) == 1 and host and not alternatives:
+                feature = _compound(host[1])
+                if feature == _compound(part[1]) and feature not in _GENERIC_FEATURES:
+                    yield method
+
+
+def _method_title(request: Request, lock: str, method: str, capitals: dict[str, str]) -> str:
+    words = method.split()
+    if not 2 <= len(words) <= 4 or words[0] in _LINKS or words[-1] in _LINKS:
+        return ""
+    title = f"{_case_title(method, capitals)} of {lock}"
+    if matches_constraints(title, request.locks, request.banned) and align(request.target, title, 0):
+        return title
+    return ""
+
+
 def compose_method(request: Request, terms: dict[str, list[str]] | None = None) -> list[str]:
     """Require the locked phrase inside the action or purpose of a technique.
 
-    Without model evidence, try the first short noun phrase after the cue.
+    Offline, also try explicit links between adjacent sentences.
     """
     lock, = request.locks
     clauses = list(_clauses(request.description))
     methods = _evidence(terms)["methods"] if terms is not None else None
+    capitals = {w.casefold(): w for w in _WORD.findall(request.description) if w.isupper()}
     for clause in clauses:
         marker = _DIRECT_METHOD.match(clause)
         if not marker or _OTHER_WORK.search(clause):
             continue
         tail = clause[marker.end():]
         if methods is None:
-            options = [_ARGUMENT_END.split(tail, maxsplit=1)[0]]
+            # Preserve full techniques like "line of sight tomography". Also
+            # try the part before an explicit object in "mapping of clouds".
+            phrase = _ARGUMENT_END.split(tail, maxsplit=1)[0]
+            options = [phrase]
+            if " of " in phrase:
+                options.append(phrase.rsplit(" of ", 1)[0])
         else:
             options = methods
         for method in options:
@@ -256,11 +396,10 @@ def compose_method(request: Request, terms: dict[str, list[str]] | None = None) 
                 continue
             if not _method_subject(marker[0], tail[len(method):].strip(), lock):
                 continue
-            words = method.split()
-            if not 2 <= len(words) <= 4 or words[0] in _LINKS or words[-1] in _LINKS:
-                continue
-            capitals = {w.casefold(): w for w in _WORD.findall(request.description) if w.isupper()}
-            title = f"{_case_title(method, capitals)} of {lock}"
-            if matches_constraints(title, request.locks, request.banned) and align(request.target, title, 0):
+            if title := _method_title(request, lock, method, capitals):
+                return [title]
+    if methods is None and request.max_internal == 0:
+        for method in _linked_methods(request.description, lock):
+            if title := _method_title(request, lock, method, capitals):
                 return [title]
     return []
