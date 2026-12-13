@@ -13,6 +13,10 @@ Choose a word and describe an astronomy project. BACKRONYM suggests names that s
 
 ![Offline interface showing highlighted FRIDAY suggestions](docs/images/local-example.png)
 
+## Use an existing AI assistant
+
+[Install the local Skill for Claude Code or Codex](docs/SKILL.md). Your assistant drafts names from a brief or paper. The bundled checker uses Python 3.10+ without a separate package install. Public catalog listings are pending.
+
 ## Try it locally
 
 Use Python 3.10 or newer. From the root of this checkout, ideally in a virtual environment, run

@@ -20,7 +20,7 @@ BACKRONYM should offer a compact astronomy model if it earns its place, or a hos
 
 The assistant's own model is an additional execution path. It lets the Skill work without installing weights or entering a second API key. Calling the local package requires tool access and explicit setup. A local model call from a hosted assistant does not make the conversation private. Use the standalone offline app for confidential work.
 
-**Available today.** The Python package runs from source with offline rules, imported replies and experimental local GGUF support. The Skill uses the host model and can check its suggestions with an installed CLI. No specialized model, managed download, OpenRouter integration, public demo or plugin catalog listing has shipped. The offline rules also provide a useful control for assessing the model.
+**Available today.** The Python package runs from source with offline rules, imported replies and experimental local GGUF support. The [locally installable Skill](SKILL.md) uses the host model and includes the same Python spelling checks. No specialized model, managed download, OpenRouter integration, public demo or plugin catalog listing has shipped. The offline rules also provide a useful control for assessing the model.
 
 **Distribution.** Aim for one astronomy model family, with a standard checkpoint and a compact GGUF edition for personal computers. Test both versions on the same examples. Raw weights alone cannot enforce the application's checks. The project page and arXiv note should link to the demo, plugin installation, package, weights and source as they become available.
 
@@ -43,7 +43,7 @@ Before launch, try unfamiliar, feasible briefs and compare actual names side by 
 Start with a Skill packaged for both hosts. It should work from a short brief or a manuscript the user already made available in the session. It uses the host's model and privacy settings. It needs no BACKRONYM weights, dedicated inference server or separate OpenRouter key.
 
 1. Maintain one [Skill](../skills/backronym/SKILL.md) and package it with each host's required metadata. Test discovery from an ordinary naming request, explicit invocation and installation on a clean account.
-2. Make checking automatic where possible. Today the Skill uses the local CLI when available and otherwise checks by hand. Make the difference visible. Test a bundled checker that needs no separate Python setup against the reference implementation, including impossible locks, hyphens, exclusions and skipped words.
+2. Make checking automatic where possible. The local plugin now includes a checker for machines with Python 3.10+. The standalone Skill can use the CLI or label manual checks. Make the difference visible. Test a bundled checker that needs no separate Python setup against the reference implementation, including impossible locks, hyphens, exclusions and skipped words.
 3. Verify both hosts can install from a public source before relying on catalog approval. Document a direct installation path for each. Test updates and removal. Keep the simplest installation usable without entering an API key.
 4. With owner approval, submit for discovery. Treat availability in search and a short install flow as release checks. Record the real listing links after they work from a new account.
 

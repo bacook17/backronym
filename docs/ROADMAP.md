@@ -29,7 +29,8 @@ The [original product plan](PLAN.md) is a snapshot of the agreed scope. Update t
 
 See [where people will use BACKRONYM](ENDPOINTS.md) for the shared workflow and which model each interface uses.
 
-- [ ] Package the existing Skill for Codex and Claude Code. Test a checker without separate Python setup, direct installation and removal. Verify the public discovery paths and obtain approval before submitting.
+- [x] [Package the Skill locally](SKILL.md) for Codex and Claude Code. Check discovery, installation, parity with the library and removal in temporary profiles. The checker uses an existing Python interpreter.
+- [ ] Test Skill activation and upgrades in both hosts. Evaluate a checker for machines without Python. Confirm licensing, verify public discovery and obtain approval before submitting.
 - [ ] Try the public demo on unfamiliar briefs only after the model offers useful names beyond the rules. Check queue behavior and costs. Evaluate [visitor authorization](HOSTED.md#possible-public-website-connection) separately from the free demo and the installed app.
 - [ ] Link the plugin, public demo, PyPI package, source and model downloads from the project page and paper as each becomes available.
 

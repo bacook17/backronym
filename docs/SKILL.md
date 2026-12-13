@@ -1,0 +1,71 @@
+# Try the BACKRONYM Skill locally
+
+Use the assistant you already have in Codex or Claude Code. No BACKRONYM account, API key or model download is needed. Your host's usual charges and privacy settings still apply. A local checker cannot make a conversation with a hosted model private.
+
+## Install from a checkout
+
+These steps create a local plugin catalog for both hosts. It contains one Skill, its README and the shared Python spelling checker. There are no hooks, MCP servers or automatic network calls by the checker. You can inspect the generated files before installing. Nothing is published to a directory.
+
+From the repository root in a POSIX shell, use Python 3.10 or newer.
+
+```sh
+python3 tools/build_skill.py dist/assistant
+```
+
+The builder prints the absolute path. Keep the output directory in place while you use the plugin. It must be a new directory to avoid overwriting existing files. No pip installation is necessary.
+
+### Codex
+
+```sh
+codex plugin marketplace add "$PWD/dist/assistant"
+codex plugin add backronym@backronym-local
+```
+
+### Claude Code
+
+```sh
+claude plugin marketplace add "$PWD/dist/assistant"
+claude plugin install backronym@backronym-local
+```
+
+Start a fresh session in your chosen host. The Skill appears as `backronym:backronym`. If local plugins are disabled by an administrator, use the [plain instructions](../skills/backronym/SKILL.md) in a permitted session instead.
+
+## Try it
+
+> Use BACKRONYM to suggest a name for FRIDAY. This Python package fits radio interferometric visibilities using automatic differentiation. Keep “Radio Interferometric Data”, exclude “Fast” and allow one internal letter. Tell me how you checked it.
+
+Then ask for initials only. “Fitting Radio Interferometric Data with Autodiff in Python” uses the second letter of Python and should disappear. An empty result is appropriate if the assistant cannot find a valid alternative.
+
+The assistant proposes and edits the names. When shell access and Python 3.10+ are available, it can check the spelling and constraints by running the bundled checker. Otherwise the Skill asks the model to label manual checks. Neither check establishes scientific accuracy.
+
+### Test the checker directly
+
+The checker needs only the constraints and draft names. It reads one UTF-8 JSON object from standard input. A nonzero exit signals invalid input. A valid batch with no matches returns an empty candidate list and a message.
+
+```sh
+python3 -ISB dist/assistant/plugins/backronym/skills/backronym/scripts/check <<'JSON'
+{"target":"DUST","max_internal":0,"locks":["Spectral Templates"],"candidates":["Deblending Using Spectral Templates","Deblending Using Spectral Templates Today"]}
+JSON
+```
+
+Only `[D]eblending [U]sing [S]pectral [T]emplates` qualifies. The second title has an extra content word. The flags isolate Python from the surrounding environment, skip site packages and suppress bytecode writes.
+
+## Remove or update
+
+Run the pair for the host you installed. For an update, build from a newer checkout in a fresh directory and repeat the install steps with that path.
+
+```sh
+codex plugin remove backronym@backronym-local
+codex plugin marketplace remove backronym-local
+```
+
+```sh
+claude plugin uninstall backronym@backronym-local
+claude plugin marketplace remove backronym-local
+```
+
+## Verification and release status
+
+On Linux we used temporary profiles with Codex CLI 0.172.0-alpha.2 and Claude Code 2.1.346. Both loaded the Skill from the local catalog and removed it successfully. The checker inside each installed copy accepted 19 of [49 draft names](../tests/fixtures/skill_checks.json) across ten requests, exactly matching the expected results. Claude Code's strict local validation passed. These checks exercised installation, discovery and verification. They did not run a paid assistant session or measure how often a model chooses the Skill on its own.
+
+Public listing needs separate approval. Claude Code's directory checks still require a license and recommend an icon. The owner must decide licensing before submission. Test the public installation path, automatic activation and upgrades separately. See the [distribution plan](ENDPOINTS.md).
