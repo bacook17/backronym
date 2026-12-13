@@ -1,0 +1,79 @@
+"""Check that a technique crosses one sentence boundary only with evidence."""
+
+import unittest
+
+from backronym import Request, generate
+from backronym.compose import compose_method
+
+
+IMAGES = "We resolve thermal hot spots on Io by direct imaging through near-infrared filters."
+GOAL = "Our goal with these images is to track volcanic activity from one observing season to the next."
+MASERS = "Measure how the rings of silicon monoxide masers around Mira stars expand over a pulsation cycle."
+INTERFEROMETRY = "We use radio interferometry to resolve individual maser spots."
+
+
+class LinkedMethodTests(unittest.TestCase):
+    def test_own_observations_are_linked_to_an_explicit_goal(self):
+        request = Request("DIVA", f"{IMAGES} {GOAL}", locks=("Volcanic Activity",), max_internal=0)
+
+        names = generate(request).candidates
+
+        self.assertEqual([name.phrase for name in names], ["Direct Imaging of Volcanic Activity"])
+        self.assertEqual(names[0].internal, 0)
+
+    def test_method_applies_to_the_data_of_the_locked_subject(self):
+        request = Request(
+            "PCAVS", "We measure spectra of variable stars. "
+            "We use principal component analysis to analyze these spectra.",
+            locks=("Variable Stars",), max_internal=0,
+        )
+
+        self.assertEqual(compose_method(request), ["Principal Component Analysis of Variable Stars"])
+
+    def test_feature_and_resolved_parts_share_a_host(self):
+        request = Request("RIMS", f"{MASERS} {INTERFEROMETRY}", locks=("Mira Stars",), max_internal=0)
+
+        self.assertEqual(compose_method(request), ["Radio Interferometry of Mira Stars"])
+
+    def test_goal_must_refer_to_adjacent_matching_observations(self):
+        for brief in (
+            f"{IMAGES} Our goal is to track volcanic activity.",
+            f"{IMAGES} Our goal with these spectra is to track volcanic activity.",
+            f"{IMAGES} We do not use a separate reference dataset. {GOAL}",
+            f"{IMAGES} An earlier study used these images to track volcanic activity.",
+            f"{IMAGES} Our goal with these images is to track solar flares and map volcanic activity.",
+            f"{IMAGES} {GOAL} We ruled out direct imaging.",
+            f"An earlier study resolved thermal hot spots on Io by direct imaging. {GOAL}",
+            f"We do not resolve thermal hot spots on Io by direct imaging. {GOAL}",
+        ):
+            with self.subTest(brief=brief):
+                request = Request("DIVA", brief, locks=("Volcanic Activity",), max_internal=0)
+
+                self.assertEqual(compose_method(request), [])
+
+    def test_other_targets_and_third_party_methods_are_excluded(self):
+        for second in (
+            "We use radio interferometry to resolve individual maser spots in young stellar objects.",
+            "We use radio interferometry to resolve individual radio knots.",
+            "Another team uses radio interferometry to resolve individual maser spots.",
+            "We use radio interferometry only to calibrate the instrument.",
+        ):
+            with self.subTest(second=second):
+                request = Request("RIMS", f"{MASERS} {second}", locks=("Mira Stars",), max_internal=0)
+
+                self.assertEqual(compose_method(request), [])
+
+    def test_ambiguous_hosts_and_excluded_words_prevent_a_title(self):
+        brief = "Measure masers around Mira stars and around young stellar objects. " + INTERFEROMETRY
+        request = Request("RIMS", brief, locks=("Mira Stars",), max_internal=0)
+        self.assertEqual(compose_method(request), [])
+
+        request = Request(
+            "RIMS", f"{MASERS} {INTERFEROMETRY}", locks=("Mira Stars",),
+            banned=("Radio Interferometry",), max_internal=0,
+        )
+        self.assertEqual(compose_method(request), [])
+
+
+if __name__ == "__main__":
+    unittest.main()
