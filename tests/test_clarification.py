@@ -67,6 +67,16 @@ class ClarificationTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 generate(replace(request, observed_object="hot Jupiters"))
 
+    def test_distinguish_shared_objects_from_a_second_technique(self):
+        for first in ("We only use ultraviolet spectroscopy for", "We use the ultraviolet spectroscopy only for"):
+            request = Request("USBS", f"{first} horizontal branch stars and use optical photometry for blue stragglers.",
+                              locks=("Ultraviolet Spectroscopy", "Blue Stragglers"))
+            self.assertIsNone(generate(request).clarification)
+            with self.assertRaises(ValueError):
+                generate(replace(request, observed_object="blue stragglers"))
+            shared = replace(request, description=f"{first} horizontal branch stars and blue stragglers.")
+            self.assertTrue(generate(replace(shared, observed_object="blue stragglers")).candidates)
+
     def test_preserve_constraints_and_do_not_query_the_model(self):
         req = replace(REQ, observed_object="hot Jupiters")
         self.assertFalse(generate(replace(req, target="TPHJZ")).candidates)
