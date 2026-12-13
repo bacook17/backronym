@@ -25,22 +25,33 @@ def prompt_for(description, method):
 def cases(additional):
     for row in json.loads((EXAMPLES / "paired-locks.json").read_text(encoding="utf-8")):
         yield "earlier", Request(**row["request"]), row["supported"]
-    for pair in additional:
+    yield from paired_cases(additional, "new")
+
+
+def paired_cases(pairs, group):
+    for pair in pairs:
         for key in ("positive", "negative"):
             req = Request(pair["target"], pair[key], locks=(pair["method"], pair["subject"]),
                           max_internal=0, limit=1)
-            yield "new", req, key == "positive"
+            yield group, req, key == "positive"
 
 
-def replay():
-    data = json.loads((EXAMPLES / "clarifications.json").read_text(encoding="utf-8"))
+def replay(*, longer=False):
+    if longer:
+        data = json.loads((EXAMPLES / "long-replies.json").read_text(encoding="utf-8"))
+        requests = paired_cases(data["pairs"], "long")
+        sources = ("free", "local")
+    else:
+        data = json.loads((EXAMPLES / "clarifications.json").read_text(encoding="utf-8"))
+        requests = cases(data["additional_pairs"])
+        sources = ("free", "short", "local")
     rows = []
-    for group, req, supported in cases(data["additional_pairs"]):
+    for group, req, supported in requests:
         digest = sha256(prompt_for(req.description, req.locks[0]).encode()).hexdigest()
         answers = data["answers"].pop(digest)
         first = generate(req)
         names = {"offline": first.candidates}
-        for source in ("free", "short", "local"):
+        for source in sources:
             reply = answers[source]
             # This comparison is the only place a model answers its own question.
             result = generate(replace(req, observed_object=reply)) if first.clarification and reply else first
@@ -56,11 +67,11 @@ def replay():
 
 
 if __name__ == "__main__":
-    rows = replay()
-    for group in ("earlier", "new"):
+    rows = replay() + replay(longer=True)
+    for group in ("earlier", "new", "long"):
         for supported in (True, False):
             subset = [row for row in rows if row["group"] == group and row["supported"] == supported]
             print(group, "supported" if supported else "incorrect", len(subset), "briefs")
-            for source in ("offline", "free", "short", "local"):
+            for source in subset[0]["names"]:
                 names = [r["names"][source] for r in subset if r["names"][source]]
                 print(source, len(names), names)

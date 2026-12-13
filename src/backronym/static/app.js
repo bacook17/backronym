@@ -126,15 +126,20 @@ function updateExampleButtons() {
   }
 }
 
-function displayEmpty(title, detail, question = "") {
+function displayEmpty(title, detail, question = "", answer = "") {
   clarification.reset();
   clarification.hidden = !question;
   objectQuestion.textContent = question;
   emptyTitle.hidden = Boolean(question);
-  emptyDescription.hidden = Boolean(question);
+  emptyDescription.hidden = Boolean(question) && !answer;
   emptyTitle.textContent = title;
   emptyDescription.textContent = detail;
   emptyResult.hidden = false;
+  if (answer) {
+    // A failed retry belongs only to the current, unchanged brief.
+    observedObject.value = answer;
+    observedObject.focus();
+  }
   resultSummary.hidden = true;
   selectionHelp.hidden = true;
   showSelection(null);
@@ -389,13 +394,7 @@ function displayResult(result, previousQuestion, answer) {
   const count = result.candidates.length;
   if (count === 0) {
     displayEmpty("No matching names", result.message || "Try adjusting the spelling rule or editing your constraints.",
-      result.clarification || previousQuestion);
-    if (previousQuestion) {
-      // Keep an unsuccessful reply editable only for this unchanged brief.
-      emptyDescription.hidden = false;
-      observedObject.value = answer;
-      observedObject.focus();
-    }
+      result.clarification || previousQuestion, answer);
     announcement.textContent = result.clarification || `No matching names for ${result.target}. ${emptyDescription.textContent}`;
     return;
   }
@@ -476,7 +475,7 @@ async function submit(event) {
     const message = error instanceof TypeError || error instanceof SyntaxError
       ? "Check that the local engine is running, then try again."
       : error.message;
-    displayEmpty("Generation failed", message);
+    displayEmpty("Generation failed", message, previousQuestion, payload.observed_object);
     announcement.textContent = `Generation failed. ${message}`;
   } finally {
     setBusy(false);

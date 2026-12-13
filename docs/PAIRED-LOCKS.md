@@ -64,7 +64,7 @@ backronym TPHJ "$brief" --lock 'Transit Photometry' --lock 'Hot Jupiters' --max-
   --observed-object 'hot Jupiters'
 ```
 
-The first command asks “What did your team use Transit Photometry to study?” The second returns **Transit Photometry of Hot Jupiters**. In Python, check `result.clarification` and retry with `generate(dataclasses.replace(request, observed_object=answer))`. In JSON the question appears only when available. Both phrases must occur in the brief. The answer must match the whole locked subject, allowing differences in case and whitespace, a leading “the” and a final period. Spelling limits, exclusions and locks still apply.
+The first command asks “What did your team use Transit Photometry to study?” The second returns **Transit Photometry of Hot Jupiters**. In Python, check `result.clarification` and retry with `generate(dataclasses.replace(request, observed_object=answer))`. In JSON the question appears only when available. Both phrases must occur in the brief. The answer must give one whole locked subject. The tool also recognizes a limited set of measurements such as “bulk densities of hot Jupiters” and “knots in these protostellar jets”. It can accept counts, a determiner and a final period. It declines lists, comparisons and most full sentences. In the browser you can correct an unsuccessful answer in place. Editing the brief or the constraints clears it. Spelling limits, exclusions and locks still apply.
 
 The app treats the reply as a statement by the researcher. It blocks some explicit rejections or exclusive assignments to another object, but cannot reliably detect every contradiction. Check the science. The answer field is unavailable for model calls and imported drafts. The assistant Skill checks spellings separately.
 
@@ -75,11 +75,11 @@ We added six new pairs to the original 18 and replayed the four approaches below
 | Approach | Earlier 18 pairs | Six new pairs |
 | --- | --- | --- |
 | Offline, no follow-up | 9 / 0 | 1 / 0 |
-| Simulated reply in the reader's own words | 10 / 0 | 3 / 0 |
-| Simulated reply asking for just the object in the brief's wording | 17 / 0 | 6 / 0 |
+| Simulated reply in the reader's own words | 17 / 0 | 5 / 0 |
+| Simulated reply asking for just the object in the brief's wording | 18 / 0 | 6 / 0 |
 | Local model answers the question, experimental | 12 / 2 | 3 / 0 |
 
-Two separate AI assistants simulated readers. Each saw only shuffled fictional descriptions and method questions, without the target acronym, subject lock, other answers or expected labels. The first received a request to answer in as few accurate words as possible. The second was asked for just the object or class of objects using the wording in the brief and to leave the answer blank if the team did not use the technique. The first reader often included the quantity measured. Even the second reply “knots in these protostellar jets” missed the lock “Protostellar Jets”. These are development examples with simulated replies. How real researchers would respond remains open.
+Two separate AI assistants simulated readers. Each saw only shuffled fictional descriptions and method questions, without the target acronym, subject lock, other answers or expected labels. The first received a request to answer in as few accurate words as possible. The second was asked for just the object or class of objects using the wording in the brief and to leave the answer blank if the team did not use the technique. The first reader often included the quantity measured. The earlier exact check missed “knots in these protostellar jets”. The new check accepts it. Across these 24 pairs, the total went from 13 to 22 supported names with free replies and from 23 to 24 with short replies. These are development examples with simulated replies. How real researchers would respond remains open.
 
 The small local model added five useful titles and two incorrect ones across the 24 pairs. It attributed X-ray imaging to pulsar wind nebulae instead of shell remnants and optical spectroscopy to carbon stars instead of white dwarfs. **The app does not let the model fill in a researcher's answer.** This experiment asks for objects. The earlier direct naming experiment asked for complete titles.
 
@@ -87,7 +87,30 @@ The small local model added five useful titles and two incorrect ones across the
 PYTHONPATH=src python tools/compare_clarifications.py
 ```
 
-The [recordings](../examples/clarifications.json) contain the six additional pairs and three replies per brief, indexed by the SHA-256 digest of the exact local prompt. The script prints all accepted names, including errors. To repeat the inference, use the same Qwen file, runtime, threads and context as above. For each `req` from `cases`, call the following with the local file path. The model sees the description and method only.
+### Six further pairs with longer answers
+
+A separate writer supplied six [additional pairs](../examples/long-replies.json). Another assistant saw shuffled descriptions and the method question, with no target or expected answer, and was asked to include both property and object. We kept the measurement rules unchanged after inspecting the replies.
+
+| Approach | Supported names out of six | Incorrect pairings out of six |
+| --- | ---: | ---: |
+| No reply | 0 | 0 |
+| Simulated longer reply with the old exact check | 0 | 0 |
+| Same reply with the measurement check | 2 | 0 |
+| Local model answers the question, experimental | 2 | 2 |
+
+“The proper motions of nearby stars” gave **Differential Astrometry of Nearby Stars**. “How quickly millisecond pulsars spin down” was too indirect for the rules. The model chose red giants when the team observed subgiants and dwarf galaxies when the team observed massive spirals. Those errors explain why an answer field remains useful. None of these trials tested real users.
+
+Run the command above for all three groups, including the group labeled `long`. To compare with the earlier exact check using the current replay script and recordings, run
+
+```sh
+before=$(mktemp -d)
+git archive ea466ef src | tar -x -C "$before"
+PYTHONPATH="$before/src" python tools/compare_clarifications.py
+```
+
+### Recording conditions
+
+The [first recordings](../examples/clarifications.json) contain the six pairs following the initial 18 and three replies per brief, indexed by the SHA-256 digest of the exact local prompt. The script prints all accepted names, including errors. To repeat the inference, use the same Qwen file, runtime, threads and context as above. For each `req` from `cases` or `paired_cases`, call the following with the local file path. The model sees the description and method only.
 
 ```python
 from backronym.models import _chat_json

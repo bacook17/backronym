@@ -184,6 +184,12 @@ def check_page(browser, url, width, height):
     assert answer.input_value() == "hot Jupiters and brown dwarfs"
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     answer.fill("bulk densities of hot Jupiters")
+    # A broken response must not throw away the researcher's correction.
+    page.route("**/api/generate", lambda route: route.fulfill(status=200, body="{"), times=1)
+    answer.press("Enter")
+    page.locator("#empty-description").filter(has_text="local engine").wait_for()
+    assert answer.input_value() == "bulk densities of hot Jupiters"
+    assert answer.evaluate("input => document.activeElement === input")
     with page.expect_request(f"{url}api/generate") as retry:
         page.get_by_role("button", name="Try again").click()
     assert retry.value.post_data_json == {**original.value.post_data_json, "observed_object": "bulk densities of hot Jupiters"}
