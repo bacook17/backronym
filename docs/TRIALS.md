@@ -55,13 +55,13 @@ With “Silicate Temperatures” kept, ST accounts for the end of MIST. The upda
 
 We also wrote [six more projects](../examples/strict.json) with feasible names. The previous version found CIDER and CORE. The first change that fixed MIST still missed the other four. After reading those failures, we taught it to recognize solar layers and to connect a map of a distribution with the observed material. It gained MINE (“Mapping Interstellar Neon Emission”) and ECHO (“Estimating Coronal Heating of Outflows”). These are development examples. They were used to improve the rules.
 
-Two examples still return no strict match. TRACE needs the program to move “afterglow” before “color evolution.” BOLD requires connecting an optical observation with line diagnostics later in the sentence. Its brief explicitly excludes Bayesian modeling. A plausible name is “Binning Optical Line Diagnostics.”
+At [e892c06](https://github.com/bacook17/backronym/tree/e892c06), two examples still had no strict match. TRACE needed the program to move “afterglow” before “color evolution.” BOLD required connecting an optical observation with line diagnostics later in the sentence. Its brief explicitly excludes Bayesian modeling. [The next iteration](#asking-the-model-about-the-science) solved both.
 
 ```sh
 python tools/compare.py --briefs examples/strict.json > strict.json
 ```
 
-The next question is whether a compact model can propose scientifically supported terms and relationships for these cases without needing a separate rule for each sentence pattern. Keep the spelling checks in Python and the naming task separate from adapting a model to astronomy prose.
+These failures motivated the next test. Can a compact model propose scientifically supported terms and relationships while Python checks the spelling?
 
 ## Asking the model about the science
 
