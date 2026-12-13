@@ -103,8 +103,8 @@ same model digest, runtime version and recorded settings, including seed
 42. We ran DUST alone again using the second installation with the
 same socket restrictions. Both standalone recordings were identical
 except for elapsed time. Project order and process state differed from
-the original six-project run. We have not isolated the cause. Preserve
-the original recordings and report any restarts.
+the original six-project run. A [follow-up](#why-project-order-mattered)
+reproduced both responses by changing how the model reused context.
 
 To run this installation check from the repository root, set `KIT` to
 the directory with the installed environment and `MODEL` to the trusted
@@ -132,3 +132,37 @@ PY
 These checks establish that the existing third-party model can run
 offline on this setup. Repeat the installation and quality checks with
 any future adapted export before describing it as ready to use.
+
+## Why project order mattered
+
+We tested whether the runtime's reuse of a shared prompt prefix could
+explain the DUST difference. On the unchanged GGUF with llama-cpp-python
+0.3.38 and seed 42 we isolated the two conditions below. We used separate
+processes, the same settings and recorder revision `85e7ab2`. We included
+no worked examples or answer keys.
+
+1. Capture the runtime's input IDs for the plain VEIL and DUST projects
+   by intercepting `create_completion` before generation. In both processes,
+   load the model, call `reset()` and evaluate the 685 VEIL input IDs with
+   `eval()`, without generating a VEIL reply.
+2. In one process leave that context available. In the other call
+   `reset()` again. Call `v2_local.record` on just the DUST project.
+3. Record `model.n_tokens` and the input length at the first `eval()`
+   during DUST. Compare the parsed JSON reply to the private
+   standalone and original six-project recordings.
+
+| Context before DUST | Tokens reused | Newly evaluated | Reply tokens | Exact parsed JSON match |
+| --- | ---: | ---: | ---: | --- |
+| VEIL context available | 159 | 531 | 373 | Earlier full run |
+| Context reset | 0 | 690 | 382 | Both standalone runs |
+
+Both conditions used the same plain DUST prompt of 690 tokens. Reuse
+of a shared prefix can change the answer on this setup. The test does
+not establish the numerical cause or a change in quality.
+
+The research recorder now resets context before each project, including
+after resumption. The loaded weights remain in memory. We repeated the
+VEIL prefill with this change and left the context available to the
+recorder. It evaluated all 690 tokens and returned the same parsed reply
+as both standalone runs. Preserve the original results and report any
+restarts.
