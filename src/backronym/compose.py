@@ -62,15 +62,18 @@ def _action_form(phrase: str) -> tuple[str, int] | None:
 def _method_objects(before: str, after: str, methods: list[str]) -> list[str]:
     # A later action, comparison or relative clause may have its own method.
     tail = re.split(
-        r"\b(?:and|or|but|to|that|which|whose|where|while|when|before|after|against|compared)\b",
+        r"(?<!\S)(?:and|or|but|to|that|which|whose|where|while|when|before|after|against|"
+        r"compared|generated|calibrated|derived|selected|prepared|produced|obtained|created)(?!\S)",
         after, maxsplit=1,
     )[0]
+    # Only the first technique marker can attach to this action.
+    marker = re.search(r"(?<!\S)(?:using|via|by) ", tail)
     purpose = _METHOD_PURPOSE.match(before)
     return [
         method for method in methods
         if (purpose and (purpose[1] == method or purpose[1].startswith(f"{method} ")))
         or any(
-            _METHOD.search(tail[:match.start()])
+            marker and _METHOD.fullmatch(tail[marker.start():match.start()])
             for match in re.finditer(rf"(?<!\S){re.escape(method)}(?!\S)", tail)
         )
     ]
@@ -203,3 +206,53 @@ def literal_completions(request: Request) -> list[str]:
     )
     evidence = list(words)[:_MAX_TERMS]
     return compose(request, {"actions": evidence, "subjects": evidence, "modifiers": evidence})
+
+
+_OTHER_WORK = re.compile(
+    r"\b(?:prior|earlier|previous|previously|published|other|separate|unrelated|another|comparison|"
+    r"compare|reference|instead|independent study|background|literature)\b"
+)
+_PROJECT_SUBJECT = re.compile(
+    r"^(?:our goal is to|our project|measure|choose|track|combine|survey|map|study|observe) "
+)
+_DIRECT_METHOD = re.compile(
+    r"^(?:(?:we )?use|.+? so we use|we report|we (?:measure|observe|resolve|map|study|track) "
+    r"(?:(?!(?:by|using|via|that|which|to|from|and) )\S+ ){1,12}(?:by|using|via)) "
+)
+
+
+def compose_method(request: Request, terms: dict[str, list[str]] | None = None) -> list[str]:
+    """Require an active use of a technique near an explicit subject.
+
+    Without model evidence, try the first short noun phrase after the cue.
+    """
+    lock, = request.locks
+    clauses = list(_clauses(request.description))
+    methods = _evidence(terms)["methods"] if terms is not None else None
+    for index, clause in enumerate(clauses):
+        marker = _DIRECT_METHOD.match(clause)
+        if not marker or _OTHER_WORK.search(clause):
+            continue
+        nearby = clauses[max(0, index - 1):index + 2]
+        if not any(
+            _contains(context, lock) and not _OTHER_WORK.search(context)
+            and (context == clause or _PROJECT_SUBJECT.match(context))
+            for context in nearby
+        ):
+            continue
+        tail = clause[marker.end():]
+        if methods is None:
+            options = [_ARGUMENT_END.split(tail, maxsplit=1)[0]]
+        else:
+            options = methods
+        for method in options:
+            if not (tail == method or tail.startswith(method + " ")):
+                continue
+            words = method.split()
+            if not 2 <= len(words) <= 4 or words[0] in _LINKS or words[-1] in _LINKS:
+                continue
+            capitals = {w.casefold(): w for w in _WORD.findall(request.description) if w.isupper()}
+            title = f"{_case_title(method, capitals)} of {lock}"
+            if matches_constraints(title, request.locks, request.banned) and align(request.target, title, 0):
+                return [title]
+    return []

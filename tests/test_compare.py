@@ -131,6 +131,20 @@ class CompareTest(unittest.TestCase):
         self.assertEqual(failed.returncode, 1)
         self.assertIn("changed", json.loads(failed.stdout)["briefs"][0]["runs"][1]["error"])
 
+    def test_all_saved_term_replies_match_their_prompts(self):
+        examples = SCRIPT.parents[1] / "examples"
+        recordings = examples / "terms" / "qwen.json"
+        seen = set()
+        for name in ("briefs", "strict", "baseline/extra", "new-briefs", "methods"):
+            run = self.compare("--terms-replay", recordings, "--briefs", examples / f"{name}.json")
+            self.assertEqual(run.returncode, 0, run.stderr)
+            for brief in json.loads(run.stdout)["briefs"]:
+                target = brief["request"]["target"]
+                self.assertNotIn(target, seen)
+                seen.add(target)
+                self.assertNotEqual(brief["runs"][1]["status"], "error")
+        self.assertEqual(seen, set(json.loads(recordings.read_text(encoding="utf-8"))))
+
     def test_term_mode_cannot_silently_replace_a_broken_model(self):
         run = self.compare("--terms-model", self.directory / "missing.gguf")
         self.assertEqual(run.returncode, 1)

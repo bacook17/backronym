@@ -1,10 +1,8 @@
 """Check public API behavior at the boundary between providers and spelling rules."""
 
 import json
-import sys
 import unittest
 from dataclasses import replace
-from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 from backronym import Request, generate
@@ -81,12 +79,9 @@ class TestGenerate(unittest.TestCase):
             "alpha binary cloud", "Alpha Bright Cloud", "Alpha Brisk Cloud",
             "Alpha Bright Comet", "Alpha Bright Cloud Dust",
         ])
-        providers = {
-            "backronym.terms": SimpleNamespace(extract_terms=extract_terms),
-            "backronym.compose": SimpleNamespace(compose=compose),
-        }
         with (
-            patch.dict(sys.modules, providers),
+            patch("backronym.terms.extract_terms", extract_terms),
+            patch("backronym.compose.compose", compose),
             patch("backronym.engine.propose", return_value=["Alpha Binary Cloud"]),
         ):
             result = generate(request, terms_model_path="terms.gguf")
@@ -98,11 +93,11 @@ class TestGenerate(unittest.TestCase):
 
     def test_terms_model_errors_do_not_fall_back(self):
         compose = Mock()
-        providers = {
-            "backronym.terms": SimpleNamespace(extract_terms=Mock(side_effect=RuntimeError("broken"))),
-            "backronym.compose": SimpleNamespace(compose=compose),
-        }
-        with patch.dict(sys.modules, providers), self.assertRaisesRegex(RuntimeError, "broken"):
+        with (
+            patch("backronym.terms.extract_terms", side_effect=RuntimeError("broken")),
+            patch("backronym.compose.compose", compose),
+            self.assertRaisesRegex(RuntimeError, "broken"),
+        ):
             generate(RADIO, terms_model_path="terms.gguf")
         compose.assert_not_called()
         for options in ({"model_path": "model.gguf"}, {"answers": "[]"}):

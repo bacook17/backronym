@@ -47,14 +47,32 @@ def validate(request: Request) -> Request:
     )
 
 
-def offline_drafts(req: Request) -> list[str]:
+def offline_drafts(req: Request) -> tuple[list[str], bool]:
     """Try clause composition only for strict requests without a match."""
     drafts = propose(req)
     if req.max_internal == 0 and req.locks and not any(align(req.target, draft, 0) for draft in drafts):
         from .compose import literal_completions
 
         drafts.extend(literal_completions(req))
-    return drafts
+    focused = needs_method(req, drafts)
+    if focused:
+        from .compose import compose_method
+
+        drafts.extend(compose_method(req))
+    return drafts, focused
+
+
+def needs_method(req: Request, drafts: list[str]) -> bool:
+    """Ask one narrower question when a literal locked suffix is still unsolved."""
+    if req.max_internal != 0 or len(req.locks) != 1:
+        return False
+    lock = req.locks[0]
+    initials = "".join(word[0] for word in lock.split()).upper()
+    return (
+        len(req.target) > len(initials) and req.target.endswith(initials)
+        and lock.casefold() in req.description.casefold()
+        and not rank_drafts(req, drafts).candidates
+    )
 
 
 def generate(
@@ -73,13 +91,16 @@ def generate(
     elif model_path is not None:
         drafts = generate_local(req, model_path)
     else:
-        drafts = offline_drafts(req)
+        drafts, focused = offline_drafts(req)
         if terms_model_path is not None:
-            from .compose import compose
-            from .terms import extract_terms
+            from . import compose, terms
 
-            terms = extract_terms(req, terms_model_path)
-            drafts = [*drafts, *compose(req, terms)]
+            if focused:
+                evidence = terms.extract_method(req, terms_model_path)
+                drafts.extend(compose.compose_method(req, evidence))
+            else:
+                evidence = terms.extract_terms(req, terms_model_path)
+                drafts.extend(compose.compose(req, evidence))
 
     ranked = rank_drafts(req, drafts)
     return replace(ranked, candidates=ranked.candidates[:req.limit])

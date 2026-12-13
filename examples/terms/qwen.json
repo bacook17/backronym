@@ -88,5 +88,35 @@
     "prompt_sha256": "c2d9e83f29c93e83054c5ae1400c2056eb796045fba40a2281f85a85fcf953bb",
     "reply": "{\"actions\": [\"compare\"], \"subjects\": [\"high-energy neutrino events\", \"isotropic skies\"], \"modifiers\": [], \"methods\": []}",
     "seconds": 16.86
+  },
+  "WASP": {
+    "prompt_sha256": "47bd6339b05bc265048429c77e472282a1b06e92d8c0a27daf74d869acbf7aaa",
+    "reply": "{\"method\":\"wavelet analysis\"}",
+    "seconds": 31.31
+  },
+  "DIVA": {
+    "prompt_sha256": "f493a40f01d73e98ba2389c6d0f90dd583d1c6103881af44b3cf2ca46cf49247",
+    "reply": "{\"method\":\"direct imaging\"}",
+    "seconds": 28.48
+  },
+  "BOSS": {
+    "prompt_sha256": "be6f4a5f9dc544e7e45934dbabb5344679a340d8ef31c7642e0d161b3b0e5173",
+    "reply": "{\"method\":\"Bayesian optimization\"}",
+    "seconds": 31.5
+  },
+  "RIMS": {
+    "prompt_sha256": "8a9706d5396503a276781957b43f2a6afecdaac918d9a14eaeb07ac308f19a74",
+    "reply": "{\"method\":\"radio interferometry\"}",
+    "seconds": 37.31
+  },
+  "WAVE": {
+    "prompt_sha256": "2624fbf7cf672451f0fa519294909f26f985543bdd4111a85eeb45584f8683bd",
+    "reply": "{\"method\":\"weighted averages\"}",
+    "seconds": 36.58
+  },
+  "RING": {
+    "prompt_sha256": "201681d6a7068dad0fadf0f213a255512757ddb812667b4b151c0c8ded7351fc",
+    "reply": "{\"method\":\"single-dish radio imaging\"}",
+    "seconds": 46.23
   }
 }

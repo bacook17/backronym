@@ -105,3 +105,40 @@ def extract_terms(request: Request, model_path: str) -> dict[str, list[str]]:
 def terms_from_reply(request: Request, text: str) -> dict[str, list[str]]:
     """Apply the same phrase limits and source checks to live and recorded replies."""
     return _ground_terms(request.description, parse_terms(text))
+
+
+def build_method_prompt(request: Request) -> str:
+    """Ask about the specific locked subject, without revealing target initials."""
+    subject = json.dumps(request.locks[0])
+    return (
+        f"/no_think\nWhich analysis technique or observing method does the project itself use to study {subject}? "
+        "Copy just the method name verbatim from the brief. Omit techniques of previous work and techniques "
+        'that are ruled out. For example "We use transit photometry to study planets." gives '
+        '{"method":"transit photometry"}. Return {"method":""} if unclear.\nBrief: '
+        + json.dumps(request.description)
+    )
+
+
+def method_from_reply(request: Request, text: str) -> dict[str, list[str]]:
+    try:
+        value = json.loads(text)
+    except (TypeError, ValueError, RecursionError) as exc:
+        raise ValueError("Invalid method JSON.") from exc
+    if not isinstance(value, dict) or set(value) != {"method"} or not isinstance(value["method"], str):
+        raise ValueError("Expected a single method string.")
+    return _ground_terms(request.description, {"methods": [value["method"]]})
+
+
+def extract_method(request: Request, model_path: str) -> dict[str, list[str]]:
+    schema = {
+        "type": "object", "properties": {"method": {"type": "string"}},
+        "required": ["method"], "additionalProperties": False,
+    }
+    response = models._chat_json(
+        model_path, build_method_prompt(request), {"type": "json_object", "schema": schema},
+        80, 0.0, seed=_SEED,
+    )
+    try:
+        return method_from_reply(request, response["choices"][0]["message"]["content"])
+    except (KeyError, IndexError, TypeError, ValueError) as exc:
+        raise RuntimeError("The local GGUF model did not return a valid method.") from exc

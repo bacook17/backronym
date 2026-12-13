@@ -10,8 +10,10 @@ from pathlib import Path
 from time import perf_counter
 
 from backronym import Request
-from backronym.compose import compose
-from backronym.terms import build_term_prompt, extract_terms, terms_from_reply
+from backronym.compose import compose, compose_method
+from backronym.terms import (
+    build_method_prompt, build_term_prompt, extract_method, extract_terms, method_from_reply, terms_from_reply,
+)
 from backronym.engine import offline_drafts, rank_drafts, validate
 from backronym.models import build_prompt, generate_local, parse_candidates
 
@@ -63,19 +65,24 @@ def run_brief(
             drafts = generate_local(request, model)
         elif terms_model is not None or recordings is not None:
             report["source"] = "terms"
-            digest = hashlib.sha256(build_term_prompt(request).encode("utf-8")).hexdigest()
+            drafts, focused = offline_drafts(request)
+            report["question"] = "method" if focused else "terms"
+            prompt = build_method_prompt(request) if focused else build_term_prompt(request)
+            digest = hashlib.sha256(prompt.encode("utf-8")).hexdigest()
             if recordings is not None:
                 saved = recordings.get(request.target)
                 if not isinstance(saved, dict) or saved.get("prompt_sha256") != digest:
                     raise ValueError("Missing recording or changed project description or prompt.")
-                terms = terms_from_reply(request, saved.get("reply"))
+                parse = method_from_reply if focused else terms_from_reply
+                terms = parse(request, saved.get("reply"))
             else:
-                terms = extract_terms(request, terms_model)
-            composed = compose(request, terms)
+                extract = extract_method if focused else extract_terms
+                terms = extract(request, terms_model)
+            composed = compose_method(request, terms) if focused else compose(request, terms)
             report.update(prompt_sha256=digest, terms=terms, composed=composed)
-            drafts = [*offline_drafts(request), *composed]
+            drafts.extend(composed)
         else:
-            drafts = offline_drafts(request)
+            drafts, _ = offline_drafts(request)
 
         report.update(raw_proposals=drafts, raw_count=len(drafts))
         result = rank_drafts(request, drafts)
