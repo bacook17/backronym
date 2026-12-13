@@ -158,7 +158,8 @@ def _supports_pair(request: Request, method: str, subject: str) -> bool:
     m = re.escape(method_key)
     s = re.escape(subject.casefold().replace("’", "'"))
     rejected = re.compile(
-        rf"^(?:(?:we|our (?:project|team|survey)) )?(?:reject(?:ed|s)?|rul(?:e[sd]?|ing) out|"
+        r"^(?:(?:for|in) (?:this|the|our) (?:final )?(?:project|analysis|survey|study|results),? )?"
+        rf"(?:(?:we|our (?:project|team|survey)) )?(?:reject(?:ed|s)?|rul(?:e[sd]?|ing) out|"
         rf"(?:(?:do|does|did) )?(?:not|never) (?:use|using)) (?:the )?{m}\b(.*)"
     )
     # A decision about another project or another object does not retract
@@ -171,19 +172,26 @@ def _supports_pair(request: Request, method: str, subject: str) -> bool:
                 return False
 
     action = r"(?:stud(?:y|ies)|measures?|monitors?|observes?|maps?|tracks?|images?|resolves?|analy[sz]es?)"
-    owner = r"(?:we |our (?:team|survey|project) )?"
+    owner = r"(?:(?:we|our (?:team|survey|project)) (?:will )?)?"
+    # Permit short measurement phrases such as "map temperature gradients in"
+    # without stepping across a second action or technique.
+    quantity = r"(?:(?!(?:and|or|with|using|via|by|for|to) )\S+ ){1,3}(?:in|of) "
     direct = re.compile(
         rf"^(?:"
         rf"(?:{owner}(?:use[sd]?|employ(?:s|ed)?|combine[sd]?|reports?) |our )?"
-        rf"{m} (?:only )?(?:of|for|tracks|measures|observes|monitors|to {action}) (?:the )?{s}"
-        rf"|{owner}{action} (?:the )?{s} (?:using|with|via|by) {m}"
+        rf"{m} (?:only )?(?:of |for |tracks |measures |observes |monitors |to {action} (?:{quantity})?)(?:the )?{s}"
+        rf"|{owner}{action} (?:(?:the|its|their) (?:\S+ )?)?{s} (?:using|with|via|by) {m}"
+        rf"|(?:the )?{s} (?:will )?undergo(?:es)? {m}"
         rf"|(?:the )?{s} (?:is|are) (?:the )?targets? of our {m}"
-        rf")(?:$| (?:and|with|while|during|to|in|over|at|throughout|for) )"
+        rf")(?:$| (?:and|with|while|during|to|in|over|at|throughout|for|around) )"
     )
     ambiguous = False
     for clause in _clauses(request.description):
         if not _contains(clause, method_key):
             continue
+        # Purpose-first proposals can introduce the main action mid-sentence.
+        if clause.startswith("to ") and " we will " in clause:
+            clause = "we will " + clause.split(" we will ", 1)[1]
         if _PAIR_HAZARD.search(clause):
             ambiguous = True
         elif direct.match(clause):
@@ -216,8 +224,8 @@ def paired_titles(request: Request) -> list[str] | None:
         return None
     # A complete title supplied by the researcher can describe the
     # phenomenon itself, e.g. gravitational lensing by galaxy clusters.
-    if request.description.rstrip(".").casefold() in {
-        f"{method} {link} {subject}".casefold() for link in ("by", "from")
+    if " ".join(_WORD.findall(request.description.casefold())) in {
+        f"{method} {link} {subject}".casefold() for link in ("by", "by the", "from", "from the")
     }:
         return None
     options = [f"{method} of {subject}", f"{method} for {subject}", f"{subject} with {method}"]

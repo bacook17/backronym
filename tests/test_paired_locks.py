@@ -59,6 +59,8 @@ class PairedLockTests(unittest.TestCase):
             "We rule out aperture photometry for the project.",
             "We use aperture photometry to monitor eclipsing binaries, "
             "but reject aperture photometry for the final results.",
+            "We use aperture photometry to monitor eclipsing binaries in a feasibility test. "
+            "For our final analysis, we do not use aperture photometry.",
             "An earlier group used aperture photometry for eclipsing binaries.",
             "We observe distant galaxies.",
         ):
@@ -90,6 +92,11 @@ class PairedLockTests(unittest.TestCase):
             title = f"{first} {link} {last}"
             req = Request(target, title.lower() + ".", locks=(first, last), max_internal=0)
             self.assertEqual(generate(req).candidates[0].phrase, title)
+
+    def test_preserve_quoted_title_and_definite_article(self):
+        for description in ("Gravitational lensing by the galaxy clusters.", "“Gravitational lensing by galaxy clusters”"):
+            req = Request("GLGC", description, locks=("Gravitational Lensing", "Galaxy Clusters"), max_internal=0)
+            self.assertTrue(generate(req).candidates)
 
     def test_preserve_single_lock_names_with_compound_subjects(self):
         for target, subject, brief in (
