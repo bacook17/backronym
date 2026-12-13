@@ -169,13 +169,8 @@ The working target is **zero recurring hosting cost** under available free tiers
 
 ## 9. Next session and release criteria
 
-**First assignment for the next agent.** Run the [24-example replay](BASELINE.md#compare-local-term-extraction). Try a small model on the relationship between a technique and the subject it is applied to, with supporting words from the brief. Can it recover DIVA or RIMS while rejecting the unrelated technique in WAVE and the earlier study in RING? Compare with the same software running without weights. In parallel, review the [corpus checks](CORPUS.md#checks-still-needed). Leave model selection, training, paid calls and publishing for Ben.
+**Current priority.** Finish the [V1 software checklist](RELEASES.md). Ben is testing the private website with his own OpenRouter account. Keep the browser client and Python package consistent on saved responses while waiting for that feedback. Check clean installs, both assistant Skills and the two web workflows. Preserve the hand-written generator as a comparison baseline.
 
-1. Keep each fictional brief, model identity and version, settings, raw drafts and validated output together. Reuse the existing five cases. Include one new unfamiliar target as a sanity check. Do not report invented measurements.
-2. Inspect the failure point. If useful terms are missing, improve domain coverage. If the raw pool rarely spells the word, improve how difficult letters are planned or repair near misses. If excellent drafts are buried, improve deterministic selection and diversity. If an invented claim slips through, strengthen evidence handling.
-3. Pick the smallest change with a visible benefit, add a failing example first, and submit a focused PR with before-and-after results. Keep CI independent of model downloads. Update `docs/ROADMAP.md` as changes land.
-4. Before release, settle model and code licensing, verify a fresh install and disconnected restart on common personal computers, confirm web costs and privacy, and make download links and examples work from a clean account.
-
-The eventual arXiv note can open with Cook's 2019 prediction, demonstrate the two FRIDAY cases, explain how the model and spelling algorithm work together, and give measured hardware requirements and candid failure cases. Link directly to the demo, Python package, source and weights. The goal is a paper astronomers pass around because the premise is funny and the tool saves them real work.
+Record examples and failure cases now. Wait until V2 is finalized to start drafting the paper. The target is the April 1, 2027 astro-ph listing. Recheck the [announcement window](RELEASES.md#arxiv-target) before submission. Follow [the repository policy](../AGENTS.md) for owner decisions and review.
 
 **Reading order** · This handoff for intent and current state, `README.md` for commands, `docs/ROADMAP.md` for live work, `docs/BASELINE.md` and `docs/CORPUS.md` for procedures. The earlier `docs/PLAN.md` is preserved as the pre-implementation design snapshot. Its future-tense examples and launch estimates are historical.

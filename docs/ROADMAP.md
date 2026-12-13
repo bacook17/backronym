@@ -1,5 +1,7 @@
 # BACKRONYM development checklist
 
+**Release order.** Finish V1 software, then finalize V2, then begin the paper. See the [release plan](RELEASES.md) for acceptance checks and the April 1, 2027 arXiv target.
+
 The [original product plan](PLAN.md) is a snapshot of the agreed scope. Update this file when a change lands. Keep each follow-up small enough to review and test on its own.
 
 ## First offline prototype
@@ -47,4 +49,4 @@ See [where people will use BACKRONYM](ENDPOINTS.md) for the shared workflow and 
 - [ ] Choose a code license and confirm weights, corpus and distribution terms before a public release.
 - [ ] Prepare the Python package, public model card and a quota-limited website demo. Recheck free hosting eligibility, current costs and privacy disclosures before enabling a remote service.
 - [ ] Evaluate an [optional hosted model using the researcher's own OpenRouter account](HOSTED.md). Keep the default offline. Require preview, explicit consent and spending approval before enabling a paid integration.
-- [ ] Write a short arXiv software note with real examples, practical limitations and installation instructions.
+- [ ] Once V2 is final, write the arXiv software note with real examples, practical limitations and installation instructions.
