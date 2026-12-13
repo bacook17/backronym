@@ -229,11 +229,16 @@ def _clauses(description: str) -> Iterable[str]:
         # Preserve the rejection when the object is mentioned before "but".
         parts = re.split(r"\bbut\b", sentence, flags=re.IGNORECASE)
         for i, part in enumerate(parts):
-            if i + 1 < len(parts) and re.match(
-                r"\s*(?:we )?(?:reject(?:ed)?|ruled?(?: out)?|discarded|did not use) (?:it|them)\b",
-                parts[i + 1], re.IGNORECASE,
-            ):
-                continue
+            if i + 1 < len(parts):
+                following = " ".join(_WORD.findall(parts[i + 1].casefold()))
+                rejection = re.match(
+                    r"^(?:we )?(?:reject(?:ed)?|ruled?(?: out)?|discarded|did not use) (.+)$",
+                    following,
+                )
+                if rejection:
+                    obj = _topic(_END_TOPIC.split(rejection[1], maxsplit=1)[0])
+                    if re.match(r"^(?:it|them)\b", rejection[1]) or (obj and _contains(_affirmed(part), obj)):
+                        continue
             if text := _affirmed(part):
                 yield text
 
@@ -333,10 +338,10 @@ def _technique_titles(clauses: list[str], locks: set[str]) -> dict[str, int]:
                     action = purpose[1]
             else:
                 for marker in ("using", "via", "with", "by"):
-                    suffix = f" {marker} {lock}"
-                    if clause.endswith(suffix):
-                        lead = clause[:-len(suffix)]
-                        if not _OTHER_ACTION.search(lead):
+                    lead, match, tail = clause.partition(f" {marker} {lock}")
+                    if match:
+                        context = not tail or re.match(r" (?:at|during|throughout|with|over) ", tail)
+                        if context and not _OTHER_ACTION.search(lead):
                             action = lead
                         break
             if subject := _TECHNIQUE_ACTION.match(action):

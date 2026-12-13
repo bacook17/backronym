@@ -102,3 +102,13 @@ class MethodPairTests(unittest.TestCase):
                 locks=("Integral Field Spectroscopy",), max_internal=0,
             )
             self.assertFalse(generate(request).candidates)
+
+    def test_observing_context_and_explicit_rejection(self):
+        lock = ("Aperture Photometry",)
+        for context in ("at optical wavelengths", "throughout the survey", "with observations taken each night"):
+            brief = f"We monitor eclipsing binaries using aperture photometry {context}."
+            result = generate(Request("APEB", brief, locks=lock, max_internal=0))
+            self.assertEqual(result.candidates[0].phrase, "Aperture Photometry of Eclipsing Binaries")
+        brief = ("Use aperture photometry to monitor eclipsing binaries, "
+                 "but reject aperture photometry for our final analysis.")
+        self.assertFalse(generate(Request("APEB", brief, locks=lock, max_internal=0)).candidates)
