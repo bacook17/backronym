@@ -128,6 +128,26 @@ with (root / "selected.jsonl").open(encoding="utf-8") as f:
 PYTHON
 ```
 
+### Review author boundaries
+
+A faithful copy of the author field can still group two people together. Before producing any credit list, run this offline screen on the [third review](#third-review-of-the-printed-abstracts) files.
+
+```sh
+python tools/check_credit_boundaries.py data/astronomy-v316/reviewed/candidate3-splits
+```
+
+The tool prints only the paper ID, split, one-based entry position and reason. It splits plain author strings on commas or a standalone lowercase “and”. A possible join is a unique entry that occurs as two adjacent multiword entries in the same order on at least two other papers. A repeated pair is the same two distinct entries appearing twice in immediate succession. The check skips strings with parentheses, square brackets, colons or semicolons. It misses many cases, including the previously identified [2206.02901v1](https://arxiv.org/abs/2206.02901v1).
+
+We found these **13 additional records** in the 58,137 retained papers. We compared the flagged author fields with the selected rows and checked each byline against the versioned PDF. The source metadata already contains the discrepancies. The output does not decide how to write anyone's name.
+
+| What the PDF shows | Paper and entry position in the metadata |
+| --- | --- |
+| Two contributors separated by a comma and affiliation numbers on page 1 | 2201.08398v2 (20), 2212.11319v1 (65), 2302.12896v1 (30), 2309.08675v1 (20), 2401.12049v1 (13), 2406.10547v1 (31), 2408.11248v1 (55), 2411.19686v1 (41), 2510.23933v1 (36), 2311.03472v1 (3), 2503.15335v1 (55) |
+| Two contributors separated by an affiliation number and collaboration heading on page 1 | 2102.07338v1 (22) |
+| One pair on page 2, appearing twice in the metadata | 2312.16668v1 (49–50 and 51–52) |
+
+To recheck, inspect the indicated positions in the split provenance and follow `input_line` to the source in `selected.jsonl`. Open `https://arxiv.org/pdf/<versioned-id>`, confirm the printed version and compare the names between neighboring entries. Use `pdftotext -layout -f 1 -l 2 paper.pdf -` to help locate the text. Inspect affiliations, collaboration boundaries and accents visually before deciding on any correction. Keep raw credits intact. Track any future reviewed display correction separately, with its source. Neither the texts nor the split assignments changed.
+
 ### Checks still needed
 
 Check near duplicates, corrections, language, source revisions, notices and attribution before approving training or redistribution.
