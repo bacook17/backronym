@@ -1,0 +1,44 @@
+[
+  {
+    "target": "WASP",
+    "method": "Wavelet Analysis",
+    "subject": "Stellar Pulsations",
+    "positive": "Use wavelet analysis to follow changes in the amplitude and frequency of stellar pulsations across four years of space photometry of red giants.",
+    "negative": "Track changes in the amplitude of stellar pulsations with Fourier analysis. We use wavelet analysis only to denoise calibration images."
+  },
+  {
+    "target": "DIVA",
+    "method": "Direct Imaging",
+    "subject": "Volcanic Activity",
+    "positive": "We resolve thermal hot spots on Io by direct imaging through near-infrared filters. Our goal is to track volcanic activity from one observing season to the next.",
+    "negative": "We track volcanic activity on Io using infrared spectra. An earlier study used direct imaging to resolve hot spots on Io."
+  },
+  {
+    "target": "BOSS",
+    "method": "Bayesian Optimization",
+    "subject": "Survey Strategy",
+    "positive": "Choose a survey strategy for finding young supernovae. Each simulation of a sky coverage and revisit schedule is expensive, so we use Bayesian optimization to decide which schedule to simulate next.",
+    "negative": "We choose a survey strategy for young supernovae by comparing a fixed grid of sky cadences. A separate group uses Bayesian optimization to train their photometric classifier."
+  },
+  {
+    "target": "RIMS",
+    "method": "Radio Interferometry",
+    "subject": "Mira Stars",
+    "positive": "Measure how the rings of silicon monoxide masers around Mira stars expand and contract over a pulsation cycle. We use radio interferometry to resolve individual maser spots.",
+    "negative": "We measure the brightness of Mira stars using optical images. We use radio interferometry for a separate project on galaxy jets."
+  },
+  {
+    "target": "WAVE",
+    "method": "Weighted Averages",
+    "subject": "Velocity Estimates",
+    "positive": "Combine independent radial velocity estimates for each galaxy in a redshift catalog. We report weighted averages using inverse variance weights. We do not use wavelet analysis.",
+    "negative": "We use weighted averages for detector drift and report medians of our velocity estimates."
+  },
+  {
+    "target": "RING",
+    "method": "Radio Imaging",
+    "subject": "Nearby Galaxies",
+    "positive": "An earlier study used radio interferometry to resolve compact sources in nearby galaxies. Our project maps diffuse neutral hydrogen in the same galaxies by single-dish radio imaging with a scanning telescope.",
+    "negative": "We study nearby galaxies with integral field spectroscopy. Earlier surveys of these objects used radio imaging."
+  }
+]
