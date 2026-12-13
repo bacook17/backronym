@@ -113,8 +113,11 @@ def _load_model(model_path: str):
         raise RuntimeError(f"Could not load local GGUF model {model_path!r}: {exc}") from exc
 
 
-def generate_local(request: Request, model_path: str) -> list[str]:
-    """Draft names with a caller-supplied model file and a cached CPU runtime."""
+def _chat_json(
+    model_path: str, prompt: str, response_format: dict, max_tokens: int, temperature: float,
+    *, seed: int | None = None,
+):
+    """Use the same local runtime, context limits and lock for both tasks."""
     if not model_path:
         raise ValueError("Supply the path to a local GGUF model file.")
     try:
@@ -125,7 +128,6 @@ def generate_local(request: Request, model_path: str) -> list[str]:
     if not is_file:
         raise ValueError(f"Local GGUF model path must point to a file: {model_path!r}")
 
-    prompt = build_prompt(request)
     if len(prompt.encode("utf-8")) > _MAX_PROMPT_BYTES:
         raise ValueError("The local GGUF prompt is too long. Shorten the project description.")
 
@@ -133,15 +135,20 @@ def generate_local(request: Request, model_path: str) -> list[str]:
     with _MODEL_LOCK:
         model = _load_model(str(path))
         try:
-            response = model.create_chat_completion(
+            return model.create_chat_completion(
                 messages=[{"role": "user", "content": prompt}],
-                response_format=_RESPONSE_FORMAT,
-                max_tokens=_RESPONSE_TOKENS,
-                temperature=0.4,
+                response_format=response_format,
+                max_tokens=max_tokens,
+                temperature=temperature,
+                **({"seed": seed} if seed is not None else {}),
             )
         except Exception as exc:
             raise RuntimeError(f"Local GGUF generation failed: {exc}") from exc
 
+
+def generate_local(request: Request, model_path: str) -> list[str]:
+    """Draft names with a caller-supplied model file and a cached CPU runtime."""
+    response = _chat_json(model_path, build_prompt(request), _RESPONSE_FORMAT, _RESPONSE_TOKENS, 0.4)
     try:
         content = response["choices"][0]["message"]["content"]
         return parse_candidates(content)[:_draft_limit(request)]

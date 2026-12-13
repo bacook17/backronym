@@ -4,7 +4,7 @@ import re
 
 from .align import align, matches_constraints
 from .suggest import (
-    _ACTIVITIES, _OBSERVED_SITE, _PLATFORMS, _PRODUCT_VERBS, _SITE, _WORD,
+    _ACTIVITIES, _LINKS, _OBSERVED_SITE, _PLATFORMS, _PRODUCT_VERBS, _SITE, _WORD,
     _case_title, _clauses, _compound, _contains, _locked_object, _site_modifier,
 )
 from .types import Request
@@ -154,7 +154,10 @@ def compose(request: Request, terms: dict[str, list[str]]) -> list[str]:
                 gerund, offset = form
                 if not target.startswith(gerund[0]):
                     continue
+                # Limit work on long abstracts and avoid borrowing distant context.
                 after = clause[match.start() + offset:].strip()
+                if len(after) > 512:
+                    after = after[:512].rsplit(" ", 1)[0]
                 subjects = _topic_forms(
                     gerund, before, after,
                     evidence["subjects"], evidence["modifiers"], request.locks,
@@ -183,3 +186,17 @@ def compose(request: Request, terms: dict[str, list[str]]) -> list[str]:
                     if len(drafts) == _MAX_DRAFTS:
                         return drafts
     return drafts
+
+
+def literal_completions(request: Request) -> list[str]:
+    """Try individual words as evidence when strict locked drafts fall short.
+
+    A word is only a hint. The same clause and action checks apply as for
+    extracted terms. Single words alone do not establish a method.
+    """
+    words = dict.fromkeys(
+        word for clause in _clauses(request.description)
+        for word in clause.split() if word not in _LINKS
+    )
+    evidence = list(words)[:_MAX_TERMS]
+    return compose(request, {"actions": evidence, "subjects": evidence, "modifiers": evidence})

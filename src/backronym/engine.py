@@ -47,6 +47,16 @@ def validate(request: Request) -> Request:
     )
 
 
+def offline_drafts(req: Request) -> list[str]:
+    """Try clause composition only for strict requests without a match."""
+    drafts = propose(req)
+    if req.max_internal == 0 and req.locks and not any(align(req.target, draft, 0) for draft in drafts):
+        from .compose import literal_completions
+
+        drafts.extend(literal_completions(req))
+    return drafts
+
+
 def generate(
     request: Request,
     *,
@@ -63,7 +73,7 @@ def generate(
     elif model_path is not None:
         drafts = generate_local(req, model_path)
     else:
-        drafts = propose(req)
+        drafts = offline_drafts(req)
         if terms_model_path is not None:
             from .compose import compose
             from .terms import extract_terms

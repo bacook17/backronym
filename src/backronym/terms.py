@@ -2,7 +2,6 @@
 
 import json
 import re
-from pathlib import Path
 
 from . import models
 from .types import Request
@@ -94,35 +93,15 @@ def _ground_terms(description: str, terms: dict[str, list[str]]) -> dict[str, li
 
 def extract_terms(request: Request, model_path: str) -> dict[str, list[str]]:
     """Extract short, source-grounded terms using the shared CPU model runtime."""
-    if not model_path:
-        raise ValueError("Supply the path to a local GGUF model file.")
+    response = models._chat_json(
+        model_path, build_term_prompt(request), _RESPONSE_FORMAT, _RESPONSE_TOKENS, 0.0, seed=_SEED
+    )
     try:
-        path = Path(model_path).expanduser().resolve(strict=True)
-        is_file = path.is_file()
-    except (OSError, RuntimeError, TypeError, ValueError) as exc:
-        raise ValueError(f"Cannot access local GGUF model {model_path!r}: {exc}") from exc
-    if not is_file:
-        raise ValueError(f"Local GGUF model path must point to a file: {model_path!r}")
-
-    prompt = build_term_prompt(request)
-    if len(prompt.encode("utf-8")) > models._MAX_PROMPT_BYTES:
-        raise ValueError("The local term extraction prompt is too long. Shorten the project description.")
-
-    with models._MODEL_LOCK:
-        model = models._load_model(str(path))
-        try:
-            response = model.create_chat_completion(
-                messages=[{"role": "user", "content": prompt}],
-                response_format=_RESPONSE_FORMAT,
-                max_tokens=_RESPONSE_TOKENS,
-                temperature=0.0,
-                seed=_SEED,
-            )
-        except Exception as exc:
-            raise RuntimeError(f"Local GGUF term extraction failed: {exc}") from exc
-
-    try:
-        terms = parse_terms(response["choices"][0]["message"]["content"])
+        return terms_from_reply(request, response["choices"][0]["message"]["content"])
     except (KeyError, IndexError, TypeError, ValueError) as exc:
         raise RuntimeError("The local GGUF model did not return valid term arrays.") from exc
-    return _ground_terms(request.description, terms)
+
+
+def terms_from_reply(request: Request, text: str) -> dict[str, list[str]]:
+    """Apply the same phrase limits and source checks to live and recorded replies."""
+    return _ground_terms(request.description, parse_terms(text))

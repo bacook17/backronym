@@ -1,0 +1,92 @@
+{
+  "FRIDAY": {
+    "prompt_sha256": "bb88508a8c24ddc8d98f4c6e734a81610406c1ce2ce19e029d80bcb9d470f32a",
+    "reply": "{\"actions\": [\"fits\"], \"subjects\": [\"parametric models\", \"radio interferometric visibilities\"], \"modifiers\": [], \"methods\": [\"automatic differentiation\"]}",
+    "seconds": 5.46
+  },
+  "LENS": {
+    "prompt_sha256": "21c50273a8ce748715a02367fa109fdcd0b5543197ea7ef1d88ab34b13cf0b58",
+    "reply": "{\"actions\": [\"train\"], \"subjects\": [\"galaxies\", \"ellipticities\", \"weak lensing\", \"image noise\"], \"modifiers\": [], \"methods\": [\"model\", \"simulated images\"]}",
+    "seconds": 7.06
+  },
+  "DUST": {
+    "prompt_sha256": "1b5256aedd37004406a4acd270bae8404b4a0916e68f83d5ade93d44cd81bdb8",
+    "reply": "{\"actions\": [\"deblend\"], \"subjects\": [\"far-infrared emission\", \"dust sources\"], \"modifiers\": [\"overlapping\"], \"methods\": [\"spectral templates\", \"multiband images\"]}",
+    "seconds": 10.04
+  },
+  "ORBIT": {
+    "prompt_sha256": "3fba7f38707092ea4e990c632fe8603eff090aa8cf1caf1c7584ea3374e02563",
+    "reply": "{\"actions\": [\"fit\"], \"subjects\": [\"optical light curves\", \"eclipsing binaries\"], \"modifiers\": [\"photometric\", \"uncertainties\"], \"methods\": [\"propagate\"]}",
+    "seconds": 10.22
+  },
+  "PULSE": {
+    "prompt_sha256": "10cdcbc50e40589a82addc37f42ae8d563aa04e38fe045d22ce8553ea98789c4",
+    "reply": "{\"actions\": [\"estimate\", \"display\"], \"subjects\": [\"millisecond pulsars\", \"timing residuals\"], \"modifiers\": [\"residuals\"], \"methods\": [\"radio observatories\"]}",
+    "seconds": 9.73
+  },
+  "MIST": {
+    "prompt_sha256": "7118182236b9f8a7a7986d7f29ed40a460010e2688a292e2e003dd185e2597e9",
+    "reply": "{\"actions\": [\"make\"], \"subjects\": [\"interstellar dust clouds\", \"silicate grains\"], \"modifiers\": [\"infrared\", \"temperatures\"], \"methods\": [\"images\"]}",
+    "seconds": 6.41
+  },
+  "CIDER": {
+    "prompt_sha256": "a86bfa330d79ee7b4cc82fdcc85bc22d7f9b8b79c9fa2d4a68112e4473bf1a77",
+    "reply": "{\"actions\": [\"calibrate\"], \"subjects\": [\"infrared detectors\", \"cryogenic spectrograph\"], \"modifiers\": [\"nondestructive reads\"], \"methods\": [\"exposure ramps\"]}",
+    "seconds": 8.36
+  },
+  "MINE": {
+    "prompt_sha256": "bb83e16fe4ac5b14ba31c6b984f6c4cac13c93ee29020ed69e6bf544bfad0e51",
+    "reply": "{\"actions\": [\"map\"], \"subjects\": [\"neon emission\", \"diffuse interstellar gas\", \"dwarf galaxies\"], \"modifiers\": [\"mid-infrared\", \"nearby\"], \"methods\": [\"spectra\"]}",
+    "seconds": 9.22
+  },
+  "TRACE": {
+    "prompt_sha256": "21283d12fffe594c4451ec7a790b267241da064167074806d5df10c2d2b06c6d",
+    "reply": "{\"actions\": [\"track\"], \"subjects\": [\"gamma-ray burst afterglows\", \"optical photometry\"], \"modifiers\": [], \"methods\": [\"simultaneous\"]}",
+    "seconds": 18.03
+  },
+  "CORE": {
+    "prompt_sha256": "6ae50229dc77891cc43405cb1e2f957aef233ad872f5076e9ceb8d033f66c486",
+    "reply": "{\"actions\": [\"compare\"], \"subjects\": [\"recoil\", \"supermassive\", \"black\", \"holes\"], \"modifiers\": [\"observational\", \"velocity\", \"offsets\"], \"methods\": [\"broad\", \"emission\", \"lines\", \"host\", \"galaxies\"]}",
+    "seconds": 13.89
+  },
+  "ECHO": {
+    "prompt_sha256": "3c9ca217cb53d036ce9d56df9f528240564bf70a4ca675811f340ee78e17cb82",
+    "reply": "{\"actions\": [\"estimate\"], \"subjects\": [\"solar corona\", \"ultraviolet emission line widths\", \"densities\"], \"modifiers\": [], \"methods\": []}",
+    "seconds": 8.08
+  },
+  "BOLD": {
+    "prompt_sha256": "f8bbb9bbcf3dd964322e8c03e93af4fed0ae44a8e28fc620cfde31b263af833c",
+    "reply": "{\"actions\": [\"take\", \"use\"], \"subjects\": [\"optical spectra\", \"H II regions\", \"line diagnostics\", \"galactocentric radius\"], \"modifiers\": [\"fixed\"], \"methods\": [\"bin\"]}",
+    "seconds": 11.49
+  },
+  "CARP": {
+    "prompt_sha256": "17642176595bb28e2d28323b6ad9f412463067cce34a673a222748cb5c8450b9",
+    "reply": "{\"actions\": [\"compile\", \"use\"], \"subjects\": [\"asteroid\", \"rotation\", \"period\", \"main\", \"belt\", \"asteroid\"], \"modifiers\": [\"optical\", \"exclude\"], \"methods\": [\"photometry\"]}",
+    "seconds": 12.56
+  },
+  "SAGE": {
+    "prompt_sha256": "25db373ff38360d84e67527482f0f6e2d72758d5cea0c5271564014ebee58f37",
+    "reply": "{\"actions\": [\"measure\"], \"subjects\": [\"galaxies\", \"neutral hydrogen\", \"atomic gas\", \"disks\"], \"modifiers\": [], \"methods\": []}",
+    "seconds": 13.62
+  },
+  "BATS": {
+    "prompt_sha256": "ba87a74a984f88fbd1a331b3887be11626bc523a938a1962f4c00871430c0988",
+    "reply": "{\"actions\": [\"combine\"], \"subjects\": [\"ultraviolet\", \"optical\", \"near-infrared\", \"spectra\", \"astronomical transients\", \"continua\"], \"modifiers\": [\"broadband\", \"after peak brightness\"], \"methods\": []}",
+    "seconds": 20.22
+  },
+  "TREAT": {
+    "prompt_sha256": "234cc1d74a04c3bb48e521969ef0c10b127e9a38d58171d4378d48b37cdb9b29",
+    "reply": "{\"actions\": [\"search\"], \"subjects\": [\"exoplanets\", \"atmospheres\"], \"modifiers\": [\"transmission\", \"spectroscopy\", \"transits\"], \"methods\": [\"water absorption\"]}",
+    "seconds": 12.15
+  },
+  "DRIFT": {
+    "prompt_sha256": "5ca46780336ad65f540061be0b5b53f84114a924b88ab8b6376541082ddbbd02",
+    "reply": "{\"actions\": [\"detect\", \"flag\", \"search\"], \"subjects\": [\"terrestrial\", \"radio\", \"interference\", \"fast\", \"radio\", \"transients\", \"astrophysical\", \"bursts\"], \"modifiers\": [], \"methods\": []}",
+    "seconds": 13.05
+  },
+  "PLANE": {
+    "prompt_sha256": "c2d9e83f29c93e83054c5ae1400c2056eb796045fba40a2281f85a85fcf953bb",
+    "reply": "{\"actions\": [\"compare\"], \"subjects\": [\"high-energy neutrino events\", \"isotropic skies\"], \"modifiers\": [], \"methods\": []}",
+    "seconds": 16.86
+  }
+}
