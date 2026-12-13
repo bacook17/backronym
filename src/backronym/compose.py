@@ -249,8 +249,12 @@ def compose_method(request: Request, terms: dict[str, list[str]] | None = None) 
             continue
         tail = clause[marker.end():]
         if methods is None:
-            # "Mapping of clouds" names a technique followed by its subject.
-            options = [_ARGUMENT_END.split(tail.partition(" of ")[0], maxsplit=1)[0]]
+            # Preserve full techniques like "line of sight tomography". Also
+            # try the part before an explicit object in "mapping of clouds".
+            phrase = _ARGUMENT_END.split(tail, maxsplit=1)[0]
+            options = [phrase]
+            if " of " in phrase:
+                options.append(phrase.rsplit(" of ", 1)[0])
         else:
             options = methods
         for method in options:

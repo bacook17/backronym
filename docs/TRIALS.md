@@ -82,8 +82,46 @@ The earlier rules are the original proposal function at [e892c06](https://github
 - **BOLD** now yields “Binning Optical Line Diagnostics.” Qwen put “bin” in its method list. The surrounding sentence shows it acts as a verb.
 - **WASP** gives “Wavelet Analysis of Stellar Pulsations.” A focused question returned “wavelet analysis,” which the broad prompt missed as a method. A simple check of the words after “Use” worked as well.
 - **WAVE** exposed a risk. One reply listed “wavelet analysis” despite the explicit denial. The focused reply correctly gave “weighted averages.” The program declines to join words across separate sentences here. That also costs plausible names on DIVA, BOSS and RIMS. RING mentions a method used by another group.
-- **SAGE, DRIFT and PLANE** still get no names. **TREAT** passes but redundantly mentions both extrasolar planets and exoplanets. Read the actual outputs when judging progress.
+- **SAGE, DRIFT and PLANE** still get no names. **TREAT** originally passed but redundantly mentioned both extrasolar planets and exoplanets. The [follow-up](#which-technique-belongs-to-this-project) improved this title. Read the actual outputs when judging progress.
 
 The [recordings](../examples/terms/qwen.json) contain the model's reply, prompt digest and elapsed seconds for each call. We used the same Qwen3-1.7B GGUF file, CPU runtime and context length as above, JSON schema, temperature zero, seed 42, and up to 320 output tokens for the general question or 80 for the method question. The median general call on the first 18 projects took 10.86 seconds. Other CPU jobs overlapped, especially for the final six. Timings are indicative only. No model was trained or selected for release.
 
-[Replay all four groups](BASELINE.md#compare-local-term-extraction) without downloading weights. The next test should ask for the **relationship** between a method and its subject, with supporting text. Require a benefit over the inexpensive rules before making a download part of the usual workflow.
+[Replay all four groups](BASELINE.md#compare-local-term-extraction) without downloading weights.
+
+## Which technique belongs to this project?
+
+If a researcher locks **Accretion Disks**, the offline app can now turn “We reconstruct the emission pattern of accretion disks using Doppler tomography” into **Doppler Tomography of Accretion Disks** (DTAD). If the authors used eclipse mapping and only compare their results with earlier Doppler tomography, a DTAD title would misrepresent the work.
+
+We tried 12 pairs of fictional descriptions. In each pair, both descriptions mention the same method and subject. One supports the proposed relationship. The other rules it out, credits another group or uses the method for something else. We locked the subject and allowed initials only. Each number counts briefs with at least one returned name. We read the names to confirm that every result in the negative columns incorrectly attributed a technique.
+
+| Cases | Earlier offline, supported / wrong | Model experiment, supported / wrong | Revised offline, supported / wrong |
+| --- | ---: | ---: | ---: |
+| [Six familiar projects and their counterparts](../examples/relationships/known.json) | 1 / 0 | 4 / 1 | 1 / 0 |
+| [Six new pairs](../examples/relationships/unseen.json) | 3 / 2 | 5 / 1 | 6 / 0 |
+
+The new pairs were written independently before seeing the model replies. The [earlier offline code](https://github.com/bacook17/backronym/tree/a5f23ce) and model faced those cases cold. **We then used the failures to improve the offline rules.** The final column measures progress on development examples. These small samples cannot establish general accuracy.
+
+The model saw the description and locked subject only. It copied a technique and a supporting quote. The script requires the quote to occur in the brief and the technique to occur in the quote, ignoring case and whitespace. It tries “method of subject” with the usual spelling and lock checks. This is a separate experiment from the app's optional term extraction. Even a quote consisting solely of the method can pass. A matching quote does not prove that the technique belongs to this work. Conversely, the model copied “single-dish radio imaging” correctly but the extra initial prevented RING. These counts measure the resulting names, rather than every correct method identified.
+
+- The model connected evidence across sentences to recover DIVA (“Direct Imaging of Volcanic Activity”) and RIMS (“Radio interferometry of Mira Stars”). It also recovered BOSS, but credited the project with another group's Bayesian optimization in the paired example. On the new DTAD pair it accepted the earlier study's technique too. **Keep this approach experimental.**
+- The earlier offline version proposed transmission spectroscopy even when ruled out and weak lensing when the necessary background galaxies were missing. The updated rules recognize those exclusions and more direct statements of how the observations were made. They still miss DIVA and RIMS.
+- Locking a technique instead of a subject can also help. With “Transmission Spectroscopy” locked, **TREAT** now leads with “Transmission Spectroscopy of Exoplanet Atmospheres” using two internal letters. The [original 24 cases](#asking-the-model-about-the-science) still yield the same 16 successes with and without term extraction.
+
+### Reproduce the paired comparison
+
+Run from an installed checkout. The default reads [24 recorded replies](../examples/relationships/qwen.json) keyed by the SHA-256 digest of each UTF-8 prompt. Each report includes the brief, the reference title (deliberately wrong on the negative side), the reply and both sets of names. For a live rerun we used the same Qwen3-1.7B GGUF and CPU settings as above with a JSON schema, seed 42, temperature zero and a maximum of 160 output tokens.
+
+```sh
+python tools/compare_methods.py
+# Optional local rerun with a trusted GGUF and a new output file
+python tools/compare_methods.py --model /path/to/chat.gguf --save-replies replies.json
+python tools/compare_methods.py --replay replies.json
+```
+
+To reproduce the earlier column on a Unix checkout with Git history, run the current script with the old library on its import path.
+
+```sh
+before=$(mktemp -d)
+git archive a5f23ce src | tar -x -C "$before"
+PYTHONPATH="$before/src" python tools/compare_methods.py
+```

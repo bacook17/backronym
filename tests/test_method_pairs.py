@@ -1,0 +1,104 @@
+"""Check supported techniques, misleading near matches and the offline recording."""
+
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+from backronym import Request, generate
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = ROOT / "tools" / "compare_methods.py"
+DATA = ROOT / "examples" / "relationships"
+
+
+class MethodPairTests(unittest.TestCase):
+    def replay(self, *args):
+        return subprocess.run(
+            [sys.executable, str(SCRIPT), *map(str, args)],
+            capture_output=True, text=True,
+        )
+
+    def test_recording_and_paired_offline_names(self):
+        run = self.replay()
+        self.assertEqual(run.returncode, 0, run.stderr)
+        known, unseen = json.loads(run.stdout)
+        for group in (known, unseen):
+            self.assertEqual(len(group["rows"]), 12)
+            for row in group["rows"]:
+                with self.subTest(target=row["target"], side=row["side"]):
+                    if row["side"] == "negative":
+                        self.assertEqual(row["offline"], [])
+                    elif group is unseen:
+                        self.assertTrue(row["offline"])
+                        method = row["reference"].split(" of ")[0]
+                        self.assertTrue(row["offline"][0].startswith(method + " "))
+        # The model sometimes copies a technique actually used by other people.
+        # Keep those errors visible in the replay.
+        self.assertEqual(
+            {row["target"] for group in (known, unseen) for row in group["rows"]
+             if row["side"] == "negative" and row["model"]},
+            {"BOSS", "DTAD"},
+        )
+        self.assertEqual([g["counts"]["model_positive"] for g in (known, unseen)], [4, 5])
+
+    def test_replay_rejects_bad_evidence_and_missing_prompts(self):
+        replies = json.loads((DATA / "qwen.json").read_text(encoding="utf-8"))
+        for key, reply in replies.items():
+            if "Wavelet Analysis" in reply:
+                # A verbatim quote containing only part of the proposed method.
+                replies[key] = json.dumps({"method": "Wavelet Analysis", "quote": "wavelet"})
+            elif "Direct Imaging" in reply:
+                replies[key] = json.dumps({"method": "Direct Imaging", "quote": "Use direct imaging."})
+            else:
+                replies[key] = "invalid json"
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "replies.json"
+            path.write_text(json.dumps(replies), encoding="utf-8")
+            run = self.replay("--replay", path)
+            self.assertEqual(run.returncode, 0, run.stderr)
+            for group in json.loads(run.stdout):
+                self.assertFalse(any(row["model"] for row in group["rows"]))
+            path.write_text("{}", encoding="utf-8")
+            missing = self.replay("--replay", path)
+            self.assertNotEqual(missing.returncode, 0)
+            self.assertIn("Missing reply", missing.stderr)
+
+    def test_rejected_method_is_not_a_proposal(self):
+        for exclusion in (
+            "We considered transmission spectroscopy but rejected it.",
+            "Our study lacks data for transmission spectroscopy.",
+            "We ruled out transmission spectroscopy.",
+            "We considered transmission spectroscopy but ruled it out.",
+        ):
+            with self.subTest(exclusion=exclusion):
+                request = Request(
+                    "TSHJ", "We measure water absorption in hot Jupiters. " + exclusion,
+                    locks=("Hot Jupiters",), max_internal=0,
+                )
+                self.assertFalse(generate(request).candidates)
+
+    def test_preserves_direct_observations_and_compound_techniques(self):
+        for target, brief, lock, expected in (
+            ("MNG", "Map nearby galaxies and reject artifact detections.",
+             "Nearby Galaxies", "Mapping Nearby Galaxies"),
+            ("LSTGC", "We use line of sight tomography to study galaxy clusters.",
+             "Galaxy Clusters", "Line of Sight Tomography of Galaxy Clusters"),
+            ("MMSD", "Use method of moments to estimate stellar distances.",
+             "Stellar Distances", "Method of Moments of Stellar Distances"),
+            ("APEB", "We monitor eclipsing binaries by aperture photometry.",
+             "Aperture Photometry", "Aperture Photometry of Eclipsing Binaries"),
+        ):
+            with self.subTest(target=target):
+                result = generate(Request(target, brief, locks=(lock,), max_internal=0))
+                self.assertIn(expected, [name.phrase for name in result.candidates])
+
+    def test_previous_identification_is_not_an_observing_method(self):
+        for relative in ("that had been identified", "selected"):
+            request = Request(
+                "IFSVS", f"We observe variable stars {relative} via integral field spectroscopy.",
+                locks=("Integral Field Spectroscopy",), max_internal=0,
+            )
+            self.assertFalse(generate(request).candidates)

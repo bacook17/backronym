@@ -10,7 +10,7 @@ An astronomer has a name in mind before the project has a formal title. They wan
 
 **Build that naming tool.** Give the astronomer control over the words they care about and how far to bend the spelling. Let them try it immediately on the web and use it privately on a laptop. The longer-term goal is a downloadable, open-weight model fluent in the language of astrophysics, accompanied by a polished Python package and a short, memorable arXiv software paper.
 
-**Where to resume.** The offline app, CLI and Python library run today. The [current candidate corpus](CORPUS.md#candidate-after-the-second-review) contains 58,140 astronomy abstracts awaiting final review. In [24 fictional cases](TRIALS.md#asking-the-model-about-the-science), adding the experimental model produced the same shortlists as the revised offline rules. Both found names for 16 projects. No specialized model has been trained or selected.
+**Where to resume.** The offline app, CLI and Python library run today. The [current candidate corpus](CORPUS.md#candidate-after-the-second-review) contains 58,140 astronomy abstracts awaiting final review. In [24 fictional cases](TRIALS.md#asking-the-model-about-the-science), adding the experimental model produced the same shortlists as the revised offline rules. Both found names for 16 projects. A [separate experiment](TRIALS.md#which-technique-belongs-to-this-project) recovered useful names across sentences but twice attributed a technique to the wrong project. Keep that approach out of the app for now. No specialized model has been trained or selected.
 
 ## 1. The 2019 origin
 
@@ -169,7 +169,7 @@ The working target is **zero recurring hosting cost** under available free tiers
 
 ## 9. Next session and release criteria
 
-**First assignment for the next agent.** Run the [24-example replay](BASELINE.md#compare-local-term-extraction). Try a small model on the relationship between a technique and the subject it is applied to, with supporting words from the brief. Can it recover DIVA or RIMS while rejecting the unrelated technique in WAVE and the earlier study in RING? Compare with the same software running without weights. In parallel, review the [corpus checks](CORPUS.md#checks-still-needed). Leave model selection, training, paid calls and publishing for Ben.
+**First assignment for the next agent.** Run `python tools/compare_methods.py` with the package installed. The offline rules now cover all six new positive examples and avoid all six misleading cases after tuning. For a fresh check, write new pairs before looking at output. Test whether the project can link a method across sentences without mistakenly claiming a comparison study's work. DIVA and RIMS are useful development cases. Inspect the actual titles, including negative cases. In parallel, review the [corpus checks](CORPUS.md#checks-still-needed). Leave model selection, training, paid calls and publishing for Ben.
 
 1. Keep each fictional brief, model identity and version, settings, raw drafts and validated output together. Reuse the existing five cases. Include one new unfamiliar target as a sanity check. Do not report invented measurements.
 2. Inspect the failure point. If useful terms are missing, improve domain coverage. If the raw pool rarely spells the word, improve how difficult letters are planned or repair near misses. If excellent drafts are buried, improve deterministic selection and diversity. If an invented claim slips through, strengthen evidence handling.

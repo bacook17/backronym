@@ -145,7 +145,7 @@ _END_DETAIL = re.compile(r"\s+\b(?:using|via|with|from|through|for|to|by|and|whi
 _END_METHOD = re.compile(rf"\s+(?:{_RELATION}|\bwhich\b|\bthat\b)\s+")
 _NEGATED = re.compile(
     r"\b(?:without|rather than|instead of|except|not|no|never|cannot|\w+n't|"
-    r"avoid\w*|exclude\w*|omit\w*|neither|nor|rul(?:e[sd]?|ing) out|reject(?:s|ed|ing)?|"
+    r"avoid\w*|exclude\w*|omit\w*|neither|nor|rul(?:e[sd]?|ing) (?:(?:it|them) )?out|reject(?:s|ed|ing)?|"
     r"(?:we|they) lack|(?:our|this) (?:study|survey|project) lacks)\b"
 )
 _GENERIC = frozenset("analysis astronomical astronomy data method model models project research study work".split())
@@ -193,7 +193,10 @@ _TECHNIQUE_REFERENCE = re.compile(
     r"\b(?:earlier|previous\w*|prior|published|another|unrelated|separat\w*|reference|"
     r"comparison|compare|simulat\w*|synthetic|mock)\b"
 )
-_COORDINATED_ACTION = re.compile(r"\b(?:and|then|while|before|after|whereas)\b")
+_OTHER_ACTION = re.compile(
+    r"\b(?:and|then|while|before|after|whereas|that|which|to|from|via|by|using|"
+    r"identified|observed|found|detected|selected|measured|classified|discovered|imaged)\b"
+)
 _STRUCTURES = frozenset("atmosphere corona disk disc photosphere ring shell surface".split())
 _HOST_HEADS = _PHYSICAL_HEADS | {"dwarf", "exoplanet", "pulsar"}
 _HOST_CONTEXT = frozenset("close-in distant nearby".split())
@@ -209,6 +212,13 @@ def _affirmed(sentence: str) -> str:
     negative = _NEGATED.search(text)
     if negative is None:
         return text
+    # "Map galaxies and reject artifacts" still describes the mapping.
+    lead = text[:negative.start()]
+    if negative.group().startswith(("reject", "rule", "ruling")) and not re.match(
+        r" (?:it|them|these|those|this|that)\b", text[negative.end():]
+    ):
+        if action := re.match(r"(.+) and (?:we )?$", lead):
+            return action[1]
     if negative.group() in {"without", "rather than", "instead of", "except"}:
         return text[:negative.start()].rstrip()
     return ""
@@ -220,7 +230,7 @@ def _clauses(description: str) -> Iterable[str]:
         parts = re.split(r"\bbut\b", sentence, flags=re.IGNORECASE)
         for i, part in enumerate(parts):
             if i + 1 < len(parts) and re.match(
-                r"\s*(?:we )?(?:reject(?:ed)?|ruled? out|discarded|did not use) (?:it|them)\b",
+                r"\s*(?:we )?(?:reject(?:ed)?|ruled?(?: out)?|discarded|did not use) (?:it|them)\b",
                 parts[i + 1], re.IGNORECASE,
             ):
                 continue
@@ -322,11 +332,11 @@ def _technique_titles(clauses: list[str], locks: set[str]) -> dict[str, int]:
                 if purpose:
                     action = purpose[1]
             else:
-                for marker in ("using", "via", "with"):
+                for marker in ("using", "via", "with", "by"):
                     suffix = f" {marker} {lock}"
                     if clause.endswith(suffix):
                         lead = clause[:-len(suffix)]
-                        if not _COORDINATED_ACTION.search(lead):
+                        if not _OTHER_ACTION.search(lead):
                             action = lead
                         break
             if subject := _TECHNIQUE_ACTION.match(action):

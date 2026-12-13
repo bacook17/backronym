@@ -25,6 +25,8 @@ The [original product plan](PLAN.md) is a snapshot of the agreed scope. Update t
 ## Local model experiments
 
 - [x] Test local term extraction and compare to the same rules without weights. Both paths now cover 16 of [24 examples](TRIALS.md#asking-the-model-about-the-science).
+- [x] [Compare methods on paired briefs](TRIALS.md#which-technique-belongs-to-this-project). Improve titles with a required technique or subject. Keep the quote-based model experiment separate because two titles claimed the wrong method.
+- [ ] Check cross-sentence links on fresh briefs where different groups use different techniques.
 
 ## Distribution plan
 
