@@ -10,6 +10,8 @@ An astronomer has a name in mind before the project has a formal title. They wan
 
 **Build that naming tool.** Give the astronomer control over the words they care about and how far to bend the spelling. Let them try it immediately on the web and use it privately on a laptop. The longer-term goal is a downloadable, open-weight model fluent in the language of astrophysics, accompanied by a polished Python package and a short, memorable arXiv software paper.
 
+**V2 branch, 13 December.** Keep all V2 work off main. [Training and evaluation](V2.md) now covers verified prose, separate naming examples, held-out prompts, masked training labels, local inference and blind comparison. No weights have been updated. Next, expand reviewed naming examples, reserve private test projects, compare base model and compute options with Ben and resolve the source-access question before training.
+
 **V1 status.** Start with the [verification record](V1-CHECKS.md) for tested workflows and remaining account and distribution checks.
 
 **Where to resume.** The offline app, CLI and Python library run today. Check the [astronomy corpus review](CORPUS.md) for the latest counts and exclusions before using the data. In [24 fictional cases](TRIALS.md#asking-the-model-about-the-science), adding the experimental model produced the same shortlists as the revised offline rules. Both found names for 17 projects. The [cross-sentence experiment](TRIALS.md#connecting-two-sentences) found five supported titles and one wrong one with a stricter question on ten pairs. The model still assigned Saturn's observations to Titan even with a verbatim quote. Both question variants remain outside the app. No specialized model has been trained or selected.

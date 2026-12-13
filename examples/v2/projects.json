@@ -1,0 +1,42 @@
+[
+  {
+    "target": "TIDE",
+    "description": "We track infrared disk emission from young stars over several years using repeated photometry.",
+    "max_internal": 0,
+    "banned": ["spectroscopy"]
+  },
+  {
+    "target": "SPIN",
+    "description": "Our survey searches for pulsars in nearby nebulae. We do not estimate rotation rates.",
+    "max_internal": 1,
+    "locks": ["Pulsars"]
+  },
+  {
+    "target": "SNOW",
+    "description": "We infer the abundance of water in the outer disks of young stars from spectra of water ice.",
+    "max_internal": 2,
+    "banned": ["snow line"]
+  },
+  {
+    "target": "VEIL",
+    "description": "We measure the velocities of expanding ionized layers in planetary nebulae from Doppler shifts.",
+    "locks": ["Ionized Layers"],
+    "original": "Velocities of Evaporating Ionized Layers",
+    "max_internal": 0
+  },
+  {
+    "target": "DUST",
+    "description": "We detect unresolved stellar transits in blended light curves. Our targets are stars eclipsed by other stars.",
+    "original": "Detecting Unresolved Satellite Transits",
+    "max_internal": 0,
+    "locks": ["Detecting Unresolved"],
+    "banned": ["satellite", "planet"]
+  },
+  {
+    "target": "FLUX",
+    "description": "We find flares in archival X-ray light curves of ultracool dwarfs and report their durations. We have no optical data.",
+    "original": "Flare Luminosities of Ultracool Dwarfs in X-rays",
+    "locks": ["Ultracool Dwarfs"],
+    "max_internal": 1
+  }
+]

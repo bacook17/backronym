@@ -1,0 +1,62 @@
+"""Record one offline attempt per V2 project with an existing local GGUF."""
+
+import argparse
+from hashlib import sha256
+import json
+from pathlib import Path
+from time import monotonic
+
+from backronym import hosted
+from backronym.models import _load_model
+from v2 import PROJECTS, load, prompts
+
+
+def record(model, projects, stage, checkpoint):
+    suite = prompts(projects)
+    settings = {"temperature": 0.4, "max_tokens": 896, "seed": 42}
+    run = {"suite_sha256": suite["suite_sha256"], "stage": stage, "checkpoint": checkpoint,
+           "settings": settings, "replies": {}, "failures": {}, "seconds": {}}
+    for project in projects:
+        key = project["target"]
+        schema = suite["rules"][key]["schema"]
+        start = monotonic()
+        try:
+            response = model.create_chat_completion(
+                messages=suite["cases"][key],
+                response_format={"type": "json_object", "schema": schema}, **settings,
+            )
+            reply = hosted._completion(response)
+        except hosted.HostedError as error:
+            reply = None
+            run["failures"][key] = str(error)
+        except (RuntimeError, ValueError, OSError) as error:
+            # Runtime messages can contain the prompt or a local path.
+            reply = None
+            run["failures"][key] = type(error).__name__
+        run["replies"][key] = reply
+        run["seconds"][key] = round(monotonic() - start, 3)
+    return run
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("model", type=Path, help="trusted local GGUF file")
+    parser.add_argument("stage", choices=("base", "astronomy", "naming", "combined"))
+    parser.add_argument("output", type=Path, help="new private JSON file under data/")
+    args = parser.parse_args()
+    if args.output.exists():
+        parser.error("Choose a fresh output path.")
+    h = sha256()
+    with args.model.open("rb") as source:
+        for chunk in iter(lambda: source.read(1024 * 1024), b""):
+            h.update(chunk)
+    model = _load_model(str(args.model.resolve()))
+    run = record(model, load(PROJECTS), args.stage, h.hexdigest())
+    import llama_cpp
+    run["runtime"] = {"llama_cpp": llama_cpp.__version__, "context": model.n_ctx()}
+    with args.output.open("x", encoding="utf-8") as output:
+        json.dump(run, output, indent=2, ensure_ascii=False)
+
+
+if __name__ == "__main__":
+    main()
