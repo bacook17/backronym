@@ -7,8 +7,10 @@ The [original product plan](PLAN.md) is a snapshot of the agreed scope. Update t
 ## Current priorities
 
 - [x] V1 starts with [assistant-led naming and revision](SCORING.md) using the shared checker. Keep the old generator as a control for tests.
-- [ ] Track mechanical acceptance, duplicate drafts and shortlist limits separately. Evaluate scientific usefulness on new projects with and without required phrases.
-- [ ] Bring the same workflow to the Python package and local web app, then a visitor-funded website. Review [authorization and cost controls](HOSTED.md) before enabling any service.
+- [x] Track mechanical acceptance, duplicate drafts and shortlist limits separately.
+- [ ] Evaluate scientific usefulness on new projects with and without required phrases.
+- [x] Compare scoring, letter highlights and phrase rules in the Skill, website and Python package on fixed drafts.
+- [ ] Verify fresh live results, cost controls and revision quality across interfaces.
 - [ ] V2 separates adapting to astronomy language from learning to propose and edit names. Compare each against the same frontier examples before committing to any architecture.
 
 ## First offline prototype
@@ -65,5 +67,5 @@ These tasks span both software versions. Follow the release order above. The fin
 - [ ] Choose a code license and confirm weights, corpus and distribution terms before a public release.
 - [ ] Prepare the Python package, public model card and a quota-limited website demo. Recheck free hosting eligibility, current costs and privacy disclosures before enabling a remote service.
 - [x] Add a [browser client](../web/README.md) with separate naming and review forms, direct OpenRouter authorization and simulated tests. A live owner trial is pending.
-- [ ] In the installed app, evaluate an [optional hosted model using the researcher's own OpenRouter account](HOSTED.md). Keep the default offline. Require preview, explicit consent and spending approval before enabling a paid integration.
+- [x] Add [opt-in OpenRouter requests](HOSTED.md) to Python and the CLI with an exact preview and explicit approval. The loopback web app stays offline.
 - [ ] Write a short arXiv software note with real examples, practical limitations and installation instructions.

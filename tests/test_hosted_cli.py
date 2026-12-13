@@ -132,3 +132,21 @@ class HostedCliTests(unittest.TestCase):
         self.assertIn("What do you measure?", out)
         self.assertNotIn("/100", out)
         self.send.assert_called_once()
+
+    def test_recheck_costs_no_additional_call_and_preserves_constraints(self):
+        phrase = "Fitting Radio Interferometric Data with Autodiff in Python"
+        self.reply["reviews"][0].update(phrase=phrase, precision=4.0)
+        args = ("FRIDAY", "Fit radio data using autodiff", "--openrouter", self.model,
+                "--max-internal", "0", "--lock", "Radio Interferometric Data", "--json")
+        status, out, err = self.invoke(*args, answer="SEND\nYES\n")
+        self.assertEqual(status, 0, err)
+        self.assertIn("1 internal letter", err)
+        self.assertEqual(json.loads(out)["suggestions"][0]["phrase"], phrase)
+        self.send.assert_called_once()
+        self.send.reset_mock()
+        status, out, err = self.invoke(*args, answer="SEND\n\n")
+        self.assertEqual(json.loads(out)["suggestions"], [])
+        self.send.assert_called_once()
+        status, out, err = self.invoke(*args, "--ban", "Python", answer="SEND\nYES\n")
+        self.assertNotIn("Type YES", err)
+        self.assertEqual(json.loads(out)["suggestions"], [])

@@ -11,33 +11,97 @@ The [standalone web client](../web/README.md) supports direct browser requests t
 
 **Verification boundary.** The private preview was checked with simulated OAuth and completion responses. The owner tried an earlier version with OpenRouter. The latest prompt still needs a live test. No public rollout is implied.
 
-## Installed app proposal
+## Python and command line
 
-The following design applies to a future Python client. The current CLI and loopback web app remain offline.
+The CLI and Python library can generate names or review an existing expansion
+with a model you choose. The default generator and `backronym web` stay offline.
+The [separate browser client](../web/README.md) uses OpenRouter sign-in.
+The Python path uses an environment variable and needs no additional packages.
 
-## Preview and consent
+### Try a free preview
 
-The app builds the exact prompt with the existing naming prompt builder. Before every send, show the complete prompt, selected model, provider routing settings, and output token limit. Call out that the prompt includes the target, project description, kept phrases, and excluded terms. The user can edit or cancel, or choose **Send to OpenRouter** to approve one request. The server binds that approval to the exact preview and invalidates it after use or whenever the request changes. The CLI shows the same preview and requires interactive confirmation.
+```sh
+backronym LENS 'Infer galaxy ellipticities from noisy shapes.' \
+  --openrouter openai/gpt-5.4-mini --max-internal 0 --preview
+```
 
-## Installed app and Python package
+The preview works without a key. It shows the exact JSON, including your brief,
+target, phrases, any original name, model, provider settings and token limit.
+Use `--file brief.txt` instead of the quoted description to keep it out of
+shell history. Check the full request before sending. The selected model is
+an example. The same four model IDs as the browser are available in
+[`MODELS`](../src/backronym/_payload.py).
 
-- Read `OPENROUTER_API_KEY` from the local process environment. Keep it server-side and use it only for the authorization header. Keep credentials out of browser data, command arguments, logs, and error messages.
-- Send the approved request from the local process to the allowlisted HTTPS endpoint `https://openrouter.ai/api/v1/chat/completions`. Use a fixed API URL, reject redirects, and keep the browser connected to the loopback app. Retain its existing Host and Origin checks.
-- Require a user-selected model. Disclose provider routing and any available data controls in the preview. Disable provider fallback and automatic retries. Cap input and output size, set a timeout, and show authentication, rate-limit, and billing errors.
-- Treat the reply as proposed expansions. Parse it and apply the same local spelling, phrase, and ranking rules used for offline suggestions. Clearly label hosted results. The researcher still checks whether each name fits the science.
+### Generate or revise
+
+Set `OPENROUTER_API_KEY` in the calling process using a local secrets manager.
+Keep it out of project files, command arguments and reports. Limit the key’s
+credit on OpenRouter. Your account pays for each request. The price depends
+on the model and token usage.
+
+Remove `--preview` to see the request and confirmation prompt in a terminal.
+Type `SEND` for one request. Press Enter to cancel. Piped approval is refused.
+To critique a name and get alternatives with the same constraints, supply
+`--original`. For example, this original mistakenly names the input as the
+quantity being estimated.
+
+```sh
+backronym LENS 'Infer galaxy ellipticities from noisy shapes.' \
+  --openrouter openai/gpt-5.4-mini --max-internal 0 --lock 'Noisy Shapes' \
+  --original 'Learning to Estimate Noisy Shapes'
+```
+
+The original stays first. Suggestions get one score and one reason each.
+Check the science yourself. When only the spelling limit blocks a suggestion,
+the CLI offers a free local recheck. Type `YES` to accept or press Enter to
+keep the original limit. If nothing fits, use the question to revise your brief. Another request requires fresh approval. Use `--json` to
+keep the result on stdout and the confirmation on stderr.
+
+### Python example
+
+```python
+from backronym import Request, hosted
+
+project = Request("LENS", "Infer galaxy ellipticities from noisy shapes.", max_internal=0)
+
+def approve(body):
+    print(body)
+    return input("Send one paid request to OpenRouter? Type SEND to approve. ") == "SEND"
+
+print(hosted.preview(project, model="openai/gpt-5.4-mini"))
+# When ready, call this in an interactive terminal.
+# result = hosted.run(project, model="openai/gpt-5.4-mini", confirm=approve,
+#                     original="Learning to Estimate Noisy Shapes")
+```
+
+The approval function receives the exact body. Only the Boolean value
+`True` authorizes a send. Each call asks again. For a free offline recheck
+of a saved model message, pass its decoded JSON object containing `reviews`
+to `hosted.replay(project, reply)`. Keep the same brief and original.
+For a spelling recheck during a call, `hosted.run` accepts an optional
+`recheck` callback. It receives the proposed letter limit and must return
+`True` to apply it to the same drafts without a second charge.
+The local spelling and phrase rules may change without another call.
+Discard old scientific judgments if the brief changes.
+
+### Troubleshooting
+
+Python sends one HTTPS POST to `https://openrouter.ai/api/v1/chat/completions`.
+The key goes only in the authorization header. The client does not follow
+redirects, retry, or allow provider fallback. It requests providers that
+support the response format and decline data collection. Review the
+provider’s privacy terms before sending unpublished work.
+
+- For authentication or billing failures, check the local key and spending limit.
+- If no provider can satisfy the settings, choose a different supported model.
+- If a call times out or the reply is incomplete, check OpenRouter activity
+  before trying again. An attempted request can still cost money.
+- Input is limited to 32,000 UTF-8 bytes including instructions. Output is
+  capped at 4,096 tokens with a 120-second socket timeout.
 
 ## Confidential drafts
 
 Hosted models may offer a wider pool of drafts or recognize unfamiliar terminology. A request also sends its full previewed prompt off the machine. OpenRouter and the upstream provider process the text under their applicable data and retention policies. For unpublished manuscripts, embargoed observations, or proposals, use the offline generator or local GGUF when sharing is restricted. If sharing is permitted, preview an approved summary that omits identifying or sensitive details.
-
-## Proposed CLI
-
-With the key available to the local process, the user selects the model by identifier. This example uses a placeholder identifier.
-
-```sh
-backronym FRIDAY 'Fit radio interferometric visibilities with automatic differentiation.' \
-  --openrouter-model vendor/model
-```
 
 ## Diagnostics before public release
 

@@ -1,10 +1,12 @@
 """Explicit, user-funded OpenRouter requests and offline replay of model reviews."""
 
 from collections.abc import Callable
+from dataclasses import replace
 import re
 
 from ._payload import build_payload
 from ._transport import HostedError, post_completion
+from .align import align
 from .review import _review, read_batch
 from .types import Request
 from .verification import _text, validate
@@ -48,7 +50,13 @@ def _assess(req: Request, phrase: str, item: object) -> dict:
     if isinstance(item, dict):
         reason = _line(item.get("reason"), 500)
         if item.get("faithful") is True and reason:
-            draft.update(faithful=True, **{k: item.get(k) for k in ("precision", "clarity", "flair")})
+            draft["faithful"] = True
+            for key in ("precision", "clarity", "flair"):
+                value = item.get(key)
+                # JSON Schema and the browser both accept 4.0 as an integer.
+                if type(value) is float and value.is_integer():
+                    value = int(value)
+                draft[key] = value
         elif item.get("faithful") is False:
             draft["faithful"] = False
     try:
@@ -104,7 +112,8 @@ def replay(request: Request, reply: dict, *, original: str | None = None) -> dic
 
 
 def run(
-    request: Request, *, model: str, confirm: Callable[[str], bool], original: str | None = None
+    request: Request, *, model: str, confirm: Callable[[str], bool], original: str | None = None,
+    recheck: Callable[[int], bool] | None = None,
 ) -> dict:
     """Ask for approval of this exact preview before making a single paid request."""
     body = preview(request, model=model, original=original)
@@ -112,4 +121,21 @@ def run(
     req = validate(request)
     if confirm(body) is not True:
         raise HostedError("Cancelled. No request was sent.")
-    return replay(req, _completion(post_completion(body.encode("utf-8"))), original=original)
+    reply = _completion(post_completion(body.encode("utf-8")))
+    result = replay(req, reply, original=original)
+    if recheck is None or result["suggestions"] or req.max_internal is None:
+        return result
+
+    # A near miss can be salvaged locally without changing locks or paying twice.
+    # Test each eligible draft, including those below the shortlist cutoff.
+    needed = []
+    for item in reply["reviews"]:
+        trial = replay(replace(req, max_internal=None), {"reviews": [item]}, original=original)
+        if trial["suggestions"]:
+            phrase = trial["suggestions"][0]["phrase"]
+            match = align(req.target, phrase, fewest_internal=True)
+            if match:
+                needed.append(max(1, match.internal))
+    if needed and recheck(min(needed)) is True:
+        return replay(replace(req, max_internal=min(needed)), reply, original=original)
+    return result

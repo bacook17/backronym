@@ -156,6 +156,16 @@ def _display_text(value: str) -> str:
     return "".join(char if char.isprintable() else " " for char in value)
 
 
+def _confirm_recheck(limit: int) -> bool:
+    unit = "letter" if limit == 1 else "letters"
+    print(
+        f"No exact match. Allow skipped words and up to {limit} internal {unit}? "
+        "Type YES to recheck these names locally for free.",
+        file=sys.stderr, flush=True,
+    )
+    return sys.stdin.readline().strip() == "YES"
+
+
 def _run_openrouter(request: Request, args: argparse.Namespace) -> None:
     from .hosted import preview, run
 
@@ -164,7 +174,8 @@ def _run_openrouter(request: Request, args: argparse.Namespace) -> None:
         return
 
     result = run(
-        request, model=args.openrouter, original=args.original, confirm=_confirm_openrouter
+        request, model=args.openrouter, original=args.original, confirm=_confirm_openrouter,
+        recheck=_confirm_recheck,
     )
     if args.json:
         print(json.dumps(result))
