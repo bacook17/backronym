@@ -51,6 +51,47 @@ class HostedTests(unittest.TestCase):
         confirm.assert_not_called()
         post.assert_not_called()
 
+    @patch("backronym.hosted.post_completion")
+    def test_previous_names_are_filtered_after_checking_before_ranking(self, post):
+        previous = [NAME]
+        fresh = dict(GOOD, phrase="Bayesian Estimation of Asteroid Masses", precision=2)
+        reply = {"reviews": [dict(GOOD, phrase=NAME.upper().replace(" ", "   ")), fresh]}
+        post.return_value = response(json.dumps(reply))
+        expected = hosted.preview(BRIEF, model=MODEL, previous=previous)
+
+        def confirm(body):
+            self.assertEqual(body, expected)
+            previous.clear()
+            return True
+
+        result = hosted.run(BRIEF, model=MODEL, previous=previous, confirm=confirm)
+        self.assertEqual([s["phrase"] for s in result["suggestions"]], [fresh["phrase"]])
+        self.assertEqual(result["counts"], {
+            "returned": 2, "passed": 2, "distinct": 2, "ranked": 1, "shown": 1,
+        })
+        post.assert_called_once_with(expected.encode())
+        result = hosted.replay(BRIEF, reply, previous=(NAME,), original=fresh["phrase"])
+        self.assertEqual(result["suggestions"], [])
+        self.assertEqual(result["original"]["phrase"], fresh["phrase"])
+
+    @patch("backronym.hosted.post_completion")
+    def test_recheck_excludes_previous_names_even_after_relaxation(self, post):
+        req = Request("FRIDAY", "Fit radio data via autodiff in Python.", max_internal=0)
+        prior = "Fitting Radio Interferometric Data with Autodiff in Python"
+        other = "Fitting Radio Interferometric Data by Autodiff in Python"
+        recheck = Mock(return_value=True)
+        replies = [dict(GOOD, phrase=prior)]
+        post.return_value = response(json.dumps({"reviews": replies}))
+        hosted.run(req, model=MODEL, previous=[prior], confirm=lambda _: True, recheck=recheck)
+        recheck.assert_not_called()
+        replies.append(dict(GOOD, phrase=other))
+        post.return_value = response(json.dumps({"reviews": replies}))
+        result = hosted.run(req, model=MODEL, previous=[prior], confirm=lambda _: True, recheck=recheck)
+        recheck.assert_called_once_with(1)
+        self.assertEqual([s["phrase"] for s in result["suggestions"]], [other])
+        self.assertEqual(result["recheck_counts"]["passed"], 2)
+        self.assertEqual(result["recheck_counts"]["ranked"], 1)
+
     def test_pin_original_ignore_invalid_reviews_and_rank(self):
         original = "Brightness Estimates of Asteroid Masses"
         improvement = dict(GOOD, phrase="Bayesian Estimation of Asteroid Masses", precision=4)

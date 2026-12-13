@@ -55,7 +55,9 @@
 </div>
 
 <div id="rows" aria-live="polite"></div>
-<div class="row" id="actions"><button id="copy">Copy name</button><button hidden id="improve">Score &amp; improve</button></div>
+<p id="fresh" class="fine" role="status" hidden></p>
+<details id="historyPanel" hidden><summary>Earlier suggestions</summary><div id="earlier"></div></details>
+<div class="row" id="actions"><button hidden id="more">More options</button><button id="copy">Copy name</button><button hidden id="improve">Score &amp; improve</button></div>
 <details id="diagnostics" hidden><summary>Last request details</summary>
 <p class="fine">Only in this tab. This summary excludes your brief, titles, login and key. It describes the settings when you sent the request.</p>
 <pre id="report"></pre><button id="copyReport">Copy diagnostics</button> · <button id="reportIssue">Report a problem</button></details>
@@ -64,7 +66,7 @@
 </main>
 <dialog id="guide"><form method="dialog"><button class="close">Close</button></form>
 <h2>How it works</h2>
-<p>Describe your project and choose a word. The model suggests names. The app checks which letters spell your word, removes duplicates and ranks the strongest options. Select a name to see why it fits.</p>
+<p>Describe your project and choose a word. The model suggests names. The app checks which letters spell your word, removes duplicates and ranks the strongest options. Select a name to see why it fits. With an OpenRouter result selected, More options uses it as inspiration and asks for fresh wording. Review the previous names before sending another paid request.</p>
 <h3>How scoring works</h3>
 <p>One score out of 100 combines wording and fit to your project (60%) with spelling (40%). Clean initials score highest. Internal letters and skipped words lower the score. Spelling alone is shown for examples without a model review. Scores are suggestions, so choose whichever name you like.</p>
 <h3>Fine-tune the wording</h3>
