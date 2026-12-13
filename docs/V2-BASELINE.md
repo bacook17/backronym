@@ -134,6 +134,10 @@ and the application source from V1 at `b256946`. This checks scoring on
 the saved replies. The shared installation test does not establish how
 an adapted model would perform.
 
+[Asking about the science alone](V2-SCIENCE.md) caught all three
+errors on these controls. On six fresh pairs of titles the same model
+accepted both the accurate and inaccurate versions every time.
+
 ## Do four worked examples help?
 
 On 13 December 2026 we repeated the public six-project comparison on the

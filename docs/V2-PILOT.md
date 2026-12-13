@@ -115,10 +115,13 @@ worked examples. The frontier run is a separate reference. If an untuned
 approach already clears the three-project mark, reassess whether to adapt
 at all before investing in a trial. Test original-name judgments on the
 six separate [revision controls](V2-BASELINE.md#can-an-assistant-recognize-an-already-accurate-name).
-Accept all
-three accurate names and flag at least two of three incorrect ones.
-Count missing assessments as failures. These small counts help decide
-whether to invest further. They cannot support a release claim.
+Accept all three accurate names and flag at least two of three incorrect ones.
+Count missing assessments as failures. Also report how often both
+judgments are correct on the [six paired development cases](V2-SCIENCE.md).
+The small model passed all six earlier controls when asked only about
+science, then accepted every title in this additional check. These small
+counts help decide whether to invest further. They cannot support a
+release claim.
 
 Freeze settings before evaluating the 12 separate unseen projects. Compare
 the base, astronomy-only, naming-only and combined checkpoints against
