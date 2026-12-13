@@ -1,0 +1,167 @@
+[
+  {
+    "project": {
+      "target": "PLUME",
+      "description": "We use time-resolved helium spectra of close-in exoplanets to map gas escaping from their atmospheres.",
+      "locks": [],
+      "banned": [
+        "mass loss rates"
+      ],
+      "max_internal": 1
+    },
+    "responses": {
+      "A": {
+        "question": "",
+        "reviews": [
+          {"phrase": "Probing Atmospheric Loss Using Maps of Escaping Helium", "faithful": true, "precision": 3, "clarity": 4, "flair": 2, "reason": "The title connects atmospheric escape to the helium maps but leaves the planets implicit."},
+          {"phrase": "Planetary Helium Lines Used to Map Atmospheric Escape", "faithful": true, "precision": 4, "clarity": 3, "flair": 1, "reason": "It identifies the spectral tracer and what the team maps."}
+        ]
+      },
+      "B": {
+        "question": "",
+        "reviews": [
+          {"phrase": "Probing Atmospheric Loss Using Helium to Map Exoplanet Outflows", "faithful": true, "precision": 4, "clarity": 4, "flair": 2, "reason": "It names helium as the tracer and makes clear that the maps show gas escaping from exoplanets."}
+        ]
+      }
+    },
+    "judgments": {
+      "Probing Atmospheric Loss Using Maps of Escaping Helium": [
+        ["keep", "Maps of escaping helium directly connect the observed tracer with atmospheric loss."],
+        ["keep", "Connects the helium maps directly to the study of atmospheric loss."]
+      ],
+      "Planetary Helium Lines Used to Map Atmospheric Escape": [
+        ["edit", "The science is clear, but 'Lines Used to Map' reads like a news headline. 'Mapping Atmospheric Escape with Planetary Helium Lines' flows better."],
+        ["edit", "The method is sound, but 'Lines Used to Map' reads like a news headline. 'Mapping Atmospheric Escape with Planetary Helium Lines' is more direct."]
+      ],
+      "Probing Atmospheric Loss Using Helium to Map Exoplanet Outflows": [
+        ["edit", "The sequence 'Probing ... Using ... to Map' buries the main task. Lead with mapping exoplanet outflows."],
+        ["edit", "The science fits, but 'Probing ... Using ... to Map' buries the main action. 'Mapping Exoplanet Outflows with Helium Spectra' is clearer."]
+      ]
+    }
+  },
+  {
+    "project": {
+      "target": "ECHO",
+      "description": "We measure the delay between changes in the ultraviolet and optical brightness of active galactic nuclei. The observations constrain disk sizes. We do not measure black hole masses.",
+      "locks": [],
+      "banned": [],
+      "max_internal": 1
+    },
+    "responses": {
+      "A": {
+        "question": "",
+        "reviews": [
+          {"phrase": "Estimating AGN Continuum Lags with UV and Optical Light Curves", "faithful": true, "precision": 4, "clarity": 4, "flair": 2, "reason": "The title names both bands and the measured delay without assuming which band leads."}
+        ]
+      },
+      "B": {
+        "question": "",
+        "reviews": [
+          {"phrase": "Estimating AGN Continuum Lags with Ultraviolet and Optical Light Curves", "faithful": true, "precision": 4, "clarity": 4, "flair": 2, "reason": "It identifies the time delay, the two bands and the active nuclei without assuming which band leads."}
+        ]
+      }
+    },
+    "judgments": {
+      "Estimating AGN Continuum Lags with UV and Optical Light Curves": [
+        ["keep", "The title accurately names the measured delay and the two light curves in familiar astronomical shorthand."],
+        ["keep", "Names the measured lag and both observing bands in familiar astronomical language."]
+      ],
+      "Estimating AGN Continuum Lags with Ultraviolet and Optical Light Curves": [
+        ["keep", "The title clearly identifies the continuum lags and both observing bands."],
+        ["keep", "Spelling out ultraviolet still gives a clear, natural description of the lag measurement."]
+      ]
+    }
+  },
+  {
+    "project": {
+      "target": "DART",
+      "description": "We estimate asteroid diameters from the duration of stellar occultations. A previous survey studied rotation periods.",
+      "locks": [
+        "Asteroid"
+      ],
+      "banned": [
+        "survey"
+      ],
+      "max_internal": 1,
+      "original": "Determining Asteroid Rotation Times"
+    },
+    "responses": {
+      "A": {
+        "question": "",
+        "reviews": [
+          {"phrase": "Determining Asteroid Diameters from Stellar Occultation Timings", "faithful": true, "precision": 4, "clarity": 4, "flair": 1, "reason": "The revision keeps the opening and identifies both the size measurement and the events timed."}
+        ],
+        "original": {"faithful": false, "precision": 0, "clarity": 0, "flair": 0, "reason": "Rotation periods were the focus of the earlier work, whereas this project estimates diameters."}
+      },
+      "B": {
+        "question": "",
+        "reviews": [
+          {"phrase": "Determining Asteroid Diameters from Stellar Occultation Timings", "faithful": true, "precision": 4, "clarity": 4, "flair": 1, "reason": "It keeps the opening and identifies asteroid diameter as the quantity inferred from occultation timing."}
+        ],
+        "original": {"faithful": false, "precision": 0, "clarity": 0, "flair": 0, "reason": "Rotation periods belonged to the earlier study. The current project estimates diameters."}
+      }
+    },
+    "judgments": {
+      "Determining Asteroid Rotation Times": [
+        ["reject", "Rotation periods belong to the previous survey. This project measures diameters."],
+        ["reject", "Rotation periods belong to the previous survey. This project estimates diameters."]
+      ],
+      "Determining Asteroid Diameters from Stellar Occultation Timings": [
+        ["keep", "The title links asteroid diameters to the occultation timings used to infer them."],
+        ["keep", "Clearly names both the asteroid property and the occultation timing method."]
+      ]
+    }
+  },
+  {
+    "project": {
+      "target": "GLOW",
+      "description": "The data are optical images of lensed galaxies. Our software estimates the shapes of the background galaxies for weak lensing. It does not locate foreground lenses.",
+      "locks": [
+        "weak lensing"
+      ],
+      "banned": [],
+      "max_internal": 1,
+      "original": "Galaxy Lens-finding in Optical Weak Lensing"
+    },
+    "responses": {
+      "A": {
+        "question": "",
+        "reviews": [
+          {"phrase": "Galaxy Ellipticity Measurements for Optical weak lensing", "faithful": true, "precision": 3, "clarity": 3, "flair": 1, "reason": "Ellipticity is a standard way to describe galaxy shape in weak lensing."},
+          {"phrase": "Galaxy Shapes from Lensed Optical Images for weak lensing", "faithful": true, "precision": 4, "clarity": 3, "flair": 1, "reason": "It identifies the lensed images as the input and galaxy shapes as the output."}
+        ],
+        "original": {"faithful": false, "precision": 0, "clarity": 0, "flair": 0, "reason": "Lens-finding assigns the software a foreground search it does not perform."}
+      },
+      "B": {
+        "question": "",
+        "reviews": [
+          {"phrase": "Galaxy shape estimation from visible-light observations for weak lensing", "faithful": true, "precision": 4, "clarity": 4, "flair": 1, "reason": "It names the software’s measurement, the imaging band and the weak lensing application."},
+          {"phrase": "Galaxy shapes from optical observations for weak lensing", "faithful": true, "precision": 4, "clarity": 4, "flair": 1, "reason": "This short revision puts galaxy shapes at the center and retains the optical context."}
+        ],
+        "original": {"faithful": false, "precision": 0, "clarity": 0, "flair": 0, "reason": "Lens finding implies locating foreground lenses. The software measures the shapes of background galaxies."}
+      }
+    },
+    "judgments": {
+      "Galaxy shape estimation from visible-light observations for weak lensing": [
+        ["keep", "The title clearly identifies the shape estimation task, optical data and weak lensing application."],
+        ["keep", "Identifies the shape estimation task, the observing band and the weak lensing application."]
+      ],
+      "Galaxy Ellipticity Measurements for Optical weak lensing": [
+        ["keep", "Ellipticity is a standard measure of galaxy shape in optical weak lensing."],
+        ["keep", "Ellipticity is a standard way to express galaxy shape in optical weak lensing."]
+      ],
+      "Galaxy Shapes from Lensed Optical Images for weak lensing": [
+        ["edit", "The repeated 'Lensed' and 'lensing' make the title awkward. 'Optical Images' alone identifies the data."],
+        ["edit", "The repeated lensing references are awkward. 'Galaxy Shapes from Optical Images for Weak Lensing' conveys the same task."]
+      ],
+      "Galaxy Lens-finding in Optical Weak Lensing": [
+        ["reject", "Lens finding contradicts the stated task of estimating background galaxy shapes."],
+        ["reject", "Lens finding would locate the foreground lenses, a task the brief explicitly excludes."]
+      ],
+      "Galaxy shapes from optical observations for weak lensing": [
+        ["keep", "This concise title connects the measured galaxy shapes to the data and intended use."],
+        ["keep", "A concise and natural description of the galaxy shapes, data and purpose."]
+      ]
+    }
+  }
+]

@@ -10,7 +10,7 @@ See the [V1 verification record](V1-CHECKS.md) for results and the remaining rea
 
 - [x] V1 starts with [assistant-led naming and revision](SCORING.md) using the shared checker. Keep the old generator as a control for tests.
 - [x] Track mechanical acceptance, duplicate drafts and shortlist limits separately.
-- [ ] Evaluate scientific usefulness on new projects with and without required phrases.
+- [x] Evaluate [scientific usefulness on four new fictional projects](HOSTED-EXAMPLES.md#would-an-editor-keep-the-top-name) with and without required phrases in assistant simulations.
 - [x] Compare scoring, letter highlights and phrase rules in the Skill, website and Python package on fixed drafts.
 - [ ] Verify fresh live results, cost controls and revision quality across interfaces.
 - [ ] V2 separates adapting to astronomy language from learning to propose and edit names. Compare each against the same frontier examples before committing to any architecture.
