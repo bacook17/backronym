@@ -17,7 +17,7 @@ LOCKS = ("Aperture Photometry", "Eclipsing Binaries")
 class PairedLockTests(unittest.TestCase):
     def test_recorded_direct_model_and_offline_names(self):
         rows = json.loads(CASES.read_text(encoding="utf-8"))
-        self.assertEqual(len(rows), 18)
+        self.assertEqual(len(rows), 36)
         for row in rows:
             request = Request(**row["request"])
             method, subject = request.locks
@@ -31,11 +31,21 @@ class PairedLockTests(unittest.TestCase):
                 for budget in (0, 1, None):
                     for locks in ((method, subject), (subject, method)):
                         result = generate(replace(request, locks=locks, max_internal=budget))
-                        if not row["supported"] or request.target in {"CIDD", "RTMP", "SMPC"}:
+                        if not row["supported"]:
                             self.assertFalse(result.candidates)
-                            self.assertIn("which target", result.message)
-                        else:
+                        elif result.candidates or request.target in {
+                            "USBS", "XRIPWN", "OPB", "LPACV", "ISSP", "DPEB", "TIDE", "RIME", "TAPS",
+                        }:
                             self.assertEqual([c.phrase for c in result.candidates], [title])
+                        if not result.candidates:
+                            self.assertIn("If accurate", result.message)
+                            self.assertIn("We use [technique] to study [target]", result.message)
+
+                if row["supported"]:
+                    # Simulate a researcher clarifying only a real relationship.
+                    text = request.description + f" We use {method} to study {subject}."
+                    clarified = generate(replace(request, description=text))
+                    self.assertEqual([c.phrase for c in clarified.candidates], [title])
 
     def test_observations_in_both_directions_and_past_tense(self):
         for brief in (

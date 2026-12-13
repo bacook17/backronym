@@ -70,7 +70,7 @@ def generate(
 
         if paired_titles(req) == []:
             return replace(ranked, message=(
-                "Could not link the two locked phrases. State which technique you use on "
-                "which target in one sentence, or remove a lock."
+                "Could not tell which target goes with this technique. If accurate, add a sentence "
+                "like ‘We use [technique] to study [target].’ Otherwise, remove a lock."
             ))
     return replace(ranked, candidates=ranked.candidates[:req.limit])

@@ -6,6 +6,7 @@ The [original product plan](PLAN.md) is a snapshot of the agreed scope. Update t
 
 - [x] Python library, CLI and loopback web UI with examples.
 - [x] Word and phrase locks, excluded terms, selectable spelling limits and deterministic best alignments.
+- [x] [Check a locked technique against its object](PAIRED-LOCKS.md) for common constructions. Test swapped targets, spelling limits and clarification on unfamiliar briefs.
 - [x] Built-in offline vocabulary and phrase templates for early trials.
 - [x] Frontier prompt, Agent Skill, JSON import and optional local GGUF integration.
 - [x] Corpus preparation from local, explicitly licensed astronomy passages with provenance and duplicate checks.

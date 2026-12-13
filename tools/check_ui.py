@@ -130,6 +130,21 @@ def check_page(browser, url, width, height):
     assert submitted.value.post_data_json["max_internal"] == 4
     page.wait_for_selector(".result-card")
     assert first.inner_text() == "Diffusion"
+    page.fill("#target", "USBS")
+    page.fill("#locks", "Ultraviolet Spectroscopy, Blue Stragglers")
+    page.select_option("#max-internal", "0")
+    page.fill("#description", "We use ultraviolet spectroscopy for horizontal branch stars "
+              "and optical photometry for blue stragglers.")
+    page.click("#generate")
+    page.locator("#empty-description").filter(has_text="If accurate").wait_for()
+    assert not page.locator(".result-card").count()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.fill("#description", "We use ultraviolet spectroscopy for blue stragglers "
+              "and optical photometry for horizontal branch stars.")
+    page.click("#generate")
+    page.wait_for_selector(".result-card")
+    assert first.inner_text() == "Ultraviolet Spectroscopy of Blue Stragglers"
+    assert "".join(first.locator("mark").all_inner_texts()).upper() == "USBS"
     assert all(u.startswith(url) for u in requests), requests
     assert not errors, errors
     page.close()

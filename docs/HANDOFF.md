@@ -64,6 +64,10 @@ These two cases form a useful demonstration for the paper. They are tests of beh
 
 Enter a target, paste a description, and choose any constraints. For a full manuscript, the future reader should distinguish the authors' contribution from cited instruments, comparison methods, and future plans. Show an editable summary before naming. Propose a few genuinely different options, show the contributing letters without disturbing ordinary capitalization, and support locking, excluding, revising and copying a phrase. Prefer two useful names over five variations padded with filler.
 
+### Locking both a technique and an object
+
+[Try the paired examples](PAIRED-LOCKS.md) before changing how locks work. USBS can give **Ultraviolet Spectroscopy of Blue Stragglers**. If the spectroscopy is for a different population, that name would be misleading. The revised offline tool declined all 18 unsupported pairings but also missed nine supported ones, including every one of five fresh projects. A researcher could recover each miss by explicitly stating the relationship. Direct local model drafts yielded no usable names on this set. Next, test whether a short clarification helps researchers get a name from an indirect description without encouraging them to confirm a wrong claim.
+
 ## 4. What exists today
 
 The first implementation was divided across six GPT-6.2 Sol agents in separate Git worktrees. The branches for alignment, suggestions, model support, CLI, web UI, corpus preparation and a follow-up Agent Skill were integrated locally. Shared request types, validation, ranking, the HTTP server, packaging, continuous integration configuration and end-to-end checks connect the parts.
