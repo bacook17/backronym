@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 import unicodedata
 
-from v2 import NAMING, PROJECTS, digest, evaluation_projects, naming_rows, prompts
+from v2 import NAMING, PROJECTS, digest, evaluation_projects, load, naming_rows, prompts
 from v2_prose import ReviewedProse
 
 
@@ -75,12 +75,32 @@ def naming_texts(rows):
                for text in strings(json.loads(message["content"]))]
 
 
-def screen(projects, rows, corpus):
-    index = phrases(projects)
+def pair_fields(pairs):
+    """Index each shared brief once and both alternative titles independently."""
+    if not isinstance(pairs, list) or not pairs:
+        raise ValueError("Expected a nonempty list of title pairs.")
+    fields = []
+    for pair in pairs:
+        if not isinstance(pair, dict) or pair.keys() != {"description", "titles"}:
+            raise ValueError("Expected a description and titles only.")
+        titles = pair["titles"]
+        if (not isinstance(pair["description"], str)
+                or not isinstance(titles, list) or len(titles) != 2
+                or not all(isinstance(t, str) for t in titles) or words(titles[0]) == words(titles[1])):
+            raise ValueError("Expected a brief and two distinct titles.")
+        fields.append({"description": pair["description"]})
+        fields.extend({"original": title} for title in titles)
+    return fields
+
+
+def screen(projects, rows, corpus, *, pairs=None):
+    extra = pair_fields(pairs) if pairs is not None else []
+    index = phrases([*projects, *extra])
     results = {"naming": scan(index, naming_texts(rows)),
                "train": scan(index, ([t] for t in corpus.training_texts())),
                "validation": scan(index, ([t] for t in corpus.validation_texts()))}
     return {"suite_sha256": prompts(projects)["suite_sha256"], "projects": len(projects),
+            **({"pairs": len(pairs), "pairs_sha256": digest(pairs)} if pairs is not None else {}),
             "brief_window": WINDOW, "naming_sha256": digest(rows),
             "prose_sha256": {k: v["sha256"] for k, v in corpus.report.items()},
             "results": results, "review_needed": any(r["rows_flagged"] for r in results.values())}
@@ -92,11 +112,15 @@ def main():
     parser.add_argument("--direct", action="store_true", help="use the separate direct arXiv pilot")
     parser.add_argument("--projects", type=Path, default=PROJECTS)
     parser.add_argument("--naming", type=Path, default=NAMING)
+    parser.add_argument("--pairs", type=Path, help="additional development briefs with two titles each")
     args = parser.parse_args()
     try:
         projects = evaluation_projects(args.projects)
         rows = naming_rows(args.naming, projects)
-        result = screen(projects, rows, ReviewedProse(args.prose, direct=args.direct))
+        pairs = load(args.pairs) if args.pairs is not None else None
+        if args.pairs is not None and pairs is None:
+            raise ValueError("Expected title pairs.")
+        result = screen(projects, rows, ReviewedProse(args.prose, direct=args.direct), pairs=pairs)
     except (ValueError, TypeError, KeyError, OSError, RuntimeError):
         parser.exit(1, "Cannot screen inputs. Verify projects, teaching examples and prose fingerprints.\n")
     print(json.dumps(result, sort_keys=True))

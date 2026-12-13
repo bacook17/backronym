@@ -64,6 +64,51 @@ class OverlapTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             overlap.phrases([{"description": "..."}])
 
+    def test_pairs_cover_both_titles_and_count_each_brief_once(self):
+        pair = {"description": "In distant galaxies.", "titles": ["Bright Infrared Dust", "Cool Radio Dust"]}
+        row = {"messages": [{}, {"content": json.dumps({"reason": "Cool radio-dust in distant galaxies."})}]}
+        clean = [{"target": "HALO", "description": "Measure a stellar halo."}]
+        original = overlap.screen(clean, [row], Corpus())
+        self.assertFalse(original["review_needed"])
+        self.assertNotIn("pairs_sha256", original)
+        report = overlap.screen(clean, [row], Corpus(), pairs=[pair])
+        self.assertEqual(report["suite_sha256"], original["suite_sha256"])
+        self.assertEqual(report["pairs_sha256"], overlap.digest([pair]))
+        self.assertEqual((report["projects"], report["pairs"]), (1, 1))
+        self.assertTrue(report["review_needed"])
+        self.assertEqual(report["results"]["naming"], {
+            "rows": 1, "rows_flagged": 1, "briefs_matched": 1, "originals_matched": 1})
+        self.assertEqual(report["results"]["train"]["briefs_matched"], 1)
+        self.assertEqual(report["results"]["validation"]["originals_matched"], 1)
+        for word in ("distant", "Dust", "radio"):
+            self.assertNotIn(word, json.dumps(report))
+
+    def test_invalid_pairs_do_not_silently_drop_checks(self):
+        pair = {"description": "A brief", "titles": ["One", "Two"]}
+        for invalid in ([], "text", [None], [dict(pair, key=1)], [dict(pair, description=None)],
+                        [dict(pair, description="...")], [dict(pair, titles=["One"])],
+                        [dict(pair, titles=["One", None])], [dict(pair, titles=["One", "..."])],
+                        [dict(pair, titles=["one", "Ｏne!"])]):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                overlap.screen(PROJECTS, [], Corpus(), pairs=invalid)
+
+    def test_cli_pair_only_hit_and_null_file(self):
+        pair = {"description": "A private brief", "titles": ["Distant Galaxies", "Other"]}
+        with patch.object(sys, "argv", ["v2_overlap.py", "ignored", "--pairs", "pairs.json"]), \
+                patch.object(overlap, "load", side_effect=[[pair], None]) as load, \
+                patch.object(overlap, "ReviewedProse", return_value=Corpus()), \
+                patch("builtins.print") as output, patch("sys.stderr") as error:
+            with self.assertRaises(SystemExit) as hit:
+                overlap.main()
+            self.assertEqual(hit.exception.code, 3)
+            load.assert_called_once_with(Path("pairs.json"))
+            self.assertEqual(json.loads(output.call_args.args[0])["pairs"], 1)
+            with self.assertRaises(SystemExit) as invalid:
+                overlap.main()
+            self.assertEqual(invalid.exception.code, 1)
+            self.assertNotIn("private", str(error.write.call_args_list))
+            self.assertEqual(output.call_count, 1)
+
     def test_cli_stops_for_hits_or_invalid_inputs(self):
         with patch.object(sys, "argv", ["v2_overlap.py", "ignored", "--direct"]), \
                 patch.object(overlap, "evaluation_projects", return_value=PROJECTS), \
