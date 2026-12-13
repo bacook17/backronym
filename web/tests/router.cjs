@@ -426,3 +426,23 @@ test('a missing assessment cannot read like a successful review',async t=>{
     assert.equal($('rows').querySelectorAll('.points').length,1);
   }
 });
+
+test('poster examples stay local, separate and opt-in',async t=>{
+  const {w,$,set,calls}=init(t);
+  assert.equal($('word').textContent,'FRIDAY');
+  assert.equal($('target').value,'');
+  assert.ok($('actions').hidden);
+  assert.equal(Array.from($('expansion').querySelectorAll('strong'),e=>e.textContent).join('').toUpperCase(),'FRIDAY');
+  set('locks','Preserve this');
+  assert.ok($('tryExample').hidden);
+  $('new').click();
+  $('tryExample').click();
+  assert.equal($('target').value,'FRIDAY');
+  assert.ok(!$('results').hidden);
+  w.location.hash='review';await tick();
+  assert.equal($('word').textContent,'BEAM');
+  assert.equal($('original').value,'');
+  $('tryExample').click();
+  assert.equal($('original').value,'Brightness Estimates of Asteroid Masses');
+  assert.equal(calls.length,0);
+});

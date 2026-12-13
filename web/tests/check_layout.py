@@ -67,6 +67,11 @@ def check(browser, width, height):
     context.route("**/*", lambda route: answer(route, requests))
     page = context.new_page()
     page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(SITE + "/#generate")
+    expect(page.locator("#account")).to_be_in_viewport(ratio=1)
+    expect(page.locator("#generate")).to_be_in_viewport(ratio=1)
+    expect(page.locator("#revise")).to_be_in_viewport(ratio=1)
+    assert page.locator("header img").evaluate("img => img.complete && img.naturalWidth > 0")
     page.goto(SITE + "/#review")
     find = page.locator
     expect(find("#original")).to_be_visible()

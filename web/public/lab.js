@@ -97,7 +97,9 @@ function render(){
   active=d?.phrase||'';
   $('improve').hidden=reviewing||!active;
   text('word',r.target||'Your acronym');
-  text('source',d===manual&&d?'Your name':d?'Selected name':reviewing?'Name review':'Your acronym');
+  text('source',d===manual&&d?'Your name':d?'Selected name':reviewing?'Name review':'Preview');
+  const empty=!d&&!imported&&!raw.length&&!r.target&&!r.description&&!r.locks.length&&!r.banned.length&&r.max_internal===1;
+  $('tryExample').hidden=!empty;
   showHelp(r,rows.filter(isAlternative),matchesOnly,manual);
   if(d){
     mark($('expansion'),d);
@@ -105,6 +107,15 @@ function render(){
       ? 'Uses '+d.m.internal+' internal letter'+(d.m.internal===1?'':'s')+'.'
       : 'Spells the acronym using initials.');
     text('detail',reason);
+  }else if(empty){
+    const example=reviewing?beam:cases.find(c=>c.target==='FRIDAY');
+    const phrase=reviewing?example.assessment.reviews[0].phrase:example.astra[0];
+    text('source',reviewing?'Example revision':'Example expansion');
+    text('word',example.target);
+    mark($('expansion'),score({phrase},{...example,banned:example.banned||[]}));
+    text('detail',reviewing?'Changing “Brightness” to “Bayesian” identifies how the team estimates asteroid masses.':'The Y comes from Python. You can limit names to initials under Advanced options.');
+    text('tryExample','Try the '+example.target+' example →');
+    $('tryExample').onclick=()=>load(example);
   }else if(imported||raw.length){
     text('expansion','No matching names yet');
     text('detail','Try a small change below.');

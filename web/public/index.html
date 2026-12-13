@@ -6,13 +6,18 @@
 <link rel="stylesheet" href="style.css">
 <script src="align.js" defer></script><script src="cases.js" defer></script><script src="router.js" defer></script><script src="lab.js" defer></script></head>
 <body>
-<header><div class="wrap bar"><div class="brand"><svg viewBox="0 0 50 50" aria-hidden="true"><circle cx="25" cy="25" r="16" fill="#4434b3"/><ellipse cx="25" cy="25" rx="24" ry="7" stroke="#9485ff" stroke-width="2.7" fill="none" transform="rotate(-33 25 25)"/><path d="M22 12Q23 22 32 22Q23 23 22 32Q21 23 12 22Q21 22 22 12" fill="white"/></svg>BACKRONYM</div>
-<nav><button id="how">How it works</button><button id="account" class="outline">Connect OpenRouter</button></nav></div></header>
+<header>
+<h1><img src="horizon.webp" alt="BACKRONYM" width="2172" height="724"></h1>
+<nav class="wrap bar" aria-label="Help and account">
+<button id="how"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 5 2.3c-1 .7-2 1.1-2 2.7m0 3v-.3"/></svg>How it works</button>
+<p>It’s time to name things again.</p>
+<button id="account" class="outline">Connect OpenRouter</button>
+</nav></header>
 <main class="wrap">
-<div class="title"><h1>Astronomy naming lab</h1>
+<div class="title">
 <nav class="mode" aria-label="Switch pages">
-<a href="#generate" id="generate" aria-current="page">Generate names<span>Start from a brief</span></a>
-<a href="#review" id="revise">Score &amp; improve<span>Start from a name</span></a>
+<a href="#generate" id="generate" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3Q10 12 2 13Q10 14 10 22Q11 14 19 13Q11 12 10 3ZM19 2v6m-3-3h6"/></svg><div>Generate names<span>Start from a brief</span></div></a>
+<a href="#review" id="revise"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15L17 2l5 5L9 20l-6 1zm10-10 5 5m-15 5 5 5M14 21h7"/></svg><div>Score &amp; improve<span>Start from a name</span></div></a>
 </nav></div>
 <div class="grid">
 <section class="card controls">
@@ -34,11 +39,12 @@
 <div class="right">
 <section class="sky">
 <svg id="chart" viewBox="0 0 640 300" preserveAspectRatio="xMaxYMin slice" aria-hidden="true">
-<defs><radialGradient id="planet" cx=".27" cy=".15"><stop stop-color="#beb4ff"/><stop offset=".55" stop-color="#756ee4"/><stop offset="1" stop-color="#43368f"/></radialGradient></defs>
-<g transform="translate(550 56) rotate(-26)" fill="none" stroke="#d4d0ff" stroke-width=".8">
+<defs><radialGradient id="planet" cx=".27" cy=".15"><stop stop-color="#fff6ad"/><stop offset=".55" stop-color="#ff8b93"/><stop offset="1" stop-color="#ff319c"/></radialGradient></defs>
+<g transform="translate(550 56) rotate(-26)" fill="none" stroke="#8cdcff" stroke-width=".8">
 <ellipse rx="290" ry="94" opacity=".35"/><ellipse rx="244" ry="74" stroke-dasharray="2 6"/><ellipse rx="156" ry="46" opacity=".65"/><circle r="25" fill="url(#planet)" stroke="none"/><path d="M-48 0a48 9 0 0 0 96 0" stroke-width="2"/><circle cx="-156" r="4" fill="#fff"/><circle cx="-186" cy="48" r="2" fill="#c1b6ff"/></g></svg>
 <div class="eyebrow" id="source"></div><div id="word"></div><div id="expansion"></div>
 <div id="detail"></div>
+<button id="tryExample" hidden></button>
 </section>
 <section class="card results" id="results"><div class="row"><h2 id="heading">Model drafts</h2><select id="model" aria-label="Recorded model"><option value="astra">GPT-6.3 Astra</option><option value="qwen">Qwen3-1.7B</option></select></div>
 <p id="origin"></p>
