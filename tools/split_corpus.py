@@ -12,7 +12,7 @@ import json
 from pathlib import Path
 import unicodedata
 
-from prepare_corpus import normalized, reject_constant, source_for, unique_fields
+from prepare_corpus import LICENSE_URLS, attribution_authors, normalized, reject_constant, source_for, unique_fields
 
 
 SPLITS = ("train", "validation")
@@ -47,6 +47,14 @@ def read_rows(input_dir, snapshot):
                 raise ValueError(f"provenance.jsonl line {number} has an incorrect train_line.")
             if credit.get("sha256") != hashlib.sha256(text.encode("utf-8")).hexdigest():
                 raise ValueError(f"provenance.jsonl line {number} has a mismatched sha256 digest.")
+            license_id = credit.get("license")
+            if (not isinstance(license_id, str) or license_id not in LICENSE_URLS
+                    or credit.get("license_url") != LICENSE_URLS[license_id]):
+                raise ValueError(f"provenance.jsonl line {number} has an invalid license.")
+            if license_id == "CC-BY-4.0" and not (
+                normalized(credit.get("title")) and attribution_authors(credit.get("authors"))
+            ):
+                raise ValueError(f"provenance.jsonl line {number} lacks CC BY credit.")
             source_url, source = source_for(credit, arxiv=False)
             if not source_url or not source:
                 raise ValueError(f"provenance.jsonl line {number} has an invalid source URL.")

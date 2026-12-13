@@ -42,6 +42,8 @@ class CorpusSplitTest(unittest.TestCase):
                 "train_line": line,
                 "input_line": line * 2,
                 "license": "CC-BY-4.0",
+                "license_url": "https://creativecommons.org/licenses/by/4.0/",
+                "title": "Example project",
                 "attribution": "Sample Observatory, 2026",
                 "authors": ["P. Example"],
             }
@@ -130,6 +132,9 @@ class CorpusSplitTest(unittest.TestCase):
             ("train_line", True, "train_line"),
             ("sha256", "0" * 64, "mismatched sha256"),
             ("source", "not a source URL", "invalid source"),
+            ("license", "CC-BY-NC-4.0", "invalid license"),
+            ("license_url", "https://example.invalid/", "invalid license"),
+            ("authors", [], "lacks CC BY"),
             (None, None, "line counts differ"),
         ):
             with self.subTest(key=key):

@@ -206,6 +206,17 @@ class CorpusPreparationTest(unittest.TestCase):
                          [preferred, "https://arxiv.org/abs/2412.12345v3"])
         self.assertEqual(json.loads(result.stdout)["skipped"], {"invalid_source": 2, "duplicate": 1})
 
+    def test_duplicate_text_also_reserves_the_work_across_revisions(self):
+        self.write_records(
+            RECORD | {"source": "https://arxiv.org/abs/2501.12345", "id": "2501.12345v2"},
+            RECORD | {"source": "https://arxiv.org/abs/2502.12345v1"},
+            RECORD | {"source": "https://arxiv.org/abs/2502.12345v2", "text": "Related revision."},
+        )
+        result = self.prepare("--arxiv", "--min-words", "1")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["skipped"], {"duplicate": 2})
+        self.assertEqual(self.read_jsonl("provenance.jsonl")[0]["source"], "https://arxiv.org/abs/2501.12345v2")
+
     def test_reports_duplicate_credit_and_license_differences(self):
         original = RECORD | {"title": "Original title", "authors": ["A. Example"]}
         self.write_records(

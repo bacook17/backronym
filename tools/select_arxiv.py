@@ -13,7 +13,7 @@ from prepare_corpus import astronomy_categories, normalized, passage_from, rejec
 
 
 MEMBER = "arxiv-metadata-oai-snapshot.json"
-WITHDRAWAL = re.compile(r"\b(?:withdrawn|withdrawal|retracted|retraction)\b", re.I)
+WITHDRAWAL = re.compile(r"\b(?:withdraw(?:n|al|ing|s)?|retract(?:ed|ion|ing|s)?)\b", re.I)
 
 
 def revision(row: dict) -> str:
@@ -57,7 +57,7 @@ def load_snapshot(path: Path, output: Path, expected_digest: str | None) -> dict
     with path.open("rb") as source:
         for chunk in iter(lambda: source.read(1024 * 1024), b""):
             checksum.update(chunk)
-    if expected_digest and expected_digest.lower() != checksum.hexdigest():
+    if expected_digest is not None and expected_digest.lower() != checksum.hexdigest():
         raise ValueError("Snapshot SHA-256 mismatch.")
     skipped = Counter()
     kept = 0

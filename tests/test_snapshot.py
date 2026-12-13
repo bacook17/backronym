@@ -63,6 +63,7 @@ class SnapshotTest(unittest.TestCase):
         self.write(ROW | {"license": None}, ROW | {"license": "CC-BY-NC-4.0"},
                    ROW | {"versions": []}, ROW | {"versions": [{"version": "two"}]},
                    ROW | {"categories": "astro-ph.XX"}, ROW | {"comments": "Paper withdrawn."},
+                   ROW | {"comments": "We request to withdraw this paper."},
                    ROW | {"abstract": "This paper has been retracted."}, ROW | {"authors": ""},
                    '{"license":"CC0-1.0","license":"CC-BY-4.0"}', "{", ROW)
         result = self.select()
@@ -70,12 +71,14 @@ class SnapshotTest(unittest.TestCase):
         counts = json.loads(result.stdout)
         self.assertEqual(counts["selected"], 1)
         self.assertEqual(counts["skipped"], {"unsupported_license": 2, "missing_revision": 2,
-                         "outside_astronomy": 1, "withdrawal_marker": 2, "missing_attribution": 1,
+                         "outside_astronomy": 1, "withdrawal_marker": 3, "missing_attribution": 1,
                          "invalid_json": 2})
 
     def test_fails_closed_on_digest_member_or_output_conflict(self):
         self.write(ROW)
         self.assertNotEqual(self.select("--sha256", "a" * 64).returncode, 0)
+        self.assertFalse(self.output.exists())
+        self.assertNotEqual(self.select("--sha256", "").returncode, 0)
         self.assertFalse(self.output.exists())
         self.write(ROW, member="other.json")
         self.assertNotEqual(self.select().returncode, 0)

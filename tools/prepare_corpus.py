@@ -131,6 +131,8 @@ def source_for(record: dict, arxiv: bool) -> tuple[str, str]:
             )
             if not same_work or conflicting_versions:
                 return "", "invalid_source"
+            if identifier == unversioned and input_id != unversioned:
+                source = f"https://arxiv.org/abs/{input_id}"
         return source, f"https://arxiv.org/abs/{unversioned}"
     identity = parts._replace(netloc=authority, path=parts.path or "/").geturl()
     return source, identity
@@ -252,6 +254,9 @@ def prepare(input_path: Path, output_dir: Path, min_words: int, arxiv: bool) -> 
                     credit = json.dumps([provenance["title"], authors, provenance.get("attribution", "")])
                     metadata = (provenance["license"], hashlib.sha256(credit.encode("utf-8")).digest())
                     if by_text or by_source:
+                        # Reserve this work even if its first eligible version
+                        # duplicates a passage retained under another source.
+                        seen_sources.setdefault(source_key_or_reason, metadata)
                         skipped["duplicate"] += 1
                         kind = "text_and_source" if by_text and by_source else "text" if by_text else "source"
                         duplicate_details[kind] += 1
