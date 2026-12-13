@@ -1,0 +1,19 @@
+{
+  "replay": "V2-DIRECT.md#offline-replay",
+  "request": "https://oaipmh.arxiv.org/oai?verb=ListRecords&metadataPrefix=arXivRaw&set=physics:astro-ph&from=2025-01-01&until=2025-01-31",
+  "page_sha256": [
+    "6707b03bef343fde837c7ae6a6f2164365fb2d91f695a517256ac30b202aa1f1",
+    "f13bd7d0c9b525b52c52a572608f4b81e1e4048c77000eb80be36da310de407f"
+  ],
+  "selection_sha256": "ec9084785170ce498b7e4afd3b09831c7bbe5304adf5f02c13e55be903cd90e9",
+  "output_sha256": {
+    "splits/train.jsonl": "7fffe01f50b2e386bac625b5648e765f9e7921f513ad96c6d1965aaeac3e12c6",
+    "splits/train.provenance.jsonl": "1d4f55cc6b63c7f2c51c2ec3ab7e5c97348cb85bce3e3fe2bd2b914017e9af6f",
+    "splits/validation.jsonl": "673ff8fd4048a00a6774583056acfa5a4105c7f692d759543080467473eb3fbc",
+    "splits/validation.provenance.jsonl": "1b84c317784467bc34748f202e6918e6ab7df024943bf965cd2b26d9606f9878"
+  },
+  "splits": {
+    "train": {"new_rows": 761, "new_words": 157674},
+    "validation": {"new_rows": 83, "new_words": 15925}
+  }
+}

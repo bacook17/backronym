@@ -74,8 +74,29 @@ and license. Fifteen abstracts needed whitespace normalization. No new
 papers entered the collection. The value of this sample is an independent
 source path for the same text.
 
-Before expanding, review near-duplicates and editorial exclusions. Reconcile changes and deletions by paper ID across months before
-splitting. Do not append this sample to the earlier collection or substitute
-it for the reviewed files in `v2_prose.py`. A separate reviewed manifest is
-needed for a future direct corpus. The original Kaggle access question
-remains open for that download.
+## Verify the private pilot
+
+The [pilot manifest](arxiv-direct-pilot.json) links the saved page and
+selection hashes to four split file hashes. It pins 761 training candidates
+(157,674 words) and 83 validation passages (15,925 words). To check an
+offline replay, run the first command below. The second command measures
+token lengths if you have the [local tokenizer](V2-PREFLIGHT.md#check-a-tokenizer-without-loading-weights).
+
+```sh
+python tools/v2_prose.py --direct data/direct/splits
+python tools/v2_preflight.py data/preflight-tokenizer --max-length 16384 --disable-thinking \
+  --prose data/direct/splits --direct
+```
+
+Use `ReviewedProse(directory, direct=True)` in Python. The reader checks
+both partitions and their paired credits before exposing either partition.
+It checks the four files against the manifest in Git, so the original XML
+is only needed for replay. Both commands print aggregate results and hashes.
+Without `--direct`, prose verification still requires the
+[candidate3 files](arxiv-v316-editorial-review.json) and rejects the pilot.
+
+Keep the two collections separate. All 844 papers already occur in the
+earlier collection. Before expanding, review near-duplicates and editorial
+exclusions, reconcile changes and deletions by paper ID across months
+before splitting, and review a new manifest. The original Kaggle access
+question remains open for that download.

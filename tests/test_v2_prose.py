@@ -1,6 +1,7 @@
 """Exercise the prose reader with fictional passages and a temporary review."""
 
 from hashlib import sha256
+from io import StringIO
 import json
 from pathlib import Path
 import subprocess
@@ -29,6 +30,15 @@ class ProseTest(unittest.TestCase):
         patched = patch.object(v2_prose, "REVIEW", self.review)
         patched.start()
         self.addCleanup(patched.stop)
+
+    def pin_pilot(self):
+        pilot = self.root / "pilot.json"
+        data = self.review.read_text(encoding="utf-8").replace("candidate3-splits/", "splits/")
+        pilot.write_text(data, encoding="utf-8")
+        patched = patch.object(v2_prose, "DIRECT_PILOT", pilot)
+        patched.start()
+        self.addCleanup(patched.stop)
+        return pilot
 
     def write_pair(self, split, text, identifier):
         text, credit, _ = v2_prose.passage_from({
@@ -66,13 +76,37 @@ class ProseTest(unittest.TestCase):
         self.assertNotIn("observation", result.stderr)
         self.assertFalse(result.stdout)
 
+    def test_direct_pilot_is_explicit_and_checks_totals(self):
+        with self.assertRaisesRegex(ValueError, "reviewed SHA-256"):
+            v2_prose.ReviewedProse(self.root, direct=True)
+        pilot = self.pin_pilot()
+        self.snapshot["output_sha256"]["candidate3-splits/train.jsonl"] = "0" * 64
+        self.review.write_text(json.dumps(self.snapshot), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "reviewed SHA-256"):
+            v2_prose.ReviewedProse(self.root)
+        with (patch.object(sys, "argv", ["v2_prose.py", "--direct", str(self.root)]),
+              patch.object(sys, "stdout", new_callable=StringIO) as output):
+            v2_prose.main()
+        self.assertEqual(json.loads(output.getvalue())["train"]["rows"], 1)
+        self.assertNotIn("observation", output.getvalue())
+        data = pilot.read_text(encoding="utf-8")
+        for key in ("new_rows", "new_words"):
+            with self.subTest(key=key):
+                snapshot = json.loads(data)
+                snapshot["splits"]["validation"][key] += 1
+                pilot.write_text(json.dumps(snapshot), encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "validation totals"):
+                    v2_prose.ReviewedProse(self.root, direct=True)
+
     def test_all_four_hashes_checked_before_use(self):
+        self.pin_pilot()
         for path in self.root.glob("*.jsonl"):
             with self.subTest(name=path.name):
                 old = path.read_bytes()
                 path.write_bytes(b" " + old)
-                with self.assertRaisesRegex(ValueError, "reviewed SHA-256"):
-                    v2_prose.ReviewedProse(self.root)
+                for direct in (False, True):
+                    with self.assertRaisesRegex(ValueError, "reviewed SHA-256"):
+                        v2_prose.ReviewedProse(self.root, direct=direct)
                 path.write_bytes(old)
 
     def test_no_revised_source_or_punctuation_variant_in_validation(self):
