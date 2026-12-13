@@ -49,9 +49,9 @@ None of these choices has been authorized. No weights have been updated.
 ## What fits, and what can we use?
 
 A private check combined six public fixtures with 24 new fictional examples
-and tested the formatting on 16 generations and 14 revisions. All 38
+and tested the formatting on 15 generations and 15 revisions. All 38
 suggestions passed spelling and wording checks. In the revision examples,
-six originals were accurate and eight contained a scientific error. Keep
+seven originals were marked accurate and eight were marked inaccurate. Keep
 the examples private for development. They still need a rights review
 before any use as training data.
 
@@ -92,7 +92,9 @@ The numbers above cannot be reproduced from the six public fixtures alone.
   All 844 papers are also in the larger collection. Never combine the
   collections or reuse validation records. Check [access and credits](CORPUS.md#access-licenses-and-sharing)
   again before scaling up or distributing anything.
-- **Naming.** The new fictional examples were generated with AI assistance.
+- **Naming.** The [source audit](V2-SOURCES.md) matched all 30 conversations
+  to their source files. No training grants were documented. The 24 new
+  fictional examples were generated with AI assistance.
   The [OpenAI consumer terms](https://openai.com/policies/terms-of-use/)
   reviewed on 13 December restrict using outputs to develop competing
   models. Check which terms apply and whether the planned use is covered.

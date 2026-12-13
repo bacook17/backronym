@@ -77,6 +77,11 @@ def _ordered(value, schema):
 def training_rows(path: Path, held_out: list[dict]) -> list[dict]:
     """Return chat rows for naming only. Reserve evaluation targets and briefs."""
     cases = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_unique_keys)
+    return rows_from_cases(cases, held_out)
+
+
+def rows_from_cases(cases: list[dict], held_out: list[dict]) -> list[dict]:
+    """Validate and render exactly the examples supplied by the caller."""
     if not isinstance(cases, list) or not cases:
         raise ValueError("Expected a nonempty array of naming examples.")
     targets = {_normalized(p["target"]) for p in held_out}
