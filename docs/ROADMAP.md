@@ -16,6 +16,7 @@ The [original product plan](PLAN.md) is a snapshot of the agreed scope. Update t
 - [x] Let users select words in a suggested name and keep them for the next round.
 - [x] Handle common negation, preserve C++ and C#, and show the smallest spelling change that could help.
 - [x] Use words from the description to fill in missing initials before a required phrase. Test MIST and six additional examples.
+- [x] Keep [initials-only names](HANDOFF.md#relaxing-the-spelling-with-a-phrase-locked) in the offline results when relaxing spelling with a locked phrase.
 
 ## Astronomy corpus
 
