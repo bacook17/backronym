@@ -32,9 +32,20 @@ def scalar(parent, tag):
     return node.text
 
 
+def datestamp(value):
+    """Accept only canonical date fields, keeping private response content out of errors."""
+    try:
+        day = date.fromisoformat(value)
+    except ValueError:
+        raise ValueError("Invalid OAI date.") from None
+    if day.isoformat() != value:
+        raise ValueError("Invalid OAI date.")
+    return day
+
+
 def selection(record, seen, start, end):
     header = one(record, OAI + "header")
-    stamp = date.fromisoformat(scalar(header, OAI + "datestamp"))
+    stamp = datestamp(scalar(header, OAI + "datestamp"))
     if not start <= stamp <= end:
         raise ValueError("Record datestamp outside requested month.")
     identifier = scalar(header, OAI + "identifier")
@@ -75,9 +86,10 @@ def read_page(data, start, end, token):
         raise ValueError("Expected ListRecords.")
     if token is None:
         # arXiv may echo the next cursor date in 'from', even on the first page.
-        if (request.get("metadataPrefix") != "arXivRaw" or request.get("set") != "physics:astro-ph"
-                or request.get("until") != end.isoformat() or "resumptionToken" in request.attrib
-                or not start <= date.fromisoformat(request.get("from", "")) <= end):
+        if (set(request.attrib) != {"verb", "metadataPrefix", "set", "from", "until"}
+                or request.get("metadataPrefix") != "arXivRaw" or request.get("set") != "physics:astro-ph"
+                or request.get("until") != end.isoformat()
+                or not start <= datestamp(request.get("from", "")) <= end):
             raise ValueError("Unexpected initial astronomy query.")
     elif not token or request.attrib != {"verb": "ListRecords", "resumptionToken": token}:
         raise ValueError("Unexpected continuation page.")
