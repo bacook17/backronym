@@ -18,7 +18,7 @@ from SPIN to DUST. Use ordinary decoding as the primary comparison for
 the pilot, preserving the user's spelling budget. Keep the initials
 experiment as a separate diagnostic on public cases.
 
-## What would need approval?
+## Original pilot proposal
 
 1. **Checkpoint.** My first choice for a controlled pilot is the pinned
    [Qwen3-1.7B upstream checkpoint](V2-PREFLIGHT.md#candidate-checkpoints).
@@ -45,7 +45,45 @@ experiment as a separate diagnostic on public cases.
    A tiny pass tests the pipeline. It cannot establish general performance.
    Review the results before another run.
 
-None of these choices has been authorized. No weights have been updated.
+**Update, 14 December.** Ben approved staged Qwen3-1.7B training and
+raised the initial $10 ceiling to **$50 total**. The [first astronomy
+pass](V2-ADAPTER.md) cost $0. Keep private material local. Track charges
+and outstanding commitments against the single ceiling, including setup
+and storage. Obtain separate approval for any private transfer.
+
+## What happens after the first 19 abstracts?
+
+The first experiment tests whether training, saving and reloading work.
+The following estimates assume one pass at the first run's effective
+rate of 17 input tokens per second. They exclude validation, generating
+names, editorial checks, preparation, retries and hardware changes.
+Longer inputs can change the rate or exceed memory limits.
+
+| Experiment | Training data | Estimated CPU time | Decision |
+| --- | --- | ---: | --- |
+| Astronomy | All 761 direct training abstracts, 234,494 tokens | 3.8 hours | Start again from the unchanged model. Check the same 83 validation abstracts and usability of names. |
+| Naming | Aim for 250 reviewed conversations, roughly half creation and half revision | 3.1 hours | Start independently from the unchanged model. Check spelling, useful first choices and science. |
+| Combined | Same conversations after astronomy training | Another 3.1 hours | Keep the astronomy stage only if it helps names or scientific accuracy. |
+| Larger experiments | Up to 1,000 conversations or the [larger direct collection](V2-COLLECTION.md) | About 12 hours per 1,000 conversations or 9.6 days for all 46,588 abstracts. | Expand only if the smaller trials justify it. |
+
+The 30 fixtures average 767 input tokens, our planning assumption for
+naming. Only answer tokens would contribute to that training loss.
+No teaching conversations are cleared by this timing exercise.
+Use the [source review](V2-SOURCES.md) before selecting data. Include
+both correct originals and plausible errors, locks and flexible spellings.
+
+The new direct collection has 14.27 million input tokens. Even one
+full pass in seven days would require 24 tokens per second before
+allowing time for evaluation. If the longest input cannot fit or a pass would consume the week
+without time to evaluate, benchmark a GPU on permitted inputs or reduce
+the sample. Measure sustained throughput and peak memory before paying
+for a long job. A faster machine can fit more trials into the week. It
+cannot fix poor names at the same settings.
+
+Compare each stage with the [same tests](#how-to-decide-whether-to-expand).
+The 83 abstracts are for development. Use independent evaluation for
+claims after tuning. A lower loss on these abstracts alone does not
+justify scaling the astronomy experiment.
 
 ## How much would a small pilot cost?
 
@@ -70,8 +108,8 @@ time count. A positive credit balance is required. Check current rates,
 minimum account funding, taxes and any storage charges before booking.
 A low compute estimate might still require a larger cash outlay.
 
-For a paid pilot, propose a **$1 total spending limit** and use only
-the L4 if the complete estimate fits, including any extras.
+For an initial rented benchmark, reserve at most $1 from the total
+ceiling and use the L4 only if the estimate fits, including any extras.
 Skip the rental if it requires a larger top-up. Use
 [one attempt and a 60-minute timeout](https://huggingface.co/docs/hub/jobs-configuration),
 no public ports and no automatic retries. A timeout limits duration.

@@ -1,7 +1,7 @@
 # What would a training run have to fit?
 
-This is an offline sizing exercise for two **options**. Neither is selected. We
-have changed no weights. The six teaching examples check the data path and
+This sizing exercise predates the [first training run](V2-ADAPTER.md).
+We compared two options before selecting Qwen3-1.7B for the pilot. The six teaching examples check the data path and
 provide too little material for reliable instruction tuning.
 
 ## Candidate checkpoints
@@ -24,7 +24,7 @@ For reproduction, sum the file sizes in the pinned Hugging Face file
 listings for [0.6B](https://huggingface.co/api/models/Qwen/Qwen3-0.6B/tree/c1899de289a04d12100db370d81485cdf75e47ca)
 and [1.7B](https://huggingface.co/api/models/Qwen/Qwen3-1.7B/tree/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e).
 These are the expected byte counts and `lfs.oid` SHA-256 values from
-those listings. We did not download the weights.
+those listings. The sizing check itself did not download weights.
 
 | Weight file | Bytes | Expected SHA-256 |
 | --- | ---: | --- |

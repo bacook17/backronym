@@ -1,8 +1,8 @@
 # Run the experimental model without an internet connection
 
 The installed Python package can generate suggestions on a CPU with an
-existing local GGUF. The model is a separate download. BACKRONYM has
-no trained checkpoint of its own yet. The command below uses the
+existing local GGUF. The model is a separate download. The [private astronomy adapter](V2-ADAPTER.md)
+is separate from this application test. The command below uses the
 package's experimental local generation path. The [V2 research recorder](V2.md#compare-first-attempts)
 also handles revisions and scientific assessments. It runs from the
 checkout and uses the installed package.
