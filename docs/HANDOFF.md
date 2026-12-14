@@ -18,6 +18,8 @@ An astronomer has a name in mind before the project has a formal title. They wan
 
 **Short briefs.** The median description length was 173 words in training and 15.5 words on the six public projects. Extracting single sentences from other papers yielded 402 candidate pairs. Only 11 of 30 sampled pairs passed both editors on clarity, scientific support and usefulness. Seek complete examples with documented permission before proposing another trial.
 
+**What the title training changed.** All three adapted models assigned higher probability to each of [40 reference titles](V2-REPLAY.md) given the correct words so far. On 21 new titles the combined model started with the right letter 12 times, down from 20 before training. Both adapters trained on titles reproduced one recorded answer in an isolated offline process. The unchanged model gave a different answer. The astronomy-only replay was interrupted.
+
 **Offline installation.** A [fresh Linux installation](V2-OFFLINE.md) ran the existing GGUF with sockets blocked. SPIN yielded no eligible title in the installed CLI. DUST had five rejected drafts using the separate research recorder. Reusing a shared prompt prefix reproduced the DUST discrepancy despite the same seed. New local evaluations reset context between projects. Repeat with the eventual export.
 
 **Long offline tests.** The [local recorder](V2.md#recover-an-interrupted-local-run) saves each first attempt. After a stopped process, resume with the same command and `--resume`. An interrupted answer counts as a failure. Keep the progress file private.
