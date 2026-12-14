@@ -1,7 +1,8 @@
 # What would a training run have to fit?
 
 This sizing exercise predates the [first training run](V2-ADAPTER.md).
-We compared two options before selecting Qwen3-1.7B for the pilot. The six teaching examples check the data path and
+We compared two options before selecting Qwen3-1.7B for the pilot.
+The six teaching examples check the data path and
 provide too little material for reliable instruction tuning.
 
 ## Candidate checkpoints

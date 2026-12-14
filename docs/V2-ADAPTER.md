@@ -43,7 +43,47 @@ once with it enabled. Weight each mean negative log likelihood by the
 number of tokens after the first, then exponentiate the overall mean
 to obtain perplexity. Lower is better on these exact inputs.
 
-RESULTS
+The adapter assigned higher probability to the actual text in 82 of
+83 abstracts. Across 23,555 predicted tokens, perplexity fell **1.91%**.
+The starting checkpoint may have seen some papers in pretraining.
+Even a consistent change here could reflect the style of an abstract.
+This test does not measure factual accuracy or the ability to invent a
+useful project name.
+
+| Same 83 validation passages | Mean loss in nats | Perplexity |
+| --- | ---: | ---: |
+| Unchanged Qwen3-1.7B, BF16 | 2.619940 | 13.7349 |
+| Same model plus the 19-abstract adapter | 2.600673 | 13.4728 |
+
+Validation stopped after 46 paired measurements. We preserved the
+original file and loaded the same checkpoint and adapter in a new
+process. The losses on abstracts 1 and 46 matched exactly in both
+conditions. We continued with abstract 47 and counted each abstract
+once. No training was repeated. The original process measured
+1,631 seconds from model loading through row 46, including 361 seconds
+through training. Recovery took 833 seconds including reload and
+checks. These timings exclude downtime and the additional verification
+below.
+
+During the original reload, PEFT warned about an existing adapter
+configuration on the in-memory base. The saved adapter tensors
+matched the pre-save tensors. We also checked the original model in
+a fresh process before loading any adapter, then repeated the check
+with only the saved adapter enabled.
+
+The first fresh-process test stopped on a difference of 0.000156 nats
+in the unchanged model's first abstract. We retained that failed check.
+A further test used a new process and the same local files. It matched
+all nine checks exactly on abstracts 1, 2 and 83, testing the original
+before loading the adapter, with it enabled and with it disabled.
+We have not isolated the cause of the earlier discrepancy. Do not
+assume bitwise reproducibility across processes. For the larger run,
+record differences in the repeated baseline separately and compare
+the two conditions within the new run.
+
+The next comparison starts again from the unchanged base on all
+761 direct training abstracts. This includes the original 19, so the
+two runs are separate comparisons with the same starting point.
 
 The [12 unseen naming projects](V2.md#reserve-a-private-test-before-adding-new-teaching-examples)
 stay sealed. Test spelling, phrase preservation, scientific errors and

@@ -55,7 +55,7 @@ and storage. Obtain separate approval for any private transfer.
 
 The first experiment tests whether training, saving and reloading work.
 The following estimates assume one pass at the first run's effective
-rate of 17 input tokens per second. They exclude validation, generating
+rate of 17.2 input tokens per second. They exclude validation, generating
 names, editorial checks, preparation, retries and hardware changes.
 Longer inputs can change the rate or exceed memory limits.
 
@@ -74,7 +74,8 @@ both correct originals and plausible errors, locks and flexible spellings.
 
 The new direct collection has 14.27 million input tokens. Even one
 full pass in seven days would require 24 tokens per second before
-allowing time for evaluation. If the longest input cannot fit or a pass would consume the week
+allowing time for evaluation. If the longest input cannot fit or a
+pass would consume the week
 without time to evaluate, benchmark a GPU on permitted inputs or reduce
 the sample. Measure sustained throughput and peak memory before paying
 for a long job. A faster machine can fit more trials into the week. It
@@ -181,8 +182,9 @@ The numbers above cannot be reproduced from the six public fixtures alone.
 
 - **Astronomy.** Prefer the directly acquired, independently checked
   arXiv sample for the small trial. Keep the two splits separate.
-  All 844 papers are also in the larger collection. Never combine the
-  collections or reuse validation records. Check [access and credits](CORPUS.md#access-licenses-and-sharing)
+  The reviewed v316 snapshot includes all 844 papers. The newer direct
+  training pool includes the 761 training papers and excludes all 83
+  validation papers. Never combine collections or reuse validation records. Check [access and credits](CORPUS.md#access-licenses-and-sharing)
   again before scaling up or distributing anything.
 - **Naming.** The [source audit](V2-SOURCES.md) matched all 30 conversations
   to their source files. No training grants were documented. The 24 new
