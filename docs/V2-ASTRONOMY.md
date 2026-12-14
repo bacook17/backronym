@@ -4,8 +4,8 @@
 by **15.64%** on 83 separate astronomy abstracts. The [first 19](V2-ADAPTER.md)
 reduced it by 1.91%. Lower perplexity means that the model assigned more
 probability to the actual text. This could reflect vocabulary, phrasing
-or style. We still need to test scientific accuracy and whether an
-astronomer gets a usable name.
+or style. In the [naming comparison](V2-NAMING.md), that gain did not
+translate into more usable suggestions.
 
 ## A fresh start on 761 abstracts
 
