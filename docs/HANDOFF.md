@@ -12,6 +12,8 @@ An astronomer has a name in mind before the project has a formal title. They wan
 
 **V2 branch, 14 December.** Keep V2 separate from main. Ben approved staged Qwen3-1.7B training with a revised $50 total ceiling. The [first local adapter](V2-ADAPTER.md) trained on 19 direct CC0 astronomy abstracts for $0. This checked that we can adapt the model and reload it privately. There is no trained naming model yet. Review the [source evidence](V2-SOURCES.md) before using any of the 30 example conversations. Keep the 12 final projects sealed. The [training plan](V2-PILOT.md#what-happens-after-the-first-19-abstracts) specifies the comparisons and scale limits. The [larger direct collection](V2-COLLECTION.md) contains 46,588 checked training passages, including the 761 from the first direct sample. Do not combine them.
 
+**Naming data.** The [title-only trial](V2-TITLES.md) has 125 creation and 125 missing-word repair examples drawn from real astronomy metadata. These have passed the spelling and token checks. Review scientific fit before training. They provide no target scores or scientific judgments.
+
 **Offline installation.** A [fresh Linux installation](V2-OFFLINE.md) ran the existing GGUF with sockets blocked. SPIN yielded no eligible title in the installed CLI. DUST had five rejected drafts using the separate research recorder. Reusing a shared prompt prefix reproduced the DUST discrepancy despite the same seed. New local evaluations reset context between projects. Repeat with the eventual export.
 
 **Long offline tests.** The [local recorder](V2.md#recover-an-interrupted-local-run) saves each first attempt. After a stopped process, resume with the same command and `--resume`. An interrupted answer counts as a failure. Keep the progress file private.
