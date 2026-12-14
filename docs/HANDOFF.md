@@ -14,7 +14,9 @@ An astronomer has a name in mind before the project has a formal title. They wan
 
 **Naming data.** Of 250 [source title examples](V2-TITLES.md#selection-for-the-private-trial), 200 passed review for the private spelling exercise. After training on creation and missing-word repair, only 2 of 29 drafts passed the rules. Starting with astronomy training yielded 1 pass in 30 drafts. The title labels supply no target scores or scientific judgments. Review the [source evidence](V2-SOURCES.md) before using any of the 30 example conversations.
 
-**Scientific accuracy.** All four models approved every original on the [separate revision controls](V2-DIAGNOSTICS.md), including three errors. Asking for the title directly yielded no gain in new first drafts that passed the spelling and phrase checks. Keep these adapters private and test a more focused naming prompt on development projects before proposing new training.
+**Scientific accuracy.** All four models approved every original on the [separate revision controls](V2-DIAGNOSTICS.md), including three errors. Asking for the title directly yielded no gain in new first drafts that passed the spelling and phrase checks. On six projects, [both methods of enforcing initials and required phrases](V2-BRIEFS.md) passed the rules on all 12 drafts each. Neither produced a usable title. Keep these adapters private.
+
+**Short briefs.** The median description length was 173 words in training and 15.5 words on the six public projects. Extracting single sentences from other papers yielded 402 candidate pairs. Only 11 of 30 sampled pairs passed both editors on clarity, scientific support and usefulness. Seek complete examples with documented permission before proposing another trial.
 
 **Offline installation.** A [fresh Linux installation](V2-OFFLINE.md) ran the existing GGUF with sockets blocked. SPIN yielded no eligible title in the installed CLI. DUST had five rejected drafts using the separate research recorder. Reusing a shared prompt prefix reproduced the DUST discrepancy despite the same seed. New local evaluations reset context between projects. Repeat with the eventual export.
 
