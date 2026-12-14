@@ -2,7 +2,7 @@
 
 **Owner** · B. A. Cook (Ben Cook, `bacook17`)
 
-**Snapshot** · 13 December 2026 · Python prototype `0.1.0.dev1` · [GitHub repository](https://github.com/bacook17/backronym)
+**Snapshot** · 14 December 2026 · Python prototype `0.1.0.dev1` · [GitHub repository](https://github.com/bacook17/backronym)
 
 **Working expansion** · **B**uilding **A**cronyms from **C**ontext and **K**eywords — **R**everse **O**ptimization of **N**ames for **Y**ou and **M**e
 
@@ -10,7 +10,7 @@ An astronomer has a name in mind before the project has a formal title. They wan
 
 **Build that naming tool.** Give the astronomer control over the words they care about and how far to bend the spelling. Let them try it immediately on the web and use it privately on a laptop. The longer-term goal is a downloadable, open-weight model fluent in the language of astrophysics, accompanied by a polished Python package and a short, memorable arXiv software paper.
 
-**V2 branch, 13 December.** Keep all V2 work off main. [Training and evaluation](V2.md) now covers verified prose, separate naming examples, held-out prompts, masked training labels, local inference and blind comparison. No weights have been updated. We prepared 30 private and public teaching examples for a format check and reserved 12 separate test projects. Keep those prompts sealed until settings are fixed. Review the [pilot options and approval decisions](V2-PILOT.md) with Ben before training. Both candidate tokenizers passed the same checks. The current machine needs more storage for either upstream checkpoint. A [one-hour L4 estimate](V2-PILOT.md#how-much-would-a-small-pilot-cost) is about $0.80 for compute alone. No transfer or spending is approved. The [naming source audit](V2-SOURCES.md) rebuilt all 30 conversations. Both source groups still need permission review before training.
+**V2 branch, 14 December.** Keep V2 separate from main. Ben approved staged Qwen3-1.7B training with a revised $50 total ceiling. The [first local adapter](V2-ADAPTER.md) trained on 19 direct CC0 astronomy abstracts for $0. This checked that we can adapt the model and reload it privately. There is no trained naming model yet. Review the [source evidence](V2-SOURCES.md) before using any of the 30 example conversations. Keep the 12 final projects sealed. The [training plan](V2-PILOT.md#what-happens-after-the-first-19-abstracts) specifies the comparisons and scale limits. The [larger direct collection](V2-COLLECTION.md) contains 46,588 checked training passages, including the 761 from the first direct sample. Do not combine them.
 
 **Offline installation.** A [fresh Linux installation](V2-OFFLINE.md) ran the existing GGUF with sockets blocked. SPIN yielded no eligible title in the installed CLI. DUST had five rejected drafts using the separate research recorder. Reusing a shared prompt prefix reproduced the DUST discrepancy despite the same seed. New local evaluations reset context between projects. Repeat with the eventual export.
 

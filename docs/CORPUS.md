@@ -4,7 +4,7 @@ Use complete scientific passages for continued language-model training. Suitable
 
 The [review collection](#candidate-after-the-second-review) has 58,140 abstracts. For further work use the [subset after checking editorial marks](#third-review-of-the-printed-abstracts), with 58,137 abstracts. Neither set has been approved for training or redistribution.
 
-We also [tested direct acquisition](V2-DIRECT.md) on 844 abstracts. Keep this pilot separate from the snapshot.
+We [tested direct acquisition](V2-DIRECT.md) on 844 abstracts, then [checked 46,588 direct training passages](V2-COLLECTION.md) against the reviewed training credits. These sources overlap. Never add their totals.
 
 ## Access, licenses and sharing
 
@@ -28,7 +28,7 @@ Reviewed 13 December 2026. The [software license](../LICENSE) covers BACKRONYM c
 
 Keep credits, source links, supplied notices, license links and descriptions of changes alongside the records. Resolve the [byline issues](#review-author-boundaries) before publishing credits. For any material redistributed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), provide the required attribution and notices. Do not relabel someone else’s CC BY material as CC0.
 
-**Model weights.** No training has taken place. Prefer a base model permitting redistribution and commercial reuse. Check the exact checkpoint, tokenizer and adapter or merged-weight terms, preserve required notices, and test for reproduction of source passages. Choose the most permissive compatible terms for the parts we control with Ben’s approval. Neither the software license nor the metadata dedication determines the weight license.
+**Model weights.** The [private astronomy pilot](V2-ADAPTER.md) used only 19 directly obtained training abstracts. Prefer a base model permitting redistribution and commercial reuse. Check the exact checkpoint, tokenizer and adapter or merged-weight terms, preserve required notices, and test for reproduction of source passages. Choose the most permissive compatible terms for the parts we control with Ben’s approval. Neither the software license nor the metadata dedication determines the weight license.
 
 ## Run locally
 
