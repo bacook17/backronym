@@ -94,6 +94,16 @@ counts are computed within each source, then summed across sources.
   kept name spells every target. Even if a swap fails, a third name
   might cover both targets.
 
+A second shortcut is to read only the first letter. For each source,
+`targets_covered_by_one_name_per_initial` allows one kept name for M,
+another for T, and so on. A project with MSO (Mapping Stellar Orbits)
+and TGC (Tracking Galaxy Clusters) fails the swap test but allows this
+shortcut. Adding MGC (Mapping Galaxies in Clusters) requires a choice
+between the two M names. This increases
+`projects_requiring_choice_after_initial`. These are best-case counts
+over the kept names. They cannot show whether a model actually used
+the acronym or could find another suitable expansion.
+
 Measure creation and revision separately. A revision needs an original
 and a reviewed improvement for the same target. Swapping unrelated
 acronyms cannot establish that the original is scientifically wrong.

@@ -50,6 +50,13 @@ def _coverage(pairs, budget):
     spellings = {name: {t for t in targets if align(t, name, budget) is not None}
                  for name in names}
     best = max(map(len, spellings.values()), default=0)
+    # The first letter is mandatory. Even a generator that ignores all
+    # remaining letters can select a different name for each initial.
+    by_initial = Counter()
+    for name, target in pairs:
+        initial = target[0]
+        by_initial[initial] = max(by_initial[initial], len(spellings[name]))
+    first_only = sum(by_initial.values())
     contrast = any(
         b not in spellings[left] and a not in spellings[right]
         for (left, a), (right, b) in combinations(pairs, 2)
@@ -63,6 +70,8 @@ def _coverage(pairs, budget):
         "projects_with_failed_swaps": int(contrast),
         "projects_requiring_multiple_names": int(best < len(targets)),
         "targets_covered_by_one_name_per_project": best,
+        "targets_covered_by_one_name_per_initial": first_only,
+        "projects_requiring_choice_after_initial": int(first_only < len(targets)),
     }
 
 

@@ -45,6 +45,7 @@ class InverseTest(unittest.TestCase):
             "projects_with_pairs": 1, "projects_with_multiple_targets": 1,
             "projects_with_failed_swaps": 0, "projects_requiring_multiple_names": 0,
             "targets_covered_by_one_name_per_project": 2, "pairs_per_source": 0.5,
+            "targets_covered_by_one_name_per_initial": 2, "projects_requiring_choice_after_initial": 0,
         })
 
     def test_failed_swaps_and_a_third_name(self):
@@ -58,6 +59,18 @@ class InverseTest(unittest.TestCase):
         self.assertEqual(counts["projects_requiring_multiple_names"], 0)
         self.assertEqual(counts["targets_covered_by_one_name_per_project"], 2)
         self.assertEqual(counts["distinct_targets"], 2)
+
+    def test_initial_only_shortcut(self):
+        tgc = dict(name="Tracking Galaxy Clusters", target="TGC", positions=[0, 9, 16])
+        counts = measure(reviewed(MSO, tgc))
+        self.assertEqual(counts["projects_with_failed_swaps"], 1)
+        self.assertEqual(counts["projects_requiring_choice_after_initial"], 0)
+        self.assertEqual(counts["targets_covered_by_one_name_per_initial"], 2)
+        counts = measure(reviewed(MSO, MASO, MGC, tgc))
+        self.assertEqual(counts["distinct_targets"], 4)
+        self.assertEqual(counts["projects_requiring_choice_after_initial"], 1)
+        self.assertEqual(counts["targets_covered_by_one_name_per_project"], 2)
+        self.assertEqual(counts["targets_covered_by_one_name_per_initial"], 3)
 
     def test_spelling_and_phrase_controls(self):
         self.assertEqual(measure(reviewed(MSO), dict(SOURCE, locks=["stellar orbits"]),
