@@ -28,7 +28,8 @@ def encode_prose(text: str, tokenizer, *, max_length: int) -> dict:
     return _example(ids, [], max_length)
 
 
-def encode_naming(row: dict, tokenizer, *, max_length: int, disable_thinking: bool = False) -> dict:
+def encode_naming(row: dict, tokenizer, *, max_length: int, disable_thinking: bool = False,
+                  require_verbatim_prompt: bool = False) -> dict:
     """Learn the assistant answer and its terminator, never the generation prompt."""
     messages = row.get("messages") if isinstance(row, dict) else None
     roles = ("system", "user", "assistant")
@@ -43,6 +44,8 @@ def encode_naming(row: dict, tokenizer, *, max_length: int, disable_thinking: bo
     prompt = tokenizer.apply_chat_template(
         messages[:-1], tokenize=False, add_generation_prompt=True, **options,
     )
+    if require_verbatim_prompt and any(m["content"] not in prompt for m in messages[:-1]):
+        raise ValueError("Chat template must preserve the full system and user messages.")
     full = tokenizer.apply_chat_template(
         messages, tokenize=False, add_generation_prompt=False, **options,
     )

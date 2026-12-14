@@ -7,6 +7,7 @@ from pathlib import Path
 from statistics import median
 
 from v2 import NAMING, PROJECTS, digest, evaluation_projects, naming_rows
+from v2_naming import schema_row
 from v2_prose import ReviewedProse
 from v2_tokens import IGNORE, encode_naming, encode_prose
 
@@ -26,11 +27,17 @@ def summarize(examples):
             "over": {str(n): sum(size > n for size in lengths) for n in (512, 1024, 2048, 4096)}}
 
 
-def measure(tokenizer, rows, corpus=None, *, max_length, disable_thinking):
+def measure(tokenizer, rows, corpus=None, *, max_length, disable_thinking, schema_in_text=False):
     result = {"naming_sha256": digest(rows), "max_length": max_length,
-              "disable_thinking": disable_thinking, "naming": summarize(
-                  encode_naming(row, tokenizer, max_length=max_length, disable_thinking=disable_thinking)
-                  for row in rows)}
+              "disable_thinking": disable_thinking}
+    if schema_in_text:
+        if not disable_thinking:
+            raise ValueError("--schema-in-text requires --disable-thinking for the BF16 prompts.")
+        rows = [schema_row(row) for row in rows]
+        result["schema_in_text_sha256"] = digest(rows)
+    result["naming"] = summarize(
+        encode_naming(row, tokenizer, max_length=max_length, disable_thinking=disable_thinking,
+                      require_verbatim_prompt=schema_in_text) for row in rows)
     if corpus is not None:
         result["prose_fingerprints"] = corpus.report
         for split, texts in (("training", corpus.training_texts), ("validation", corpus.validation_texts)):
@@ -48,6 +55,8 @@ def main():
     parser.add_argument("--max-length", type=int, required=True, help="reject longer sequences without clipping")
     parser.add_argument("--disable-thinking", action="store_true",
                         help="pass enable_thinking=False to both chat template calls")
+    parser.add_argument("--schema-in-text", action="store_true",
+                        help="include the full response schema used for BF16 evaluation")
     args = parser.parse_args()
     if args.direct and args.prose is None:
         parser.error("--direct requires --prose.")
@@ -62,7 +71,8 @@ def main():
             parser.error("A fast tokenizer is required to fingerprint the vocabulary.")
         result = measure(tokenizer, naming_rows(args.naming, evaluation_projects(args.projects)),
                          ReviewedProse(args.prose, direct=args.direct) if args.prose else None,
-                         max_length=args.max_length, disable_thinking=args.disable_thinking)
+                         max_length=args.max_length, disable_thinking=args.disable_thinking,
+                         schema_in_text=args.schema_in_text)
         result["tokenizer"] = {
             "class": type(tokenizer).__name__, "transformers": transformers.__version__,
             "template_sha256": digest(tokenizer.chat_template),
