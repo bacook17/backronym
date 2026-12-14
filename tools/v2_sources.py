@@ -6,9 +6,35 @@ from hashlib import sha256
 import json
 from pathlib import Path
 
+from backronym.align import align, matches_constraints
 from backronym.review import _unique_keys
+from backronym.verification import validate
 from v2 import PROJECTS, development_projects, digest, evaluation_projects, load
-from v2_naming import rows_from_cases
+from v2_naming import _request, rows_from_cases
+
+
+def revision_coverage(cases):
+    """Cross-tabulate supplied science labels with mechanical checks on originals."""
+    counts = {
+        label: dict(passed=0, failed_spelling_only=0, failed_wording_only=0, both_failed=0)
+        for label in ("marked_accurate", "marked_inaccurate")
+    }
+    for case in cases:
+        request, original = _request(case["project"])
+        if original is None:
+            continue
+        req = validate(request)
+        spelling = align(req.target, original, req.max_internal) is not None
+        wording = matches_constraints(original, req.locks, req.banned)
+        if spelling and wording:
+            outcome = "passed"
+        elif not spelling and not wording:
+            outcome = "both_failed"
+        else:
+            outcome = "failed_wording_only" if spelling else "failed_spelling_only"
+        label = "marked_accurate" if case["reply"]["original"]["faithful"] else "marked_inaccurate"
+        counts[label][outcome] += 1
+    return counts
 
 
 def inventory(sources, prepared, projects):
@@ -34,7 +60,8 @@ def inventory(sources, prepared, projects):
                    "marked_accurate": sum(item["faithful"] for item in originals),
                    "marked_inaccurate": sum(not item["faithful"] for item in originals),
                    "suggestions": sum(len(case["reply"]["reviews"]) for case in cases)}
-    return {"training_sha256": digest(expected), "sources": groups, "composition": composition}
+    return {"training_sha256": digest(expected), "sources": groups, "composition": composition,
+            "revision_coverage": revision_coverage(cases)}
 
 
 def audit(index, review, evidence):
