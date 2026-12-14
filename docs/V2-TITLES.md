@@ -6,7 +6,7 @@ acronym. A model trained this way would still need separate tests for
 scientific judgment, scoring, and the full response format.
 
 **14 December 2026.** We prepared and checked 250 private examples.
-No naming training has run on them. No teaching targets came from
+No teaching targets came from
 the [30 example conversations](V2-SOURCES.md), model responses or
 editor votes.
 
@@ -61,9 +61,25 @@ whether a model can spot a wrong scientific claim in a well-spelled name.
 Two AI editors also inspected the first 40 cases after shuffling
 this selection. Here the acronym was given. Both judged 38 titles
 scientifically supported and 35 both clear and supported. Both found
-the 19 repairs useful. Preserve the disagreements and investigate the
-unsupported titles before training. A source match alone does not
+the 19 repairs useful. A source match alone does not
 establish suitability for a project brief.
+
+## Selection for the private trial
+
+We set aside all 40 inspected examples, including the disagreements.
+These form an exploratory sample separate from the 12 final projects.
+One AI editor checked each of the remaining 210 titles against its
+abstract. We excluded two overstatements and eight ambiguous titles.
+For example, a title could suggest a detection when the underlying
+project only forecasts detectability.
+
+The resulting **200 training examples** include 99 creations, 101
+missing-word repairs and 89 cases with a locked term. We kept 108
+initials-only cases, 36 allowing one internal letter and 56 allowing
+two. The 198 CC BY and two CC0 records account for 179,814 input
+tokens. Only 1,882 title tokens contribute to the training objective.
+All labels reproduce source wording. No editor reasoning or decision
+is an answer for the model to learn.
 
 ## Recheck title labels
 
