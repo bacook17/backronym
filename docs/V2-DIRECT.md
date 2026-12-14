@@ -6,6 +6,9 @@ astronomy updates directly from arXiv. Two saved responses produced 844
 abstracts with versioned links and credits. These files stay private. No
 paper downloads, training, licensing decision or distribution occurred.
 
+See the [larger direct collection](V2-COLLECTION.md) for the subsequent
+monthly replay and its relationship to this pilot.
+
 ## Capture and scope
 
 We used the [preferred metadata interface](https://info.arxiv.org/help/bulk_data.html).
