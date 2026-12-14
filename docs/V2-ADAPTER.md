@@ -81,7 +81,7 @@ assume bitwise reproducibility across processes. For the larger run,
 record differences in the repeated baseline separately and compare
 the two conditions within the new run.
 
-The next comparison starts again from the unchanged base on all
+The [larger comparison](V2-ASTRONOMY.md) started again from the unchanged base on all
 761 direct training abstracts. This includes the original 19, so the
 two runs are separate comparisons with the same starting point.
 
