@@ -7,9 +7,10 @@ It left the draft pass rate unchanged. Teaching the model to restore or
 propose real paper titles reduced that rate in this small comparison.
 
 **Decision.** Keep these adapters private. Do not scale either training
-recipe yet. Keep the 12 final projects sealed. The next checks ask
-whether the model can spot a wrong scientific claim and whether supplying
-the start of a response helps it spell the target.
+recipe yet. Keep the 12 final projects sealed. [Further checks](V2-DIAGNOSTICS.md) found that
+every model approved all six submissions on separate revision controls.
+Starting a response directly at the title did not improve the number
+of new first drafts that passed the rules.
 
 ## What the user would see
 
