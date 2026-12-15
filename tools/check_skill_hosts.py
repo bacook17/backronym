@@ -67,7 +67,7 @@ class Fixture(BaseHTTPRequestHandler):
         texts = [c["text"] for m in items if m.get("type") == "message"
                  for c in m["content"] if "text" in c]
         loaded = any(server.instructions in text for text in texts)
-        advertised = any("Suggest astronomy project names" in text for text in texts)
+        advertised = any(server.description in text for text in texts)
         results = {m["call_id"]: m["output"] for m in items if m.get("type") == "function_call_output"}
         server.turn.append((advertised, loaded, results))
 
@@ -116,7 +116,11 @@ def check(root, server, host):
     def plugin(*args):
         return run([*flags, "plugin", *args])
 
-    server.instructions = Path("skills/backronym/SKILL.md").read_text().split("---", 2)[-1].strip()
+    _, header, body = Path("skills/backronym/SKILL.md").read_text(encoding="utf-8").split("---", 2)
+    server.description = next(line.removeprefix("description: ") for line in header.splitlines()
+                              if line.startswith("description: "))
+    assert server.description
+    server.instructions = body.strip()
     market = root / "market"
     run([sys.executable, "-ISB", Path("tools/build_skill.py").resolve(), market])
     if host == "claude":
@@ -160,14 +164,20 @@ def check_codex(root, server, flags, run):
     skill, = (root / "codex-home").glob("plugins/cache/backronym-local/backronym/*/skills/backronym/SKILL.md")
     assert skill.read_bytes() == Path("skills/backronym/SKILL.md").read_bytes()
     review = json.loads(Path("examples/review.json").read_text())
+    creation = dict(target="MAP", max_internal=0, proposals=[
+        dict(phrase="Measuring Small Asteroid Periods", precision=4, clarity=4, flair=1),
+        dict(phrase="Measuring Asteroid Periods", precision=4, clarity=4, flair=1),
+    ])
     checker = shlex.quote(str(skill.parent / "scripts/check"))
     server.commands = []
-    for file, data in [("review.json", review), ("locked.json", dict(review, locks=["Noisy Shapes"]))]:
+    for file, data in [("review.json", review), ("locked.json", dict(review, locks=["Noisy Shapes"])),
+                       ("creation.json", creation)]:
         (root / "run" / file).write_text(json.dumps(data))
         server.commands.append(f"{shlex.quote(sys.executable)} -ISB {checker} < {file}")
 
     prompt = ("Check LENS proposed names in review.json with the BACKRONYM checker. "
-              "Check them again with the phrase Noisy Shapes required, using locked.json.")
+              "Check them again with the phrase Noisy Shapes required, using locked.json. "
+              "Separately rank the MAP proposals in creation.json.")
     for prefix in ("", "$backronym ", "$backronym:backronym "):
         server.turn = []
         events = run([*flags, "exec", "-m", "fixture-response", "--ephemeral", "--json",
@@ -179,7 +189,7 @@ def check_codex(root, server, flags, run):
         if prefix != "$backronym:backronym ":
             assert not loaded
             continue
-        assert loaded and len(server.turn) == 3
+        assert loaded and len(server.turn) == 4
         for i, expected in enumerate(([None, 94, 76], [None, 94, None])):
             output = server.turn[i + 1][2][f"call_{i}"]
             assert "Process exited with code 0" in output
@@ -189,6 +199,14 @@ def check_codex(root, server, flags, run):
             if i:
                 assert "Missing required phrase: Noisy Shapes" in rows[2]["issues"]
             print(f"checker {i + 1}: {expected}")
+        output = server.turn[3][2]["call_2"]
+        assert "Process exited with code 0" in output
+        result = json.loads(output.split("Output:\n", 1)[1])
+        assert result["counts"]["shown"] == 2
+        first, second = result["suggestions"]
+        assert first["marked"] == "[M]easuring [A]steroid [P]eriods"
+        assert first["score"] == 94 and second["score"] < first["score"]
+        print("MAP ranked both names, rewarding the more direct spelling.")
 
 
 if __name__ == "__main__":

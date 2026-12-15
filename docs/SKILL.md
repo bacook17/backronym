@@ -28,7 +28,11 @@ claude plugin marketplace add "$PWD/dist/assistant"
 claude plugin install backronym@backronym-local
 ```
 
-Start a fresh session in your chosen host. The Skill appears as `backronym:backronym`. If local plugins are disabled by an administrator, use the [plain instructions](../skills/backronym/SKILL.md) in a permitted session instead.
+Start a fresh session in your chosen host. The Skill appears as `backronym:backronym`.
+For a permitted local session without plugin installation, point the assistant
+to `dist/assistant/plugins/backronym/skills/backronym/SKILL.md` in the build.
+Keep the adjacent `scripts/check` directory with it. The instructions alone
+cannot verify a name.
 
 ## Try it
 
@@ -41,6 +45,21 @@ Type it in the assistant chat, outside your terminal shell.
 | Claude Code | `/backronym:backronym` |
 
 Follow the command with a space and your brief. For example, try this request.
+
+> I'd like to call a project MAP. We measure the rotation periods of asteroids. Please use initials only.
+
+The assistant drafts and assesses up to six names in one batch. The local
+checker verifies spelling and removes repeats. It combines spelling (40%)
+and the assistant's assessment of the name (60%) into a single score.
+One possible answer is **M**easuring **A**steroid **P**eriods. An extra
+content word such as *Small* can lower the score without breaking the
+spelling. The assistant needs local execution and Python 3.10 or newer
+to verify the names. The checker receives no project description.
+
+### Earlier interfaces
+
+For an explicit request with phrase requirements, the older checker keeps
+its stricter initials-only rule and the existing constraint fields.
 
 > Use BACKRONYM to suggest a name for FRIDAY. This Python package fits radio interferometric visibilities using automatic differentiation. Keep “Radio Interferometric Data”, exclude “Fast” and allow one internal letter. Tell me how you checked it.
 
@@ -56,7 +75,19 @@ The Skill should ask “What did your team use ultraviolet spectroscopy to study
 
 ### Test the checker directly
 
-The checker needs only the constraints and draft names. It reads one UTF-8 JSON object from standard input. A nonzero exit signals invalid input. A valid batch with no matches returns an empty candidate list and a message.
+The checker accepts one UTF-8 JSON object on standard input. A nonzero exit
+signals invalid input. For ordinary creation, send the names and integer
+ratings together. A precision rating of zero excludes a name from the results.
+
+```sh
+python3 -ISB dist/assistant/plugins/backronym/skills/backronym/scripts/check <<'JSON'
+{"target":"MAP","max_internal":0,"proposals":[{"phrase":"Measuring Asteroid Periods","precision":4,"clarity":4,"flair":1}]}
+JSON
+```
+
+The response includes the letter mapping, a single score of 94 out of 100
+and counts at each stage. Empty `suggestions` means no name qualified.
+For the legacy spelling check, send raw `candidates` and any constraints.
 
 ```sh
 python3 -ISB dist/assistant/plugins/backronym/skills/backronym/scripts/check <<'JSON'
@@ -114,8 +145,9 @@ unshare --user --map-root-user --net sh -ec 'ip link set dev lo up && python3 -I
 
 [The test](../tools/check_skill_hosts.py) installs and removes the plugin in
 a disposable profile. A local server checks the instructions sent by each
-CLI and returns scripted replies. In Codex the server also requests two
-runs of the installed checker. With [the saved LENS ratings](../examples/review.json)
+CLI and returns scripted replies. In Codex the server also exercises the
+installed checker with a ranked MAP batch and two legacy reviews. With
+[the saved LENS ratings](../examples/review.json)
 the original stayed unscored and the alternatives scored 94 and 76. Requiring
 “Noisy Shapes” excluded the 76-point alternative containing “Noisy Sources”.
 The Claude Code test checks instruction loading only. Neither test measures

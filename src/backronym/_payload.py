@@ -1,10 +1,9 @@
 """Build the exact browser OpenRouter request without accessing credentials or the network."""
 
 import json
-from unicodedata import category
 
 from .types import Request
-from .verification import _text, validate
+from .verification import _text, _unsafe, validate
 
 
 # Keep this contract in sync with web/public/router.js (see tests/test_payload.py).
@@ -14,11 +13,6 @@ MODELS = (
     "google/gemini-3.8-flash",
     "openai/gpt-6.3-astra",
 )
-
-
-def _unsafe(text: str) -> bool:
-    """Reject control sequences and invisible formatting in approval previews."""
-    return any(c not in "\t\n\r" and category(c) in {"Cc", "Cf", "Zl", "Zp"} for c in text)
 
 
 def _instructions(target: str, reviewing: bool) -> str:

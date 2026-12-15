@@ -20,7 +20,9 @@ These stages describe responsibilities. V1 can combine drafting and review
 in one frontier request. In the V2a experiment a local astronomy adapter
 handles optional vocabulary and evaluation. A frontier model drafts the names.
 V2b replaces just the drafting step with a separate local adapter trained
-to write project names. The public V1 site and Skill are unchanged.
+to write project names. In this branch the [assistant Skill](SKILL.md)
+shares the same spelling, duplicate handling, scoring and ranking code.
+The public V1 site and previously installed copies are unchanged.
 
 Extra words are allowed in this creation workflow, even at zero internal
 letters. Skipping a content word lowers the spelling score. Skipping a

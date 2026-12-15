@@ -1,6 +1,9 @@
 # Would you put this name on a paper?
 
-Ask [the Skill](SKILL.md) to score an existing expansion and suggest revisions. Or ask it to start with a target and a brief, then score its best ideas. It uses the assistant in your session. It presents one ranked list with a single score and a short explanation per suggestion.
+Give [the Skill](SKILL.md) a target and a brief. Your assistant proposes
+names and assesses the science. The checker returns a ranked list with
+one score per name. When you explicitly ask to review an existing
+expansion, the assistant also gives a short explanation.
 
 > Score and improve LENS, “Learning to Estimate Noisy Shapes.” We're training a network to estimate galaxy ellipticities from noisy shapes for weak lensing. Use initials only.
 
@@ -13,10 +16,10 @@ The original names the noisy input as the quantity being inferred. A revision co
 
 The following details are for developers and reproducible tests. The Skill keeps intermediate values internal.
 
-1. **Check the constraints.** Python looks for the best legal spelling in the whole expansion. It also checks required and excluded phrases. A failure blocks the overall score.
+1. **Check the constraints.** Python looks for the best legal spelling in the whole expansion. In the creation workflow, extra content words can be skipped even with initials only. Older spelling and review requests keep their original rules for phrase constraints and strict initials.
 2. **Read the science.** Make one judgment about fit to the brief. General descriptions and ordinary paraphrases can work. Reflect vagueness in precision. Exclude material mismatches and invented claims. The code cannot tell if the reviewer misunderstood a paper.
 3. **Score the spelling.** A clean initials match scores 100. The [aligner](../src/backronym/align.py) charges 4 per internal letter, 5 plus the gap length for a jump within or into a word, and 30 per skipped content word. Connectors can be skipped for free. For a target of length *n*, the score is `round(100 × 5n / (5n + cost))`. For example, entering Python at Y costs 10 and gives FRIDAY 75. This scale halves the score at an average cost of five per letter. It measures the fit to this expansion, independent of draft order. It says nothing about whether FRIDAY itself is a memorable word.
-4. **Score the name.** A reviewer supplies precision (0–4), clarity (0–4) and flair (0–2). Multiply the sum by ten. Favor specific science, natural wording and an apt turn of phrase. Point out the words behind the judgment.
+4. **Score the name.** A reviewer supplies precision (0–4), clarity (0–4) and flair (0–2). In a creation batch, zero precision excludes the name. The earlier review format uses `faithful: false` for exclusion and permits zero precision for a generic but supported name. For accepted names, multiply the sum by ten. Favor specific science, natural wording and an apt turn of phrase.
 5. **Combine the scores.** The Skill uses 40% spelling and 60% name, rounded to a whole number. These weights and scales are starting points. A three-point difference between two model ratings may be meaningless.
 
 ## Replay a review

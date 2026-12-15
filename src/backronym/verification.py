@@ -2,9 +2,23 @@
 
 from dataclasses import replace
 import re
+from unicodedata import category
 
 from .align import align, matches_constraints
 from .types import Candidate, Request, Result
+
+
+def _unsafe(text: str) -> bool:
+    """Reject control sequences and invisible formatting in requests."""
+    return any(c not in "\t\n\r" and category(c) in {"Cc", "Cf", "Zl", "Zp"} for c in text)
+
+
+def has_control_tokens(text: str) -> bool:
+    """Recognize Qwen's chat, reasoning and tool delimiters in untrusted text."""
+    return any(marker in text for marker in (
+        "<|", "<think>", "</think>", "<tool_call>", "</tool_call>",
+        "<tool_response>", "</tool_response>",
+    ))
 
 
 def _text(value: str, name: str, limit: int) -> str:
