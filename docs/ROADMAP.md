@@ -15,9 +15,11 @@ See the [V1 verification record](V1-CHECKS.md) for results and the remaining rea
 - [ ] Verify fresh live creation results and cost controls across interfaces.
 - [x] [Prepare V2 inputs and first-attempt comparisons](V2.md) separately from V1.
 - [x] Add the [V2a creation workflow](V2-CREATION.md) for optional local astronomy vocabulary, a frontier generation request and local evaluation.
-- [ ] Compare name quality with and without vocabulary hints on the same briefs.
-- [ ] V2b uses a separate task-trained local generator with the same spelling checks and astronomy evaluation.
-- [ ] Compare the first offline demo with the unchanged local model and frontier generation. Save repair, required phrases and exclusions for V3 or later.
+- [x] Compare hybrid names with and without vocabulary hints on the same briefs using independent assistant batches and local astronomy review. Keep hints off by default.
+- [x] Add [offline V2b creation](V2-CREATION.md#run-entirely-offline) using the same spelling checks and astronomy evaluation.
+- [ ] Improve the task adapter on fresh briefs before considering any model release.
+- [x] Compare the first offline demo with the unchanged local model and independent assistant generation.
+- [ ] Repeat with the new spelling-guided search on fresh briefs. Keep repair, required phrases and exclusions for V3 or later.
 
 ## First offline prototype
 

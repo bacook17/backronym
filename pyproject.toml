@@ -23,3 +23,4 @@ backronym = ["static/*", "*.json", "*.txt", "*.md"]
 
 [project.optional-dependencies]
 local = ["llama-cpp-python>=0.3,<0.4"]
+v2 = ["llama-cpp-python==0.3.38", "numpy>=1.23"]
