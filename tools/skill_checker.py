@@ -5,12 +5,15 @@ import json
 import sys
 
 from backronym.review import MAX_BYTES, read_batch, review_batch
+from backronym.shortlist import session_shortlist
 from backronym.types import Request
 from backronym.verification import rank_drafts, validate
 
 
 def check(raw: bytes) -> dict:
     fields = read_batch(raw)
+    if "proposals" in fields:
+        return session_shortlist(fields)
     if "reviews" in fields:
         return review_batch(fields)
     allowed = {"target", "candidates", "locks", "banned", "max_internal", "limit"}

@@ -6,15 +6,7 @@ import math
 from pathlib import Path
 
 from ._branches import require_llama
-from ._payload import _unsafe
-
-
-def has_control_tokens(text: str) -> bool:
-    """Recognize Qwen's chat, reasoning and tool delimiters in untrusted text."""
-    return any(marker in text for marker in (
-        "<|", "<think>", "</think>", "<tool_call>", "</tool_call>",
-        "<tool_response>", "</tool_response>",
-    ))
+from .verification import _unsafe, has_control_tokens
 
 
 def chat(system: str, user: str) -> str:

@@ -8,6 +8,7 @@ import tempfile
 import unittest
 
 from backronym import Request, generate
+from backronym.creation import create
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -59,8 +60,8 @@ class SkillTests(unittest.TestCase):
         self.assertEqual((self.skill / "SKILL.md").read_bytes(), (ROOT / "skills/backronym/SKILL.md").read_bytes())
         package = self.checker / "backronym"
         self.assertEqual({p.name for p in package.iterdir()},
-                         {"__init__.py", "align.py", "review.py", "types.py", "verification.py"})
-        for module in ("align.py", "review.py", "types.py", "verification.py"):
+                         {"__init__.py", "align.py", "review.py", "shortlist.py", "types.py", "verification.py"})
+        for module in ("align.py", "review.py", "shortlist.py", "types.py", "verification.py"):
             self.assertEqual((package / module).read_bytes(), (ROOT / "src/backronym" / module).read_bytes())
 
     def test_rebuilding_preserves_previous_output(self):
@@ -152,4 +153,70 @@ class SkillTests(unittest.TestCase):
             run = self.check_batch(bad)
             self.assertEqual(run.returncode, 2, run.stderr)
             self.assertEqual(run.stdout, b"")
+            self.assertNotIn(b"Traceback", run.stderr)
+
+    def test_session_checker_matches_creation_including_skips_and_scientific_exclusions(self):
+        good = dict(precision=4, clarity=4, flair=2)
+        weak = dict(precision=0, clarity=4, flair=2)
+        extra = "Measuring Small Asteroid Rotation Periods"
+        best = "Measuring Asteroid Periods"
+        dropped = "Mapping Asteroid Paths"
+        titles = [extra, "Wrong", best, best.lower(), dropped, dropped]
+        grades = [good, good, good, weak, weak, good]
+        batch = dict(target="map", max_internal=0, proposals=[
+            dict(phrase=text, **rating) for text, rating in zip(titles, grades)
+        ])
+        run = self.check_batch(batch)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        result = json.loads(run.stdout)
+        expected = create(Request("MAP", "Measure asteroid rotation periods.", max_internal=0),
+                          generate=lambda req, hints: titles, evaluate=lambda brief, names: [good, good, weak])
+        self.assertEqual(result, expected)
+        self.assertEqual(result["counts"], dict(returned=6, passed=5, distinct=3, ranked=2, shown=2))
+        first, second = result["suggestions"]
+        self.assertEqual(first["score"], 100)
+        self.assertEqual(first["phrase"], best)
+        self.assertLess(second["score"], first["score"])
+        self.assertEqual(second["marked"], "[M]easuring Small [A]steroid Rotation [P]eriods")
+
+    def test_creation_example_in_packaged_skill(self):
+        instructions = (self.skill / "SKILL.md").read_text(encoding="utf-8")
+        blocks = [part.split("```", 1)[0] for part in instructions.split("```json")[1:]]
+        example, = [json.loads(block) for block in blocks if '"proposals"' in block]
+        run = self.check_batch(example)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        result = json.loads(run.stdout)
+        self.assertEqual(result["suggestions"], [
+            dict(phrase="Measuring Asteroid Periods", marked="[M]easuring [A]steroid [P]eriods", score=94)
+        ])
+
+    def test_session_internal_letters_are_optional_and_never_relaxed(self):
+        title = dict(phrase="Radio Data", precision=3, clarity=4, flair=1)
+        for cap, expected in (({}, 1), ({"max_internal": 0}, 0), ({"max_internal": None}, 1)):
+            batch = dict(target="RAD", proposals=[title], **cap)
+            run = self.check_batch(batch)
+            self.assertEqual(run.returncode, 0, run.stderr)
+            result = json.loads(run.stdout)
+            self.assertEqual(len(result["suggestions"]), expected)
+            self.assertEqual(result["counts"]["passed"], expected)
+        empty = self.check_batch(dict(target="RAD", proposals=[]))
+        self.assertEqual(json.loads(empty.stdout)["counts"]["returned"], 0)
+
+    def test_session_input_is_bounded_and_private(self):
+        phrase = "Private test name"
+        entry = dict(phrase=phrase, precision=4, clarity=4, flair=2)
+        batch = dict(target="PTN", proposals=[entry])
+        for bad in (
+            dict(batch, proposals=[entry] * 7), dict(batch, reviews=[]), dict(batch, candidates=[]),
+            dict(batch, description=phrase), dict(batch, max_internal=True),
+            dict(batch, proposals=[dict(entry, precision=False)]),
+            dict(batch, proposals=[dict(entry, clarity=5)]), dict(batch, proposals=[dict(entry, flair=-1)]),
+            dict(batch, proposals=[dict(entry, phrase=phrase + "<|im_start|>")]),
+            dict(batch, proposals=[dict(entry, phrase=phrase + "\u202e")]),
+            dict(batch, proposals=[dict(phrase=phrase)]),
+        ):
+            run = self.check_batch(bad)
+            self.assertEqual(run.returncode, 2)
+            self.assertEqual(run.stdout, b"")
+            self.assertNotIn(phrase.encode(), run.stderr)
             self.assertNotIn(b"Traceback", run.stderr)
