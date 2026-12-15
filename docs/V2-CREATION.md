@@ -19,7 +19,7 @@ name. A good demo can have fewer than five answers. If none qualify, it says so.
 These stages describe responsibilities. V1 can combine drafting and review
 in one frontier request. In the V2a experiment a local astronomy adapter
 handles optional vocabulary and evaluation. A frontier model drafts the names.
-V2b will replace just the drafting step with a separate local adapter trained
+V2b replaces just the drafting step with a separate local adapter trained
 to write project names. The public V1 site and Skill are unchanged.
 
 Extra words are allowed in this creation workflow, even at zero internal
@@ -33,6 +33,83 @@ requirements and exclusions for V3. Keep concept expansion off by default
 until it consistently improves names. Work on editing existing names and
 reusing vocabulary is outside this experiment.
 
+## Run entirely offline
+
+The experimental Python command can run from a local bundle. Use a trusted
+copy of all four files in one folder. The astronomy and generation adapters
+must match the same Qwen3 base and chat template. Model files and the word
+inventory are separate from the software. There is no public model download
+yet.
+
+| File | Purpose |
+| --- | --- |
+| `base.gguf` | Base Qwen3 language model |
+| `astro.gguf` | Astronomy adapter for optional vocabulary and evaluation |
+| `generator.gguf` | Independently trained adapter for drafting names |
+| `vocabulary.npz` | Learned word associations for the generator |
+
+Install the experimental `v2` extra and give the command the folder path.
+It pins llama-cpp-python 0.3.38 because the decoder uses its native batch and
+context APIs. An ordinary V1 installation stays unchanged. Install dependencies
+and obtain the trusted files before disconnecting. Creation itself needs no
+credentials. Missing files and inference errors never trigger a remote request.
+
+```sh
+python -m pip install '.[v2]'
+python -m backronym.creator MAP 'We measure asteroid rotation periods.' \
+  --local /path/to/bundle --max-internal 0
+```
+
+For an unpublished project, use `-` to read the brief from standard input.
+This keeps it out of command arguments and shell history.
+
+```sh
+python -m backronym.creator MAP - --local /path/to/bundle < brief.txt
+```
+
+## How offline writing works
+
+The local writer reads the science brief. The search algorithm receives the
+acronym and the spelling budget. It tracks up to six possible beginnings of
+a name in parallel, using the writer's probability of each next token. It
+checks how much of the acronym a word could spell before choosing which
+paths to keep. A low-probability word stays costly even if it is the only
+word that fits. The same model can finish a noun phrase after spelling the
+last letter.
+
+The search uses the project's own words, familiar terms for naming projects
+and related words from a local astronomy vocabulary. It explores the first
+five letters of a word and at most two internal letters in total, even when
+the supplied limit is higher. It can skip one to three content words,
+depending on the acronym length. The shared validator independently finds
+the best alignment using the user's actual budget.
+
+A batch returns up to three completed names for validation. The number of
+drafts counts these names, excluding partial paths explored inside the search.
+All three drafts can spell the acronym and still be scientifically wrong.
+Expect fewer options for difficult targets and occasional near-duplicates.
+
+The vocabulary file stores plain NumPy arrays. Each lower-case ASCII entry
+in `words` has one row in the word-topic matrix `factors` and one positive
+number in each of `idf`, `norms` and `counts`. Project words contribute
+inverse-document-frequency-weighted vectors. Their sum scores related
+words by dot product divided by the corresponding entry in `norms`. Counts
+supply a frequency ordering when the brief has no recognized word.
+No source abstracts are needed for inference.
+
+## How local review works
+
+The astronomy model sees the original brief and one quoted name at a time.
+It compares the likelihood of “Yes” and “No” to a question about scientific
+fit. If “No” is at least as likely, the name drops out. For a positive
+answer, the difference in support supplies a rough precision score. The model's
+expectation of the closing quotation mark estimates whether the wording
+sounds complete. A final choice in the same sequence supplies a flair score.
+The three estimates feed the same ranking formula as the assistant checks.
+
+A high score can still reward awkward wording or an invented observation.
+Use the output as a shortlist and check the science.
+
 ## Try the hybrid command
 
 Use Python 3.10 or newer and a local Qwen3 base GGUF with its matching
@@ -40,7 +117,7 @@ astronomy LoRA GGUF. Both files must already exist. This repository
 provides the code only. The model uses local CPU inference.
 
 ```sh
-python -m pip install '.[local]'
+python -m pip install '.[v2]'
 python -m backronym.creator MAP 'We measure asteroid rotation periods.' \
   --model /path/to/qwen3.gguf --astro /path/to/astronomy.gguf \
   --frontier openai/gpt-5.4-mini --max-internal 0
@@ -64,7 +141,15 @@ distinct name is evaluated.
 ## Verify the workflow without a key or weights
 
 ```sh
-python -m unittest discover -s tests -p test_creation.py
+python -m unittest discover -s tests -p 'test*creation.py'
+```
+
+To test the search and the optional native bindings with fake inputs, run
+these additional checks from the checkout.
+
+```sh
+python -m unittest discover -s tests -p 'test_guided.py'
+python -m unittest discover -s tests -p 'test_v2_branches.py'
 ```
 
 The tests supply fake responses to exercise the real request preview,

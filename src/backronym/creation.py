@@ -5,6 +5,7 @@ from collections.abc import Callable
 from ._payload import _object, _unsafe, provider_request
 from ._transport import HostedError, post_completion
 from .align import align
+from .astro import has_control_tokens
 from .hosted import _completion
 from .review import _review
 from .types import Request
@@ -16,7 +17,7 @@ def specification(request: Request) -> Request:
     req = validate(request)
     if req.locks or req.banned or req.observed_object is not None:
         raise ValueError("Use only the acronym, brief and spelling setting for creation.")
-    if _unsafe(request.description) or "<|" in req.description:
+    if _unsafe(request.description) or has_control_tokens(req.description):
         raise ValueError("Remove control characters or model tokens from the project.")
     return req
 
@@ -29,7 +30,7 @@ def frontier_payload(request: Request, hints: tuple[str, ...], model: str) -> st
         raise ValueError("Provide up to six short vocabulary hints.")
     if hints:
         clean = [_text(h, "Hint", 64) for h in hints]
-        if any(_unsafe(h) or "<|" in h for h in hints):
+        if any(_unsafe(h) or has_control_tokens(h) for h in hints):
             raise ValueError("Remove control characters or model tokens from vocabulary hints.")
         project["optional_vocabulary"] = clean
     system = (
@@ -80,7 +81,7 @@ def validate_names(req: Request, drafts: list) -> tuple[int, tuple[str, ...]]:
             phrase = _text(raw, "Name", 256)
         except ValueError:
             continue
-        if _unsafe(raw) or "<|" in phrase:
+        if _unsafe(raw) or has_control_tokens(phrase):
             continue
         if align(req.target, phrase, req.max_internal, allow_skips=True):
             passed += 1
