@@ -105,3 +105,31 @@ matching record and evidence file. The checker cannot interpret a grant,
 authenticate a reviewer or authorize training. Ben retains that decision.
 The audit prints only hashes, counts and review status. It leaves existing
 preparation and testing commands available for development.
+
+## Which revisions require a scientific judgment?
+
+The source audit reports `revision_coverage` for the submitted names.
+It counts originals marked accurate and inaccurate separately, using
+the supplied `faithful` flag. Within each group the four counts add up
+to the number of originals. Generation requests and replacement titles
+are excluded.
+
+| Count | What happened to the submitted name |
+| --- | --- |
+| `passed` | Spells the acronym and respects every wording constraint |
+| `failed_spelling_only` | Violates spelling or the internal-letter limit |
+| `failed_wording_only` | Omits a required phrase or uses an excluded term |
+| `both_failed` | Fails both checks |
+
+For example, the [public MOON exercise](../examples/v2/naming.json)
+uses the right initials and includes “Orion Nebula.” The project maps
+outflows, while the submitted name says orbits. It counts under
+`marked_inaccurate.passed`. The PAIR original contains a banned term
+and counts under `marked_inaccurate.failed_wording_only`.
+
+When selecting examples, look for accurate and inaccurate originals
+that both pass the rules. Otherwise a spelling failure or a banned
+term might give away the intended judgment. These counts cannot
+establish that the supplied labels are correct or that the examples
+have permission for training. Permission checks and exit codes stay
+the same.

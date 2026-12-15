@@ -60,6 +60,42 @@ class SourceTest(unittest.TestCase):
             self.assertEqual(report["counts"]["documented"], 4)
             self.assertTrue(report["review_needed"])
 
+    def test_science_and_constraints_are_independent(self):
+        cases = v2.load(v2.NAMING)
+        example = next(c for c in cases if c["project"]["target"] == "PAIR")
+        fixture = []
+        for phrase in ("Pulsar Ages Inferred from Radiation", "Pulsar Ages",
+                       "Pulsar Ages Inferred from Redshifts", "Pulsar Redshifts"):
+            for faithful in (True, False):
+                case = deepcopy(example)
+                case["project"]["original"] = phrase
+                case["reply"]["original"]["faithful"] = faithful
+                fixture.append(case)
+        original = deepcopy(fixture)
+        counts = sources.revision_coverage(fixture + cases[:3])
+        self.assertEqual(fixture, original)
+        for label in ("marked_accurate", "marked_inaccurate"):
+            self.assertEqual(counts[label], dict(passed=1, failed_spelling_only=1,
+                                                failed_wording_only=1, both_failed=1))
+        self.assertNotIn("Pulsar", str(counts))
+
+    def test_coverage_respects_spelling_budget_and_locks(self):
+        case = deepcopy(v2.load(v2.NAMING)[1])
+        case["project"]["original"] = "Stellar Kinematics in Python"
+        case["reply"]["original"] = dict(case["reply"]["reviews"][0])
+        del case["reply"]["original"]["phrase"]
+        for budget, locks, bucket in (
+            (1, ["Python"], "passed"),
+            (0, ["Python"], "failed_spelling_only"),
+            (1, ["Stellar Motion"], "failed_wording_only"),
+            (0, ["Stellar Motion"], "both_failed"),
+        ):
+            with self.subTest(budget=budget, locks=locks):
+                case["project"].update(max_internal=budget, locks=locks)
+                result = sources.revision_coverage([case])
+                self.assertEqual(result["marked_accurate"][bucket], 1)
+                self.assertEqual(sum(result["marked_inaccurate"].values()), 0)
+
     def test_reject_mixed_sources_tampering_or_leakage(self):
         for inputs in ([], self.inputs[:1], self.inputs[::-1], self.inputs * 2):
             with self.assertRaises(ValueError):
@@ -93,6 +129,10 @@ class SourceTest(unittest.TestCase):
             sources.main()
         self.assertEqual(status.exception.code, 3)
         self.assertEqual(json.loads(out.getvalue())["counts"]["pending"], 6)
+        coverage = json.loads(out.getvalue())["revision_coverage"]
+        self.assertEqual(sum(coverage["marked_accurate"].values()), 1)
+        self.assertEqual(sum(coverage["marked_inaccurate"].values()), 2)
+        self.assertEqual(coverage["marked_inaccurate"]["failed_wording_only"], 1)
         for text in ("null", '{"secret": "value"}', 'invalid'):
             self.note.write_text(text, encoding="utf-8")
             with patch.object(sys, "argv", args + ["--review", str(self.note)]), \
