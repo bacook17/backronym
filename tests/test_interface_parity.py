@@ -14,10 +14,29 @@ import unittest
 
 from backronym import Request, hosted
 from backronym.review import review_batch
+from backronym.shortlist import session_shortlist
 
 
 ROOT = Path(__file__).resolve().parents[1]
 BROWSER = ROOT / "web/tests/parity.cjs"
+
+
+def creation():
+    """Equivalent assistant and provider judgments for a new project."""
+    proposals = [
+        dict(phrase=phrase, precision=precision, clarity=4, flair=2)
+        for phrase, precision in [
+            ("Measuring Small Asteroid Rotation Periods", 4),
+            ("Measurements of Asteroid Periods", 4),
+            ("Measurements of Asteroid Periods Photometrically", 4),
+            ("Measuring Asteroid Spin", 4),  # P is internal.
+            ("Measurements of Asteroid Periods", 1),
+            ("Monitoring Asteroid Positions", 0),
+        ]
+    ]
+    reviews = [dict(item, faithful=item["precision"] > 0) for item in proposals]
+    fields = dict(target="MAP", max_internal=0)
+    return session_shortlist(dict(fields, proposals=proposals)), dict(fields, reviews=reviews)
 
 
 def cases():
@@ -61,6 +80,17 @@ def replay_hosted(payload, review):
 
 
 class InterfaceParityTests(unittest.TestCase):
+    def test_initials_only_creation_matches_skill(self):
+        skill, payload = creation()
+        hosted_result = replay_hosted(payload, False)
+        self.assertEqual(skill["counts"], dict(returned=6, passed=5, distinct=4, ranked=3, shown=3))
+        self.assertEqual([row["score"] for row in skill["suggestions"]], [100, 73, 68])
+        self.assertEqual(hosted_result["counts"], skill["counts"])
+        self.assertEqual(
+            [(s["marked"], s["score"]) for s in hosted_result["suggestions"]],
+            [(s["marked"], s["score"]) for s in skill["suggestions"]],
+        )
+
     def test_packaged_checker_matches_library(self):
         with tempfile.TemporaryDirectory() as directory:
             market = Path(directory) / "market"
@@ -110,9 +140,14 @@ class InterfaceParityTests(unittest.TestCase):
 
         fixtures = list(cases())
         inputs = [dict(payload=payload, review=review) for payload, _, review in fixtures]
+        skill, creation_payload = creation()
+        inputs.append(dict(payload=creation_payload, review=False))
         actual = json.loads(subprocess.check_output(
             [node, str(BROWSER)], input=json.dumps(inputs).encode(), timeout=45,
         ))
+        created = actual.pop()
+        self.assertEqual(created["counts"], skill["counts"])
+        self.assertEqual(created["display"], [[s["marked"], s["score"]] for s in skill["suggestions"]])
         for (payload, accepted, review), page in zip(fixtures, actual, strict=True):
             with self.subTest(target=payload["target"]):
                 rows = review_batch(payload)["reviews"]

@@ -126,6 +126,14 @@ The first implementation was divided across six GPT-6.2 Sol agents in separate G
 
 ## 5. How the engine makes a decision
 
+For ordinary new names on this branch, use the [creation rules](V2-CREATION.md).
+The Skill, OpenRouter command, browser and local V2 writer can all skip
+extra content words with a penalty at zero internal letters. Run
+`python -m unittest discover -s tests -p test_interface_parity.py` with
+the [browser test dependencies](../web/README.md) to check the MAP example
+across the assistant, simulated provider and browser. The rules below
+describe the older template generator.
+
 1. Normalize the request. Targets currently contain 2–16 ASCII letters. Descriptions are limited to 12,000 characters. The caller may set up to 12 locks and 12 exclusions, an internal-letter limit, and a shortlist size of 1–10. The default is five results with one internal letter allowed.
 2. Choose one draft source. The default uses local rules. Explicit `model_path` selects direct GGUF drafting. Explicit `terms_model_path` combines offline drafts with suggestions assembled from model-extracted terms. Explicit `answers` imports JSON. Failures do not trigger a silent switch to another provider. Reject oversized or malformed candidate text and check each complete locked or banned phrase.
 3. Align the letters in order, starting at the first word's initial. At zero, each content word must supply its initial. Common connectors such as “of” may contribute or be skipped. A positive limit also permits skipping content words. Hyphens separate words. The unlimited mode still requires ordered letters and the first initial.
