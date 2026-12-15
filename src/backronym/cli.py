@@ -161,9 +161,13 @@ def _confirm_openrouter(payload: str) -> bool:
     if "original" in project:
         details.append(f"Original   {excerpt(project['original'])}")
     for label, field in (("Keep", "locks"), ("Exclude", "banned")):
-        if project[field]:
+        if project.get(field):
             phrases = ", ".join(json.dumps(term, ensure_ascii=False) for term in project[field])
             details.append(f"{label:<11}{excerpt(phrases)}")
+    if "optional_vocabulary" in project:
+        details.append("Vocabulary " + excerpt(", ".join(project["optional_vocabulary"])))
+    fields = ("target, brief, phrase constraints and any original name"
+              if "locks" in project else "target, brief, spelling setting and any vocabulary hints")
     print(
         "Exact OpenRouter request",
         payload,
@@ -173,8 +177,8 @@ def _confirm_openrouter(payload: str) -> bool:
         f"Spelling   {spelling}",
         f"Output     Up to {body['max_tokens']:,} tokens",
         "",
-        "OpenRouter and its provider will receive the target, brief, phrase constraints "
-        "and any original name. Your account may be charged for one request.",
+        f"OpenRouter and its provider will receive the {fields}. "
+        "Your account may be charged for one request.",
         "Type SEND to submit this request, or press Enter to cancel.",
         sep="\n", file=sys.stderr, flush=True,
     )

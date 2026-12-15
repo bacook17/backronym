@@ -42,7 +42,7 @@ def _points(value: int, field: str, maximum: int) -> int:
     return value
 
 
-def _review(req: Request, draft: dict, weight: int) -> dict:
+def _review(req: Request, draft: dict, weight: int, *, allow_skips: bool = False) -> dict:
     if not isinstance(draft, dict) or "phrase" not in draft:
         raise ValueError("Each review needs a phrase.")
     phrase = _text(draft["phrase"], "Phrase", 256)
@@ -64,7 +64,7 @@ def _review(req: Request, draft: dict, weight: int) -> dict:
         if not matches_constraints(phrase, (), (term,)):
             issues.append(f"Contains excluded phrase: {term}")
 
-    match = align(req.target, phrase, req.max_internal)
+    match = align(req.target, phrase, req.max_internal, allow_skips=allow_skips)
     spelling = marked = internal = None
     if match is None:
         relaxed = align(req.target, phrase, fewest_internal=True)

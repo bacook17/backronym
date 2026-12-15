@@ -12,9 +12,12 @@ See the [V1 verification record](V1-CHECKS.md) for results and the remaining rea
 - [x] Track mechanical acceptance, duplicate drafts and shortlist limits separately.
 - [x] Evaluate [scientific usefulness on four new fictional projects](HOSTED-EXAMPLES.md#would-an-editor-keep-the-top-name) with and without required phrases in assistant simulations.
 - [x] Compare scoring, letter highlights and phrase rules in the Skill, website and Python package on fixed drafts.
-- [ ] Verify fresh live results, cost controls and revision quality across interfaces.
+- [ ] Verify fresh live creation results and cost controls across interfaces.
 - [x] [Prepare V2 inputs and first-attempt comparisons](V2.md) separately from V1.
-- [ ] V2 separates adapting to astronomy language from learning to propose and edit names. Compare each against the same frontier examples before committing to any architecture.
+- [x] Add the [V2a creation workflow](V2-CREATION.md) for optional local astronomy vocabulary, a frontier generation request and local evaluation.
+- [ ] Compare name quality with and without vocabulary hints on the same briefs.
+- [ ] V2b uses a separate task-trained local generator with the same spelling checks and astronomy evaluation.
+- [ ] Compare the first offline demo with the unchanged local model and frontier generation. Save repair, required phrases and exclusions for V3 or later.
 
 ## First offline prototype
 
