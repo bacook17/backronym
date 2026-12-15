@@ -25,7 +25,8 @@ def _cheaper(best: _Path | None, candidate: _Path) -> _Path:
 
 
 def align(
-    target: str, phrase: str, max_internal: int | None = None, *, fewest_internal: bool = False
+    target: str, phrase: str, max_internal: int | None = None, *,
+    fewest_internal: bool = False, allow_skips: bool = False,
 ) -> Alignment | None:
     """Find the lowest-cost ordered spelling of a 2–16 letter ASCII target.
 
@@ -37,7 +38,8 @@ def align(
     unselected connectors (such as "and", "of", and "for") are free. Suffixes
     of selected words are free.
 
-    A zero budget requires all content words to contribute their initial.
+    At zero internal letters, the legacy policy requires every content initial.
+    With allow_skips=True, skipped words always cost points instead.
     None removes the internal-letter limit. Ties favor fewer internal
     letters and then earlier offsets. For relaxation hints, fewest_internal
     prioritizes the number of internal letters over cost. Return None for invalid targets,
@@ -53,7 +55,7 @@ def align(
         return None
 
     budget = len(target) - 1 if max_internal is None else max_internal
-    initials_only = budget == 0
+    require_all = budget == 0 and not allow_skips
     skip_prefix = [0]
     for word in words:
         skip_cost = 0 if word.group().casefold() in _CONNECTORS else _SKIP_COST
@@ -69,7 +71,7 @@ def align(
                 start, end = word.span()
                 skipped_before, skipped_through = skip_prefix[index : index + 2]
                 after_word = earlier_words
-                if initials_only and skipped_before != skipped_through:
+                if require_all and skipped_before != skipped_through:
                     after_word = None
 
                 # Store minima with the predecessor's offset or prefix cost
@@ -120,7 +122,7 @@ def align(
     best_result: tuple[int, int, tuple[int, ...]] | None = None
     for index, word in enumerate(words):
         trailing_cost = skip_prefix[-1] - skip_prefix[index + 1]
-        if initials_only and trailing_cost:
+        if require_all and trailing_cost:
             continue
         for used, endings in paths.items():
             for position in range(*word.span()):

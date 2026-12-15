@@ -2,13 +2,15 @@
 
 **Owner** · B. A. Cook (Ben Cook, `bacook17`)
 
-**Snapshot** · 14 December 2026 · Python prototype `0.1.0.dev1` · [GitHub repository](https://github.com/bacook17/backronym)
+**Snapshot** · 15 December 2026 · Python prototype `0.1.0.dev1` · [GitHub repository](https://github.com/bacook17/backronym)
 
 **Working expansion** · **B**uilding **A**cronyms from **C**ontext and **K**eywords — **R**everse **O**ptimization of **N**ames for **Y**ou and **M**e
 
 An astronomer has a name in mind before the project has a formal title. They want to call their new code **FRIDAY**. They know exactly what the code does. They need a few expansions that describe the work so naturally that a collaborator would be happy putting one in the abstract.
 
 **Build that naming tool.** Give the astronomer control over the words they care about and how far to bend the spelling. Let them try it immediately on the web and use it privately on a laptop. The longer-term goal is a downloadable, open-weight model fluent in the language of astrophysics, accompanied by a polished Python package and a short, memorable arXiv software paper.
+
+**Current direction, 15 December.** Focus on creating new names. Start with the [six-stage workflow](V2-CREATION.md). Use the local astronomy model for optional vocabulary and evaluation, with a frontier model drafting one batch. Then substitute a separately trained local generator. Prioritize a usable demo even if it trails the frontier model. Keep training data, model files and private runs out of Git. Keep the final 12 cases sealed. The earlier experiments below are history.
 
 **V2 branch, 14 December.** Keep V2 separate from main. Ben approved staged Qwen3-1.7B training with a revised $50 total ceiling. The [19-abstract test](V2-ADAPTER.md) and [761-abstract run](V2-ASTRONOMY.md) both started with unchanged weights and cost $0. On the same 83 validation abstracts, perplexity fell 1.91% and 15.64% respectively. This measures language prediction. The [four-way naming comparison](V2-NAMING.md) found no local title that both AI editors would use as written. Hold off on expanding to the [46,588 training passages](V2-COLLECTION.md), which include these 761. The [training plan](V2-PILOT.md#what-happens-after-the-first-19-abstracts) specifies the comparisons and scale limits. Keep the 12 final projects sealed.
 
