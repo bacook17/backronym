@@ -65,6 +65,39 @@ It reports only counts, lengths and fingerprints. The prose option checks the
 original split and both credit files before measuring either partition.
 No tokens are written out.
 
+### Include the instructions the local model actually saw
+
+The [four-way BF16 comparison](V2-NAMING.md) appended the response
+schema to the system message. The ordinary example file omits that
+extra instruction. Measure its cost before sizing a future experiment
+with complete replies. Use the same local tokenizer as above.
+
+```sh
+python tools/v2_preflight.py data/preflight-tokenizer --max-length 4096 \
+  --disable-thinking --schema-in-text
+```
+
+This option requires thinking disabled. It adds the creation or
+revision schema to a copy of each prompt, checks that the chat template
+retains both messages and excludes the whole prompt from the target
+labels. The ordinary source fingerprint stays in `naming_sha256`.
+The additional `schema_in_text_sha256` covers the transformed
+conversations. This check leaves sources and weights unchanged.
+
+With the pinned 1.7B tokenizer, all six public evaluation inputs matched
+the recorded prompt token IDs. For the six public teaching fixtures,
+total input length increased from 4,441 to 5,629 tokens. The longest
+grew from 779 to 1,027. All 435 answer and terminator tokens stayed
+identical. Of the [30 prepared fixtures](V2-SOURCES.md), including
+those six public examples, 13 exceeded 1,024 tokens with the extra
+instructions. The longest reached 1,093, up from 845. All 2,739 target
+tokens stayed identical.
+
+The old 1,024-token limit would reject these sets. Size a new run
+against its actual complete examples and check memory before training.
+The [earlier title-only experiment](V2-TITLES.md) used a different
+prompt and only the title as a target. Its recorded inputs are unchanged.
+
 ### Can both options fit the same pilot inputs?
 
 Yes. The two pinned revisions list the same vocabulary SHA-256 and

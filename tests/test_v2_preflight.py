@@ -1,4 +1,6 @@
+from copy import deepcopy
 from io import StringIO
+import json
 from pathlib import Path
 import sys
 import unittest
@@ -8,6 +10,9 @@ from unittest.mock import Mock, patch
 TOOLS = Path(__file__).resolve().parents[1] / "tools"
 with patch.object(sys, "path", [str(TOOLS), *sys.path]):
     import v2_preflight
+    from v2 import NAMING, PROJECTS, digest, evaluation_projects, naming_rows, prompts
+    from v2_naming import schema_prompt, schema_row
+    from v2_tokens import IGNORE, encode_naming
     from v2_preflight import measure, summarize
 
 
@@ -20,6 +25,55 @@ class Chat:
 
     def encode(self, text, **kwargs):
         return list(map(ord, text))
+
+
+class VerbatimChat(Chat):
+    def apply_chat_template(self, messages, *, tokenize, add_generation_prompt, enable_thinking):
+        if tokenize or enable_thinking:
+            raise AssertionError("Expected the BF16 template settings.")
+        prefix = messages[0]["content"] + messages[1]["content"] + "<answer>"
+        return prefix if add_generation_prompt else prefix + messages[2]["content"] + "|"
+
+
+class SchemaPreflight(unittest.TestCase):
+    def test_matches_recorded_public_bf16_messages(self):
+        suite = prompts(evaluation_projects(PROJECTS))
+        cases = {k: schema_prompt(chat) for k, chat in suite["cases"].items()}
+        self.assertEqual(digest(cases), "b75965d9d00674dbcd603a73636f1305215be39d7cf508cea1e1e578e8f5c327")
+        for k, (system, user) in cases.items():
+            self.assertEqual(user, suite["cases"][k][1])
+            self.assertEqual(json.loads(system["content"].splitlines()[-1]), suite["rules"][k]["schema"])
+            with self.assertRaisesRegex(ValueError, "plain V1"):
+                schema_prompt(cases[k])
+
+    def test_schema_is_masked_and_source_rows_are_unchanged(self):
+        rows = naming_rows(NAMING, evaluation_projects(PROJECTS))
+        before = deepcopy(rows)
+        options = dict(disable_thinking=True, max_length=16384)
+        tok = VerbatimChat()
+        plain = measure(tok, rows, **options)
+        schema = measure(tok, rows, schema_in_text=True, **options)
+        for row in rows:
+            example = encode_naming(schema_row(row), tok, require_verbatim_prompt=True, **options)
+            self.assertEqual([t for t in example["labels"] if t != IGNORE],
+                             list(map(ord, row["messages"][-1]["content"] + "|")))
+        self.assertEqual(before, rows)
+        self.assertEqual(schema["naming_sha256"], plain["naming_sha256"])
+        self.assertNotIn("schema_in_text_sha256", plain)
+        self.assertNotEqual(schema["schema_in_text_sha256"], plain["naming_sha256"])
+        self.assertGreater(schema["naming"]["input_tokens"], plain["naming"]["input_tokens"])
+        self.assertEqual(schema["naming"]["predicted_tokens"], plain["naming"]["predicted_tokens"])
+        with self.assertRaisesRegex(ValueError, "fit"):
+            measure(tok, rows, schema_in_text=True, disable_thinking=True, max_length=plain["naming"]["max"])
+
+    def test_requires_original_template_and_full_instructions(self):
+        rows = naming_rows(NAMING, evaluation_projects(PROJECTS))
+        with self.assertRaisesRegex(ValueError, "complete naming"):
+            measure(Chat(), [{}], schema_in_text=True, disable_thinking=True, max_length=16384)
+        with self.assertRaisesRegex(ValueError, "disable-thinking"):
+            measure(Chat(), rows, schema_in_text=True, disable_thinking=False, max_length=16384)
+        with self.assertRaisesRegex(ValueError, "preserve the full"):
+            measure(Chat(), rows, schema_in_text=True, disable_thinking=True, max_length=16384)
 
 
 class TokenizerPreflight(unittest.TestCase):

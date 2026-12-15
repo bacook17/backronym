@@ -26,6 +26,31 @@ def messages(project: dict) -> list[dict]:
     return json.loads(hosted.preview(request, model=MODELS[0], original=original))["messages"]
 
 
+def schema_prompt(chat: list[dict]) -> list[dict]:
+    """Append the BF16 trial's response schema to a plain V1 prompt exactly once."""
+    if not isinstance(chat, list) or len(chat) != 2 or not isinstance(chat[1], dict):
+        raise ValueError("Expected a plain V1 naming prompt.")
+    content = chat[1].get("content")
+    if not isinstance(content, str):
+        raise ValueError("Missing project fields.")
+    project = json.loads(content, object_pairs_hook=_unique_keys)
+    if not isinstance(project, dict) or messages(project) != chat:
+        raise ValueError("Expected a plain V1 naming prompt.")
+    schema = _response_format("original" in project)["json_schema"]["schema"]
+    cue = "\nReturn only one JSON object without Markdown matching this JSON Schema:\n"
+    system, user = chat
+    text = system["content"] + cue + json.dumps(schema, separators=(",", ":"))
+    return [dict(system, content=text), dict(user)]
+
+
+def schema_row(row: dict) -> dict:
+    """Preserve the answer in a validated teaching row, changing only the prompt."""
+    chat = row.get("messages") if isinstance(row, dict) else None
+    if not isinstance(chat, list) or len(chat) != 3:
+        raise ValueError("Expected a complete naming conversation.")
+    return {"messages": [*schema_prompt(chat[:2]), chat[2]]}
+
+
 def _normalized(text: str) -> str:
     return "".join(c for c in normalize("NFKC", text).casefold() if c.isalnum())
 
