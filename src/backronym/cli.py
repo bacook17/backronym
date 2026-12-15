@@ -190,10 +190,11 @@ def _display_text(value: str) -> str:
     return "".join(char if char.isprintable() else " " for char in value)
 
 
-def _confirm_recheck(limit: int) -> bool:
+def _confirm_recheck(limit: int, *, strict: bool) -> bool:
     unit = "letter" if limit == 1 else "letters"
+    change = "skipped words and " if strict else ""
     print(
-        f"No exact match. Allow skipped words and up to {limit} internal {unit}? "
+        f"No exact match. Allow {change}up to {limit} internal {unit}? "
         "Type YES to recheck these names locally for free.",
         file=sys.stderr, flush=True,
     )
@@ -201,15 +202,17 @@ def _confirm_recheck(limit: int) -> bool:
 
 
 def _run_openrouter(request: Request, args: argparse.Namespace) -> None:
+    from ._payload import allow_skips
     from .hosted import preview, run
 
     if args.preview:
         print(preview(request, model=args.openrouter, original=args.original))
         return
 
+    strict = request.max_internal == 0 and not allow_skips(request, args.original)
     result = run(
         request, model=args.openrouter, original=args.original, confirm=_confirm_openrouter,
-        recheck=_confirm_recheck,
+        recheck=lambda limit: _confirm_recheck(limit, strict=strict),
     )
     if args.json:
         print(json.dumps(result))

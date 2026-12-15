@@ -184,6 +184,14 @@ class HostedCliTests(unittest.TestCase):
         self.assertNotIn("/100", out)
         self.send.assert_called_once()
 
+    def test_recheck_only_mentions_new_permissions(self):
+        self.reply["reviews"][0]["phrase"] = "Measuring Asteroid Spin"
+        args = ("MAP", "Measure asteroid periods.", "--openrouter", self.model, "--max-internal", "0")
+        status, _, err = self.invoke(*args, answer="SEND\n\n")
+        self.assertEqual(status, 0, err)
+        self.assertIn("Allow up to 1 internal letter?", err)
+        self.send.assert_called_once()
+
     def test_recheck_costs_no_additional_call_and_preserves_constraints(self):
         phrase = "Fitting Radio Interferometric Data with Autodiff in Python"
         self.reply["reviews"][0].update(phrase=phrase, precision=4.0)
@@ -191,7 +199,7 @@ class HostedCliTests(unittest.TestCase):
                 "--max-internal", "0", "--lock", "Radio Interferometric Data", "--json")
         status, out, err = self.invoke(*args, answer="SEND\nYES\n")
         self.assertEqual(status, 0, err)
-        self.assertIn("1 internal letter", err)
+        self.assertIn("Allow skipped words and up to 1 internal letter?", err)
         self.assertEqual(json.loads(out)["suggestions"][0]["phrase"], phrase)
         self.assertEqual(json.loads(out)["counts"], {
             "returned": 1, "passed": 0, "distinct": 0, "ranked": 0, "shown": 0,

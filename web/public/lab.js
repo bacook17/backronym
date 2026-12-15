@@ -9,7 +9,8 @@ function request(){
     locks:terms('locks'),banned:terms('banned'),max_internal:$('budget').value===''?null:Number($('budget').value)}
 }
 function score(d,r){
-  let m=align(r.target,d.phrase,r.max_internal), problems=[];
+  const allowSkips=!reviewing&&isUnconstrainedCreation(r);
+  let m=align(r.target,d.phrase,r.max_internal,allowSkips), problems=[];
   if(!m) problems.push('Spelling fails under these rules');
   for(const l of r.locks) if(!matches(d.phrase,[l])) problems.push('Missing “'+l+'”');
   for(const b of r.banned) if(!matches(d.phrase,[],[b])) problems.push('Excluded “'+b+'”');

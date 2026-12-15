@@ -27,8 +27,12 @@ The public V1 site and previously installed copies are unchanged.
 Extra words are allowed in this creation workflow, even at zero internal
 letters. Skipping a content word lowers the spelling score. Skipping a
 connector like *of* is free. The first letter must come from the first
-word's initial. Hyphens start new words. V1's earlier strict mode keeps
-its original behavior for existing callers.
+word's initial. Hyphens start new words. On this branch the hosted Python
+command and web app apply this rule to new names without phrase constraints.
+For example, **M**easuring Small **A**steroid Rotation **P**eriods spells
+MAP using initials. Skipping two content words gives it 20/100 for spelling
+and at most 68/100 overall. Requests to review a name or enforce phrase
+constraints keep the earlier strict rule, as does the template generator.
 
 There is no repair step or automatic second request. Leave phrase
 requirements and exclusions for V3. Keep concept expansion off by default

@@ -20,6 +20,12 @@ The Python path uses an environment variable and needs no additional packages.
 
 ### Try a free preview
 
+For a new name, initials only means that every selected letter starts
+a word. You can still skip words. Skipping a content word costs points,
+while skipping a connector like *of* is free. The [Skill](SKILL.md) and
+the browser on this branch use the same rule. Existing name reviews
+and requests with required or excluded phrases retain strict initials.
+
 ```sh
 backronym LENS 'Infer galaxy ellipticities from noisy shapes.' \
   --openrouter openai/gpt-5.4-mini --max-internal 0 --preview
