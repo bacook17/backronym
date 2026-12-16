@@ -19,6 +19,8 @@ See the [V1 verification record](V1-CHECKS.md) for results and the remaining rea
 - [x] Add [offline V2b creation](V2-CREATION.md#run-entirely-offline) using the same spelling checks and astronomy evaluation.
 - [x] Compare the first offline demo with the unchanged local model and independent assistant generation.
 - [x] [Compare first batches](V2-CREATION.md#how-to-compare-first-batches) on six new fictional projects with the same spelling guidance for both local writers. Verify a fresh installation of the private offline demo on Linux.
+- [x] [Measure first attempts on 1,000 projects](V2-WIDE.md) and swap initials across disciplines on 100 of them. Compare the assistant and astronomy reviewers on the same drafts.
+- [ ] Continue astronomy training on excerpts from 10,237 additional papers. Measure language prediction on 256 other papers and repeat the saved-draft comparison with the new reviewer.
 - [ ] Improve how often the offline writer offers at least one natural, scientifically plausible name on an unfamiliar project. Keep repair, required phrases and exclusions for V3 or later.
 
 ## First offline prototype
