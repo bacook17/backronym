@@ -165,6 +165,10 @@ briefs when testing new models. Record attempts even when no name survives.
 
 ## How to compare first batches
 
+For the larger baseline see [1,000 projects and 100 paired comparisons](V2-WIDE.md).
+It also tests two reviewers on identical drafts. The smaller trial below
+used independent drafting sessions, so it answers a different question.
+
 The private demo used eight development projects to choose a writer.
 We fixed the writer, spelling search and review settings before opening
 six new fictional briefs. These six are now evaluation examples. They are
