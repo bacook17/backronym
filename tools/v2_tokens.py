@@ -1,10 +1,14 @@
 """Prepare one unpadded causal example at a time, using a caller-supplied tokenizer."""
 
 from collections.abc import Iterable
+from hashlib import sha256
 import math
 
 
 IGNORE = -100
+_QWEN_FIRST_SPECIAL = 151643
+_PREDICTIONS = 64
+_WINDOW_SEED = b"backronym-astro-wide-window-v1\0"
 
 
 def _example(ids: list[int], prefix: list[int], max_length: int) -> dict:
@@ -26,6 +30,25 @@ def encode_prose(text: str, tokenizer, *, max_length: int) -> dict:
         raise ValueError("Expected a nonempty astronomy passage.")
     ids = tokenizer.encode(text, add_special_tokens=True, truncation=False)
     return _example(ids, [], max_length)
+
+
+def encode_qwen_excerpt(text: str, tokenizer, *, source_sha256: str) -> tuple[int, dict]:
+    """Select the astronomy continuation window. Return its token offset and unshifted example."""
+    if not isinstance(text, str) or not text.strip():
+        raise ValueError("Expected a nonempty astronomy passage.")
+    digest = sha256(text.encode("utf-8"))
+    if digest.hexdigest() != source_sha256:
+        raise ValueError("The passage does not match the recorded source digest.")
+
+    ids = tokenizer.encode(text, add_special_tokens=False, truncation=False)
+    if (not isinstance(ids, list) or len(ids) < 2
+            or any(type(i) is not int or not 0 <= i < _QWEN_FIRST_SPECIAL for i in ids)):
+        raise ValueError("Expected two or more ordinary Qwen3 tokens.")
+    # The first token supplies context. Include the last possible starting position.
+    starts = max(1, len(ids) - _PREDICTIONS)
+    first = int.from_bytes(sha256(_WINDOW_SEED + digest.digest()).digest(), "big") % starts
+    width = _PREDICTIONS + 1
+    return first, _example(ids[first:first + width], [], width)
 
 
 def encode_naming(row: dict, tokenizer, *, max_length: int, disable_thinking: bool = False,
