@@ -2,7 +2,7 @@
 
 **Owner** · B. A. Cook (Ben Cook, `bacook17`)
 
-**Snapshot** · 15 December 2026 · Python prototype `0.1.0.dev1` · [GitHub repository](https://github.com/bacook17/backronym)
+**Snapshot** · 16 December 2026 · Python prototype `0.1.0.dev1` · [GitHub repository](https://github.com/bacook17/backronym)
 
 **Working expansion** · **B**uilding **A**cronyms from **C**ontext and **K**eywords — **R**everse **O**ptimization of **N**ames for **Y**ou and **M**e
 
@@ -10,7 +10,9 @@ An astronomer has a name in mind before the project has a formal title. They wan
 
 **Build that naming tool.** Give the astronomer control over the words they care about and how far to bend the spelling. Let them try it immediately on the web and use it privately on a laptop. The longer-term goal is a downloadable, open-weight model fluent in the language of astrophysics, accompanied by a polished Python package and a short, memorable arXiv software paper.
 
-**Current direction, 15 December.** Focus on creating new names. Start with the [six-stage workflow](V2-CREATION.md). Use the local astronomy model for optional vocabulary and evaluation, with a frontier model drafting one batch. The experimental `--local` command uses a private bundle with a separate writing adapter. Prompt the writer with the science and enforce the spelling in the search. Compare trained and unadapted writers using the same search before attributing any gains to training. Prioritize a usable demo even if it trails the frontier model. Keep training data, model files and private runs out of Git. Keep the final 12 cases sealed. The earlier experiments below are history.
+**Private demo, 16 December.** Start with the [six-stage creation workflow](V2-CREATION.md). The assistant, hybrid and fully local paths have each run on six new fictional projects. For a new project without local weights, use the [assistant Skill](SKILL.md). The hybrid and offline commands need private model files. In the offline demo a trained writer proposes names and a separate astronomy adapter evaluates them.
+
+**Next priority.** Improve how the writer preserves what the astronomer measures and how they measure it. A finished name can spell the acronym perfectly and still invent a technique. Use the [first-batch comparison](V2-CREATION.md#how-to-compare-first-batches) to tell these failures apart. Keep the six projects out of training and the twelve final cases sealed. Keep weights, source data, individual names and reader decisions private. The older experiments below describe previous approaches.
 
 **Assistant creation.** Build the [local Skill](SKILL.md) from this branch. The current assistant drafts and grades one batch. A standard-library checker applies the same validation and ranking as local creation. The checker receives names and ratings only. Existing candidate and review inputs remain available for compatibility. Explicit invocation worked in temporary Codex and Claude Code profiles using simulated responses. No directory submission or external inference was involved.
 

@@ -17,9 +17,9 @@ See the [V1 verification record](V1-CHECKS.md) for results and the remaining rea
 - [x] Add the [V2a creation workflow](V2-CREATION.md) for optional local astronomy vocabulary, a frontier generation request and local evaluation.
 - [x] Compare hybrid names with and without vocabulary hints on the same briefs using independent assistant batches and local astronomy review. Keep hints off by default.
 - [x] Add [offline V2b creation](V2-CREATION.md#run-entirely-offline) using the same spelling checks and astronomy evaluation.
-- [ ] Improve the task adapter on fresh briefs before considering any model release.
 - [x] Compare the first offline demo with the unchanged local model and independent assistant generation.
-- [ ] Repeat with the new spelling-guided search on fresh briefs. Keep repair, required phrases and exclusions for V3 or later.
+- [x] [Compare first batches](V2-CREATION.md#how-to-compare-first-batches) on six new fictional projects with the same spelling guidance for both local writers. Verify a fresh installation of the private offline demo on Linux.
+- [ ] Improve how often the offline writer offers at least one natural, scientifically plausible name on an unfamiliar project. Keep repair, required phrases and exclusions for V3 or later.
 
 ## First offline prototype
 
