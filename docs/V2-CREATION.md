@@ -192,3 +192,39 @@ The readers were separate Codex sessions. Their judgments give a quick
 development check. Astronomers may disagree. Keep the briefs, responses
 and decisions out of training. Keep model files, input data, credentials
 and private runs out of Git.
+
+### Count saved first batches offline
+
+From a checkout with the package installed, run
+`python -m tools.first_batches < batches.json` or import `report(rows)`
+from `tools.first_batches`. Supply a UTF-8 JSON array without briefs.
+
+```json
+[{
+  "id": "x", "target": "MAP", "max_internal": 0,
+  "systems": {
+    "one": {
+      "drafts": ["Measuring Asteroid Periods"],
+      "grades": [{"precision": 4, "clarity": 4, "flair": 2}]
+    },
+    "two": {"drafts": [], "grades": []}
+  },
+  "votes": {"Measuring Asteroid Periods": [true, true]}
+}]
+```
+
+Use a unique string ID per request, even for repeated targets. Include
+the same systems on every row. Use `{"failed": true}` if generation failed.
+If only review failed, include the original `drafts` alongside `failed`.
+These still count toward generation and yield zero displayed names.
+Otherwise supply one grade per distinct valid name in draft order. Give each valid
+name exactly two boolean votes, sharing votes across systems and ignoring
+case. Include names dropped by review or outside the top five.
+
+Only system labels and aggregate counts appear in the report. Both readers
+must accept the same name for it to count toward `useful_valid` before
+review or `useful_shown` after ranking. Divide `has_useful_valid`, `covered`
+and `first_kept` by all `requests` for the share with a useful draft, a
+useful displayed name and a useful first choice. For each pair of systems,
+the report separates requests where just one succeeds, both succeed or
+neither succeeds. Empty batches and failed attempts stay in the denominator.
