@@ -232,3 +232,15 @@ and `first_kept` by all `requests` for the share with a useful draft, a
 useful displayed name and a useful first choice. For each pair of systems,
 the report separates requests where just one succeeds, both succeed or
 neither succeeds. Empty batches and failed attempts stay in the denominator.
+
+Three extra counts describe how the [accepted names fit](V2-WIDE.md#how-much-did-the-names-have-to-stretch).
+Each counts requests with at least one displayed name that both readers
+liked and that satisfies the stated condition.
+
+- `covered_initials` uses only initials, including every content word.
+  Connectors like *of* can be skipped.
+- `covered_short` uses up to eight words. A hyphen starts a new word.
+- `covered_short_initials` meets both conditions in the same name.
+
+These describe the saved shortlist. They have no effect on the spelling
+budget, ranking or suggestions shown to a user.

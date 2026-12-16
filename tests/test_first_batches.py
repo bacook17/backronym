@@ -37,11 +37,14 @@ class FirstBatches(unittest.TestCase):
             failed=1, empty=1, returned=5, passed=4, distinct=3, ranked=3, shown=3,
             useful_valid=2, useful_shown=2, has_valid=2, has_shown=2,
             has_useful_valid=2, covered=2, first_kept=1,
+            covered_initials=1, covered_short=2, covered_short_initials=1,
         ))
         split = dict(left_only=1, both=1, right_only=1, neither=1)
+        initials = dict(left_only=0, both=1, right_only=1, neither=2)
         self.assertEqual(result["pairs"], [dict(
             left="a", right="b", has_useful_valid=split, covered=split,
-            first_kept=dict(left_only=0, both=1, right_only=1, neither=2),
+            first_kept=initials, covered_short=split, covered_initials=initials,
+            covered_short_initials=initials,
         )])
 
     def test_rejected_and_below_cutoff_names_still_need_votes(self):
@@ -56,6 +59,7 @@ class FirstBatches(unittest.TestCase):
             failed=0, empty=0, returned=7, passed=7, distinct=7, ranked=6, shown=5,
             useful_valid=2, useful_shown=0, has_valid=1, has_shown=1,
             has_useful_valid=1, covered=0, first_kept=0,
+            covered_initials=0, covered_short=0, covered_short_initials=0,
         ))
         self.assertEqual(result["pairs"][0]["has_useful_valid"]["left_only"], 1)
         self.assertEqual(result["pairs"][0]["covered"]["neither"], 1)
@@ -78,6 +82,7 @@ class FirstBatches(unittest.TestCase):
             failed=1, empty=0, returned=3, passed=2, distinct=1, ranked=0, shown=0,
             useful_valid=1, useful_shown=0, has_valid=1, has_shown=0,
             has_useful_valid=1, covered=0, first_kept=0,
+            covered_initials=0, covered_short=0, covered_short_initials=0,
         ))
         self.assertEqual(result["pairs"][0]["has_useful_valid"]["both"], 1)
         self.assertEqual(result["pairs"][0]["covered"]["right_only"], 1)
@@ -90,7 +95,37 @@ class FirstBatches(unittest.TestCase):
         with self.assertRaises(ValueError):
             report([row])
         row["max_internal"] = None
-        self.assertEqual(report([row])["systems"]["a"]["first_kept"], 1)
+        batch = report([row])["systems"]["a"]
+        self.assertEqual(batch["first_kept"], 1)
+        self.assertEqual(batch["covered_short"], 1)
+        self.assertEqual(batch["covered_initials"], 0)
+
+    def test_same_displayed_name_must_be_short_and_use_all_content_initials(self):
+        exact = "Survey of the Temperatures and Ages of Red Stars"
+        extra = "Space Telescope Archive of Radio Source Observations"
+        row = request("x", dict(a=dict(drafts=[exact, extra], grades=[BEST, BEST])),
+                      {exact: YES, extra: YES})
+        row["target"] = "STARS"
+        a = report([row])["systems"]["a"]
+        self.assertEqual(a["covered_initials"], 1)
+        self.assertEqual(a["covered_short"], 1)
+        self.assertEqual(a["covered_short_initials"], 0)
+        row["votes"][extra] = [True, False]
+        self.assertEqual(report([row])["systems"]["a"]["covered_short"], 0)
+
+    def test_eight_words_can_include_connectors_and_hyphenated_initials(self):
+        name = "Deep Survey of the X-Ray Binary Population"
+        row = request("x", dict(a=dict(drafts=[name], grades=[BEST])), {name: YES})
+        row["target"] = "DSXRBP"
+        row["max_internal"] = 2
+        self.assertEqual(report([row])["systems"]["a"]["covered_short_initials"], 1)
+        longer = "Deep Survey of the X-Ray Binary Star Population"
+        row = request("y", dict(a=dict(drafts=[longer], grades=[BEST])), {longer: YES})
+        row["target"] = "DSXRBSP"
+        a = report([row])["systems"]["a"]
+        self.assertEqual(a["covered_initials"], 1)
+        self.assertEqual(a["covered_short"], 0)
+        self.assertEqual(a["covered_short_initials"], 0)
 
     def test_bad_or_ambiguous_records_fail_without_disclosing_values(self):
         row = request("private-id", dict(a=GOOD), {SHORT: YES})

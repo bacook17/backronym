@@ -6,6 +6,7 @@ import json
 import sys
 
 from backronym import Request
+from backronym.align import _WORD, align
 from backronym.review import _unique_keys
 from backronym.shortlist import rank, specification, validate_names
 
@@ -40,16 +41,24 @@ def _batch(req: Request, batch: dict, useful: set[str]) -> tuple[set[str], dict]
     passed, names = validate_names(req, drafts)
     ranked = [] if failed else rank(req, names, grades)
     valid = {name.casefold() for name in names}
-    shown = [item["phrase"].casefold() for item in ranked[:req.limit]]
+    displayed = [item["phrase"] for item in ranked[:req.limit]]
+    shown = [phrase.casefold() for phrase in displayed]
     useful_valid = len(valid & useful)
-    useful_shown = sum(name in useful for name in shown)
+    accepted = [phrase for phrase in displayed if phrase.casefold() in useful]
+    # Zero internal letters in strict mode requires all content initials.
+    # Count the original spelling. Case folding can expand a Unicode character.
+    fits = [(align(req.target, phrase, 0) is not None, len(_WORD.findall(phrase)) <= 8)
+            for phrase in accepted]
     counts = dict(
         failed=int(failed), empty=int(not failed and not drafts),
         returned=len(drafts), passed=passed, distinct=len(valid), ranked=len(ranked), shown=len(shown),
-        useful_valid=useful_valid, useful_shown=useful_shown,
+        useful_valid=useful_valid, useful_shown=len(accepted),
         has_valid=int(bool(valid)), has_shown=int(bool(shown)),
-        has_useful_valid=int(useful_valid > 0), covered=int(useful_shown > 0),
+        has_useful_valid=int(useful_valid > 0), covered=int(bool(accepted)),
         first_kept=int(bool(shown) and shown[0] in useful),
+        covered_initials=int(any(initials for initials, short in fits)),
+        covered_short=int(any(short for initials, short in fits)),
+        covered_short_initials=int(any(initials and short for initials, short in fits)),
     )
     return valid, counts
 
@@ -80,7 +89,8 @@ def _request(row: dict) -> dict:
 
 def _comparison() -> dict:
     return {metric: dict.fromkeys(OUTCOMES.values(), 0)
-            for metric in ("has_useful_valid", "covered", "first_kept")}
+            for metric in ("has_useful_valid", "covered", "first_kept",
+                           "covered_initials", "covered_short", "covered_short_initials")}
 
 
 def report(rows: list[dict]) -> dict:
