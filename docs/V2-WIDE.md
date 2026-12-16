@@ -54,6 +54,35 @@ These controls range from three to seven letters, with 58 four-letter
 targets. A miss on an unfamiliar acronym cannot establish that a good
 answer is impossible.
 
+### How much did the names have to stretch?
+
+The readers accepted a Codex suggestion on 99 of 100 projects with
+borrowed initials. Only **5 of those 100** got an accepted name using
+just initials and including every content word, down from **76** with
+their own initials. Four projects met this standard under both assignments.
+
+| Writer and assignment | Projects | Useful | All content initials | Up to 8 words | Both in one name |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Codex, main test | 1,000 | 943 | 43 | 293 | 29 |
+| Codex, own initials | 100 | 100 | 76 | 97 | 76 |
+| Codex, borrowed initials | 100 | 99 | 5 | 52 | 4 |
+| Offline, main test | 1,000 | 44 | 0 | 34 | 0 |
+| Offline, own initials | 100 | 38 | 3 | 37 | 3 |
+| Offline, borrowed initials | 100 | 8 | 0 | 6 | 0 |
+
+Each count requires a displayed name both readers liked. The initials
+check allows optional connectors such as *of*. The length check counts
+hyphenated parts separately. Eight words is the upper end of the short
+project names we ask the local model to write for training. Only 9 of
+227 seven- or eight-letter targets got a useful Codex result that short.
+At nine letters and above, an eight-word expansion needs internal letters.
+
+We added these checks after seeing the results. They describe how a name
+fits. Extra words remain valid and a compact expansion can still sound
+forced. Neither check changes a score or hides an answer.
+
+### Outcomes by length, letter choice and input
+
 | Primary projects | Count | Useful with Codex | Useful offline |
 | --- | ---: | ---: | ---: |
 | 2–4 letters | 300 | 290 | 23 |
