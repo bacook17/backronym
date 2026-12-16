@@ -16,6 +16,8 @@ An astronomer has a name in mind before the project has a formal title. They wan
 
 **Acronym fit.** For the same 100 projects, Codex found an accepted expansion using [every content word’s initial and no internal letters](V2-WIDE.md#how-much-did-the-names-have-to-stretch) on 76 with their own letters and five after swapping the letters across fields. This follow-up check helps distinguish a clean fit from a long workaround. Extra words are still allowed.
 
+**Astronomy training inputs.** The [excerpt encoder](V2.md#reproduce-the-larger-astronomy-training-inputs) reproduced the token positions for all 10,237 additional training papers and 256 separate validation papers. The larger run uses one excerpt of up to 65 tokens per paper. The naming model learns from a different set of projects.
+
 **Next priority.** Keep writing and astronomy training separate. Compare the new astronomy model on the same saved drafts, then check whether the writer can find natural phrases outside its current word list. Keep all measured projects out of training and the twelve final cases sealed. Keep weights, source data, individual names and reader decisions private. Earlier experiments below give historical context.
 
 **Assistant creation.** Build the [local Skill](SKILL.md) from this branch. The current assistant drafts and grades one batch. A standard-library checker applies the same validation and ranking as local creation. The checker receives names and ratings only. Existing candidate and review inputs remain available for compatibility. Explicit invocation worked in temporary Codex and Claude Code profiles using simulated responses. No directory submission or external inference was involved.
