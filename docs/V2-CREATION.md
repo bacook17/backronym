@@ -162,4 +162,33 @@ The tests supply fake responses to exercise the real request preview,
 approval, letter checks and ranking. They do not measure model quality.
 Compare generated drafts and useful final names separately on the same
 briefs when testing new models. Record attempts even when no name survives.
-Keep model files, input data, credentials and private runs out of Git.
+
+## How to compare first batches
+
+The private demo used eight development projects to choose a writer.
+We fixed the writer, spelling search and review settings before opening
+six new fictional briefs. These six are now evaluation examples. They are
+separate from the twelve reserved final cases.
+
+1. Give every version the same acronym, brief and spelling limit. Keep
+   optional vocabulary off. Save the first batch, including empty results.
+2. For V1, use the assistant to draft and rate names. For V2a, give a
+   separate assistant the generation instructions and run the local
+   astronomy reviewer on its valid suggestions. We used Codex for these
+   independent batches. This comparison did not test a live OpenRouter
+   model or isolate the effect of changing reviewers.
+3. For V2b, run the local writer with and without its writing adapter.
+   Keep the base model, vocabulary file, search and astronomy reviewer
+   fixed. This isolates the effect of the writing adapter in that setup.
+4. Report how many finished drafts spell the target and how many names
+   reach the shortlist. Shuffle all distinct valid names for each project
+   and hide their scores, sources and ranks from two readers.
+5. Count a project as covered if the readers agree on a displayed name
+   they would show an astronomer as written. Separately count projects
+   where both readers accept the first suggestion. Divide each count by
+   the total number of projects. An empty list fails both checks.
+
+The readers were separate Codex sessions. Their judgments give a quick
+development check. Astronomers may disagree. Keep the briefs, responses
+and decisions out of training. Keep model files, input data, credentials
+and private runs out of Git.
