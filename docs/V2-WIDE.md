@@ -122,6 +122,46 @@ choice and none gained one. The [larger astronomy follow-up](V2-ASTRONOMY.md#doe
 reused this sample to compare the two local reviewers on drafts from
 both writers.
 
+## Letting the writer build new words
+
+The original offline writer chooses from a list of words. Even before
+the model ranks them, that list and its spelling rules limit which names
+it can write. On the 943 projects with a useful Codex result, the original
+search allowed the exact wording of at least one such name on only 71.
+Allowing the model to [build words from pieces](V2-CREATION.md#writing-with-subwords)
+raised that count to 906. This checks whether the rules permit a name.
+The model still has to find it.
+
+We tried both methods on 48 projects from the original thousand. We
+selected four from each combination of length group and internal-letter
+limit before seeing those projects' offline results. This gives long
+targets extra weight. Both searches used the same 709-pair writer,
+project-only prompt, six paths, final spelling check and 761-paper reviewer.
+Two fresh Codex readers independently judged the shuffled, combined
+drafts without seeing which search produced each one.
+
+| First attempt | Word list | Subwords |
+| --- | ---: | ---: |
+| Projects with no completed draft | 0 | 19 |
+| Drafts that spelled the acronym | 142 of 142 | 87 of 87 |
+| Names displayed | 74 | 78 |
+| Projects with any name displayed | 27 | 29 |
+| Projects with a useful name displayed | 5 | 9 |
+| Projects with a useful first choice | 3 | 5 |
+| Useful on targets of 2–6 letters | 4 of 24 | 9 of 24 |
+| Useful on targets of 7–16 letters | 1 of 24 | 0 of 24 |
+
+Seven projects gained a useful suggestion and three lost one. Both
+methods succeeded on two. All nine successes with subwords came on
+shorter acronyms. On longer ones, 14 of 24 requests produced no
+finished draft at all. We chose the subword search for both sides of
+the next writing comparison because it helped more projects overall
+in this small test. The original 1,000-project results and existing
+demo stay unchanged.
+
+The comparison record has SHA-256
+`e1c7c1e1c944bae74980597f537317de7f7f6093232ea51b5f4ae3f18873ccd6`.
+
 ## How to repeat the comparison
 
 1. Fix the [creation workflow](V2-CREATION.md) and test material before

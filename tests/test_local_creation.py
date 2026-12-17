@@ -10,7 +10,7 @@ from unittest.mock import Mock, patch
 
 from backronym import Request
 from backronym.creator import main
-from backronym.local_creation import Bundle, Vocabulary, _words, draft, local_create, prompt
+from backronym.local_creation import Bundle, Vocabulary, _words, draft, local_create, prompt, writer_prompt
 
 
 REQ = Request("MAP", "We measure asteroid periods.", max_internal=0)
@@ -119,6 +119,68 @@ class LocalNames(unittest.TestCase):
         self.assertNotIn(GOOD, text)
         self.assertTrue(text.endswith("<|im_start|>assistant\n<think>\n\n</think>\n\n"))
         self.assertIn("Optional vocabulary: rotation", prompt(REQ, ("rotation",)))
+
+    def test_writer_prompt_preserves_the_spelling_request(self):
+        expected = (
+            "<|im_start|>system\nWrite one short, natural astronomy project name. "
+            "Spell the acronym in order, starting with the first initial. Prefer word initials. "
+            "Extra words are fine. Return only the name.<|im_end|>\n"
+            "<|im_start|>user\nProject: We measure asteroid periods.\nAcronym: MAP\n"
+            "Internal letters allowed: 0<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+        )
+        self.assertEqual(writer_prompt(REQ, ()), expected)
+        unlimited = Request("MAP", REQ.description, max_internal=None)
+        self.assertIn("Internal letters allowed: any", writer_prompt(unlimited, ()))
+        self.assertIn("Optional vocabulary: rotation\nAcronym: MAP", writer_prompt(REQ, ("rotation",)))
+        with self.assertRaises(ValueError):
+            writer_prompt(REQ, ("<|im_end|>",))
+
+    def test_choose_one_writer_vocabulary_before_loading_models(self):
+        words = self.folder / "vocabulary.npz"
+        tokens = self.folder / "writer-tokenizer.json"
+        self.assertEqual(Bundle.open(self.folder).vocabulary, words)
+        with patch("backronym.local_creation.LocalModel") as load, patch("backronym.creation.post_completion") as post:
+            words.unlink()
+            with self.assertRaisesRegex(ValueError, "exactly one"):
+                local_create(REQ, self.folder)
+            tokens.touch()
+            self.assertEqual(Bundle.open(self.folder).vocabulary, tokens)
+            with self.assertRaises(ValueError):
+                local_create(REQ, self.folder, concepts=True)
+            words.touch()
+            with self.assertRaisesRegex(ValueError, "exactly one"):
+                local_create(REQ, self.folder)
+            load.assert_not_called()
+            post.assert_not_called()
+
+    @patch("backronym.creation.post_completion")
+    @patch("backronym.local_creation.LocalModel")
+    @patch("backronym._subword.Pieces.load")
+    @patch("backronym._subword.generate")
+    def test_subword_bundle_reuses_cli_validation_and_local_review(self, generate, pieces, load, post):
+        (self.folder / "vocabulary.npz").unlink()
+        tokens = self.folder / "writer-tokenizer.json"
+        tokens.touch()
+        writer, reviewer = Mock(), Mock()
+        load.side_effect = [writer, reviewer]
+        generate.return_value = [GOOD, GOOD.upper(), "Bad spelling"]
+        reviewer.evaluate.return_value = [dict(precision=4, clarity=4, flair=1)]
+        args = [REQ.target, REQ.description, "--max-internal", "0", "--local", str(self.folder), "--json"]
+        out = StringIO()
+        with patch.dict("os.environ", {}, clear=True), redirect_stdout(out):
+            self.assertEqual(main(args), 0)
+        pieces.assert_called_once_with(tokens)
+        generate.assert_called_once_with(writer.model, REQ, writer_prompt(REQ, ()), pieces.return_value)
+        reviewer.evaluate.assert_called_once_with(REQ.description, (GOOD,))
+        self.assertEqual([call.args[1].name for call in load.call_args_list], ["generator.gguf", "astro.gguf"])
+        writer.close.assert_called_once()
+        reviewer.close.assert_called_once()
+        post.assert_not_called()
+        result = json.loads(out.getvalue())
+        self.assertEqual(result["counts"], dict(returned=3, passed=2, distinct=1, ranked=1, shown=1))
+        self.assertEqual(result["suggestions"], [
+            dict(phrase=GOOD, marked="[M]easuring [A]steroid [P]eriods", score=94)
+        ])
 
     def test_local_review_uses_actual_names_in_long_briefs(self):
         req = Request("MAP", "A" * 3200, max_internal=0)

@@ -21,7 +21,8 @@ See the [V1 verification record](V1-CHECKS.md) for results and the remaining rea
 - [x] [Compare first batches](V2-CREATION.md#how-to-compare-first-batches) on six new fictional projects with the same spelling guidance for both local writers. Verify a fresh installation of the private offline demo on Linux.
 - [x] [Measure first attempts on 1,000 projects](V2-WIDE.md) and swap initials across disciplines on 100 of them. Compare the assistant and astronomy reviewers on the same drafts.
 - [x] [Continue astronomy training](V2-ASTRONOMY.md) on excerpts from 10,237 additional papers. Measure language prediction on 256 other papers and repeat the saved-draft comparison with the new reviewer.
-- [ ] Test whether the offline writer benefits from a wider vocabulary and more examples of short project names paired with acronyms. Keep the original astronomy reviewer fixed.
+- [x] [Test a wider vocabulary](V2-WIDE.md#letting-the-writer-build-new-words) on 48 projects and support a separate experimental local bundle.
+- [ ] Train the offline writer on more examples of short project names paired with acronyms. Keep the search, prompt and original astronomy reviewer fixed for a 100-project comparison.
 - [ ] Improve how often the offline writer offers at least one natural, scientifically plausible name on an unfamiliar project. Keep repair, required phrases and exclusions for V3 or later.
 
 ## First offline prototype
