@@ -1,10 +1,10 @@
 """Explicit, user-funded OpenRouter requests and offline replay of model reviews."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import replace
 import re
 
-from ._payload import allow_skips, build_payload
+from ._payload import allow_skips, build_payload, previous_titles
 from ._transport import HostedError, post_completion
 from .align import align, matches_constraints
 from .review import _review, read_batch
@@ -12,9 +12,11 @@ from .types import Request
 from .verification import _text, validate
 
 
-def preview(request: Request, *, model: str, original: str | None = None) -> str:
+def preview(
+    request: Request, *, model: str, original: str | None = None, previous: Sequence[str] = (),
+) -> str:
     """Build the exact request body locally. No key or network access is needed."""
-    return build_payload(request, model, original)
+    return build_payload(request, model, original, previous=previous)
 
 
 def _completion(response: dict) -> dict:
@@ -74,14 +76,16 @@ def _assess(req: Request, phrase: str, item: object, *, creation: bool = False) 
     return {"phrase": phrase, "marked": row["marked"], "score": row["overall"], "reason": reason}
 
 
-def replay(request: Request, reply: dict, *, original: str | None = None) -> dict:
+def replay(
+    request: Request, reply: dict, *, original: str | None = None, previous: Sequence[str] = (),
+) -> dict:
     """Check a decoded model message locally, preserving the researcher's original."""
     req = validate(request)
     rows = reply.get("reviews") if isinstance(reply, dict) else None
     if not isinstance(rows, list) or len(rows) > 50:
         raise HostedError("Expected a list of up to 50 model suggestions.")
     assessment = None
-    seen = set()
+    seen = {title.casefold() for title in previous_titles(previous)}
     if original is not None:
         phrase = _text(original, "Original", 256)
         assessment = _assess(req, phrase, reply.get("original"))
@@ -126,16 +130,17 @@ def replay(request: Request, reply: dict, *, original: str | None = None) -> dic
 
 def run(
     request: Request, *, model: str, confirm: Callable[[str], bool], original: str | None = None,
-    recheck: Callable[[int], bool] | None = None,
+    recheck: Callable[[int], bool] | None = None, previous: Sequence[str] = (),
 ) -> dict:
     """Ask for approval of this exact preview before making a single paid request."""
-    body = preview(request, model=model, original=original)
     # Freeze even mutable lists supplied by callers before giving control away.
+    titles = previous_titles(previous)
+    body = preview(request, model=model, original=original, previous=titles)
     req = validate(request)
     if confirm(body) is not True:
         raise HostedError("Cancelled. No request was sent.")
     reply = _completion(post_completion(body.encode("utf-8")))
-    result = replay(req, reply, original=original)
+    result = replay(req, reply, original=original, previous=titles)
     if recheck is None or result["suggestions"] or req.max_internal is None:
         return result
 
@@ -143,14 +148,18 @@ def run(
     # Test each eligible draft, including those below the shortlist cutoff.
     needed = []
     for item in reply["reviews"]:
-        trial = replay(replace(req, max_internal=None), {"reviews": [item]}, original=original)
+        trial = replay(
+            replace(req, max_internal=None), {"reviews": [item]}, original=original, previous=titles,
+        )
         if trial["suggestions"]:
             phrase = trial["suggestions"][0]["phrase"]
             match = align(req.target, phrase, fewest_internal=True)
             if match:
                 needed.append(max(1, match.internal))
     if needed and recheck(min(needed)) is True:
-        relaxed = replay(replace(req, max_internal=min(needed)), reply, original=original)
+        relaxed = replay(
+            replace(req, max_internal=min(needed)), reply, original=original, previous=titles,
+        )
         # Preserve the first pass for comparisons even when a local recheck succeeds.
         relaxed["recheck_counts"] = relaxed["counts"]
         relaxed["counts"] = result["counts"]

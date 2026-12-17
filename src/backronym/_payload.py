@@ -1,6 +1,8 @@
 """Build the exact browser OpenRouter request without accessing credentials or the network."""
 
+from collections.abc import Sequence
 import json
+from unicodedata import category
 
 from .types import Request
 from .verification import _text, _unsafe, validate
@@ -108,7 +110,21 @@ def _response_format(reviewing: bool) -> dict:
     }
 
 
-def build_payload(request: Request, model: str, original: str | None = None) -> str:
+def previous_titles(previous: Sequence[str]) -> tuple[str, ...]:
+    """The first title is the style reference. Keep all supplied titles in order."""
+    if (not isinstance(previous, Sequence) or isinstance(previous, (str, bytes, bytearray))
+            or len(previous) > 10):
+        raise ValueError("Supply a sequence of up to 10 previous titles.")
+    raw = tuple(previous)
+    titles = tuple(_text(title, "Previous title", 256) for title in raw)
+    if any(category(c) in {"Cc", "Cf", "Zl", "Zp"} for title in raw for c in title):
+        raise ValueError("Remove control or direction characters from previous titles.")
+    return titles
+
+
+def build_payload(
+    request: Request, model: str, original: str | None = None, *, previous: Sequence[str] = (),
+) -> str:
     """Validate and serialize the exact UTF-8 request to preview before sending."""
     if not isinstance(request, Request):
         raise ValueError("Provide a BACKRONYM Request.")
@@ -132,6 +148,14 @@ def build_payload(request: Request, model: str, original: str | None = None) -> 
         if _unsafe(original):
             raise ValueError("Remove control or direction characters from the existing name.")
     instructions = _instructions(req.target, original is not None, creation=allow_skips(req, original))
+    titles = previous_titles(previous)
+    if titles:
+        project["previous"] = titles
+        instructions += (
+            " Offer fresh alternatives. Use the first previous title as a style reference, "
+            "never as evidence. Do not repeat any previous title. Try different wording while "
+            "keeping the brief and all constraints."
+        )
     return provider_request(model, project, instructions, _response_format(original is not None))
 
 

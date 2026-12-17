@@ -81,6 +81,10 @@ def _generation_parser(prog: str) -> argparse.ArgumentParser:
         help="score and improve this expansion with --openrouter",
     )
     parser.add_argument(
+        "--previous", action="append", default=[], metavar="NAME",
+        help="ask --openrouter for alternatives to this name (up to 10, first sets style)",
+    )
+    parser.add_argument(
         "--preview", action="store_true",
         help="print the exact --openrouter request without sending or spending",
     )
@@ -160,6 +164,11 @@ def _confirm_openrouter(payload: str) -> bool:
     details = [f"Brief      {excerpt(project['description'])}"]
     if "original" in project:
         details.append(f"Original   {excerpt(project['original'])}")
+    if "previous" in project:
+        titles = project["previous"]
+        details.append(f"Style      {excerpt(titles[0])}")
+        unit = "title" if len(titles) == 1 else "titles"
+        details.append(f"Sending {len(titles)} previous {unit} to avoid repeats.")
     for label, field in (("Keep", "locks"), ("Exclude", "banned")):
         if project.get(field):
             phrases = ", ".join(json.dumps(term, ensure_ascii=False) for term in project[field])
@@ -206,13 +215,13 @@ def _run_openrouter(request: Request, args: argparse.Namespace) -> None:
     from .hosted import preview, run
 
     if args.preview:
-        print(preview(request, model=args.openrouter, original=args.original))
+        print(preview(request, model=args.openrouter, original=args.original, previous=args.previous))
         return
 
     strict = request.max_internal == 0 and not allow_skips(request, args.original)
     result = run(
         request, model=args.openrouter, original=args.original, confirm=_confirm_openrouter,
-        recheck=lambda limit: _confirm_recheck(limit, strict=strict),
+        recheck=lambda limit: _confirm_recheck(limit, strict=strict), previous=args.previous,
     )
     if args.json:
         print(json.dumps(result))
@@ -285,8 +294,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         args = parser.parse_args(arguments)
         if command != "web":
-            if args.openrouter is None and (args.original is not None or args.preview):
-                parser.error("--original and --preview require --openrouter MODEL")
+            if args.openrouter is None and (args.original is not None or args.preview or args.previous):
+                parser.error("--original, --previous and --preview require --openrouter MODEL")
             if args.openrouter is not None and not args.preview:
                 if args.file == "-" or args.description == "-":
                     parser.error("Use --file PATH or a brief argument. Confirmation needs stdin.")

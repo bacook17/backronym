@@ -62,6 +62,23 @@ class HostedCliTests(unittest.TestCase):
         self.assertEqual(result, (0, payload + "\n", ""))
         self.send.assert_not_called()
 
+    def test_previous_titles_require_a_preview_and_new_consent(self):
+        name = self.reply["reviews"][0]["phrase"]
+        args = (*self.args, "--previous", name, "--previous", "A second idea")
+        status, body, _ = self.invoke(*args, "--preview")
+        self.assertEqual(status, 0)
+        project = json.loads(json.loads(body)["messages"][1]["content"])
+        self.assertEqual(project["previous"], [name, "A second idea"])
+        status, _, summary = self.invoke(*args, answer="\n")
+        self.assertEqual(status, 1)
+        self.assertIn("Style      " + name, summary)
+        self.assertIn("2 previous titles", summary)
+        self.send.assert_not_called()
+        status, out, _ = self.invoke(*args, "--json", answer="SEND\n")
+        self.assertEqual(status, 0)
+        self.assertEqual(json.loads(out)["suggestions"], [])
+        self.send.assert_called_once_with(body.rstrip().encode())
+
     def test_only_explicit_consent_sends_and_json_stays_clean(self):
         for answer in ("", "\n", "yes\n", "send\n", "cancel\nSEND\n"):
             with self.subTest(answer=answer):
@@ -146,6 +163,7 @@ class HostedCliTests(unittest.TestCase):
 
     def test_invalid_combinations_do_not_reach_hosted_client(self):
         for args in (
+            ("LENS", "brief", "--previous", "name"),
             ("LENS", "brief", "--original", "name"), ("LENS", "brief", "--preview"),
             (*self.args, "--model", "file.gguf"), (*self.args, "--prompt"),
             (*self.args, "--answers", "file.json"), (*self.args, "--observed-object", "star"),
