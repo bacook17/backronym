@@ -7,6 +7,9 @@ import math
 
 IGNORE = -100
 _QWEN_FIRST_SPECIAL = 151643
+_QWEN_END = 151645
+# The prompt uses im_start, im_end and a closed, empty pair of thinking tags.
+_QWEN_CHAT = frozenset({151644, _QWEN_END, 151667, 151668})
 _PREDICTIONS = 64
 _WINDOW_SEED = b"backronym-astro-wide-window-v1\0"
 
@@ -49,6 +52,55 @@ def encode_qwen_excerpt(text: str, tokenizer, *, source_sha256: str) -> tuple[in
     first = int.from_bytes(sha256(_WINDOW_SEED + digest.digest()).digest(), "big") % starts
     width = _PREDICTIONS + 1
     return first, _example(ids[first:first + width], [], width)
+
+
+def encode_qwen_writer(text: str, tokenizer, *, source_sha256: str, name: str,
+                       target: str, max_internal: int, positions: list[int] | tuple[int, ...]) -> dict:
+    """Recreate one writing example from its source digest and checked spelling.
+
+    Use the same prompt as the local subword writer. Only the project name
+    and one end token receive labels. The caller owns source selection,
+    attribution, split membership and the quality of the proposed name.
+    """
+    from backronym import Request
+    from backronym.align import align
+    from backronym.local_creation import writer_prompt
+    from backronym.shortlist import specification, validate_names
+
+    req = specification(Request(target, text, max_internal=max_internal))
+    if (req.description != text or req.target != target
+            or sha256(text.encode("utf-8")).hexdigest() != source_sha256):
+        raise ValueError("Use the normalized source text, matching digest and uppercase target.")
+    if max_internal not in (0, 1, 2) or validate_names(req, [name]) != (1, (name,)):
+        raise ValueError("Expected one valid project name and a budget of zero to two letters.")
+    spelling = align(target, name, max_internal, allow_skips=True)
+    if (spelling is None or spelling.internal != max_internal
+            or not isinstance(positions, (list, tuple)) or any(type(i) is not int for i in positions)
+            or tuple(positions) != spelling.positions):
+        raise ValueError("The stored letter positions or internal count do not match the name.")
+
+    def encode(value):
+        ids = tokenizer.encode(value, add_special_tokens=False, truncation=False)
+        if (not isinstance(ids, list) or not ids
+                or any(type(i) is not int or not (0 <= i < _QWEN_FIRST_SPECIAL or i in _QWEN_CHAT)
+                       for i in ids)):
+            raise ValueError("Expected a nonempty list of Qwen3 text or chat token IDs.")
+        return ids
+
+    prompt = writer_prompt(req, ())
+    answer = name + "<|im_end|>"
+    prefix = encode(prompt)
+    labels = encode(answer)
+    if (not 2 <= len(labels) <= 64 or labels[-1] != _QWEN_END
+            or any(i >= _QWEN_FIRST_SPECIAL for i in labels[:-1])):
+        raise ValueError("Expected up to 63 ordinary name tokens and a single Qwen3 end token.")
+    ids = encode(prompt + answer)
+    if ids != prefix + labels:
+        raise ValueError("Tokenization changes at the answer boundary.")
+    decoded = tokenizer.decode(ids, skip_special_tokens=False, clean_up_tokenization_spaces=False)
+    if decoded != prompt + answer:
+        raise ValueError("Tokenizer changed the project or the name.")
+    return _example(ids, prefix, 1024)
 
 
 def encode_naming(row: dict, tokenizer, *, max_length: int, disable_thinking: bool = False,
