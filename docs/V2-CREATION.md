@@ -52,7 +52,15 @@ yet.
 | `base.gguf` | Base Qwen3 language model |
 | `astro.gguf` | Astronomy adapter for optional vocabulary and evaluation |
 | `generator.gguf` | Independently trained adapter for drafting names |
-| `vocabulary.npz` | Learned word associations for the generator |
+| `vocabulary.npz` or `writer-tokenizer.json` | The vocabulary for the chosen writing experiment |
+
+Use exactly one vocabulary in each folder. Original bundles keep
+`vocabulary.npz`. For the [subword experiment](#writing-with-subwords),
+use the [Qwen3-1.7B tokenizer](https://huggingface.co/Qwen/Qwen3-1.7B/resolve/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e/tokenizer.json)
+saved as `writer-tokenizer.json`. This selects a different generation
+method and gives the model the letters in its instructions. It requires
+the same three model files with a compatible writing adapter. The
+tokenizer alone cannot write names.
 
 Install the experimental `v2` extra and give the command the folder path.
 It pins llama-cpp-python 0.3.38 because the decoder uses its native batch and
@@ -75,8 +83,9 @@ python -m backronym.creator MAP - --local /path/to/bundle < brief.txt
 
 ## How offline writing works
 
-The local writer reads the science brief. The search algorithm receives the
-acronym and the spelling budget. It tracks up to six possible beginnings of
+With the original vocabulary, the local writer reads the science brief.
+The search receives the acronym and the spelling budget. It tracks up
+to six possible beginnings of
 a name in parallel, using the writer's probability of each next token. It
 checks how much of the acronym a word could spell before choosing which
 paths to keep. A low-probability word stays costly even if it is the only
@@ -102,6 +111,27 @@ inverse-document-frequency-weighted vectors. Their sum scores related
 words by dot product divided by the corresponding entry in `norms`. Counts
 supply a frequency ordering when the brief has no recognized word.
 No source abstracts are needed for inference.
+
+### Writing with subwords
+
+The experimental writer can build words from smaller pieces of text in
+the model's own vocabulary. At each step, it considers likely continuations
+and some that start with the next desired letter. It keeps up to six paths,
+favoring progress through the acronym while penalizing repeated words and
+skipped content words. It scores completed names by how likely the model
+considered the whole phrase, including the decision to stop.
+
+This search uses a restricted set of ASCII characters and up to two
+internal letters, subject to the requested limit. It can leave extra words
+out of the acronym. After generation the same spelling check, astronomy
+review and ranking apply. A search with no completed spelling returns an
+empty batch. There is no retry or network fallback.
+
+In this bundle the model reads the project, target and spelling limit
+together. The [48-project comparison](V2-WIDE.md#letting-the-writer-build-new-words)
+tested just the search change, using the original prompt in both cases.
+That comparison does not measure the effect of adding the letters to the
+prompt or continuing training.
 
 ## How local review works
 

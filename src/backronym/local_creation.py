@@ -1,4 +1,4 @@
-"""Offline generation with a task adapter and an astronomy word inventory."""
+"""Offline generation with a task adapter and its matching vocabulary."""
 
 from contextlib import closing
 from dataclasses import dataclass
@@ -21,12 +21,26 @@ _SYSTEM = (
     "Write a complete, readable phrase with connecting words, in title case. "
     "Return only the name."
 )
+_WRITER_SYSTEM = (
+    "Write one short, natural astronomy project name. Spell the acronym in order, "
+    "starting with the first initial. Prefer word initials. Extra words are fine. "
+    "Return only the name."
+)
+_TOKENIZER = "writer-tokenizer.json"
 
 
 def prompt(req: Request, hints: tuple[str, ...]) -> str:
     """The decoder handles the acronym and spelling budget outside the prompt."""
     words = "\nOptional vocabulary: " + ", ".join(hints) if hints else ""
     return chat(_SYSTEM, "Project: " + req.description + words)
+
+
+def writer_prompt(req: Request, hints: tuple[str, ...]) -> str:
+    """Match the examples used to teach the writer about the requested letters."""
+    cap = "any" if req.max_internal is None else str(req.max_internal)
+    words = "\nOptional vocabulary: " + ", ".join(hints) if hints else ""
+    return chat(_WRITER_SYSTEM, f"Project: {req.description}{words}\nAcronym: {req.target}\n"
+                                f"Internal letters allowed: {cap}")
 
 
 @dataclass(frozen=True)
@@ -40,20 +54,31 @@ class Bundle:
 
     @classmethod
     def open(cls, folder: Path):
-        files = [folder / name for name in ("base.gguf", "astro.gguf", "generator.gguf", "vocabulary.npz")]
+        files = [folder / name for name in ("base.gguf", "astro.gguf", "generator.gguf")]
         if not all(p.is_file() for p in files):
-            raise ValueError("Supply a local folder with base.gguf, astro.gguf, generator.gguf and vocabulary.npz.")
-        return cls(*files)
+            raise ValueError("Supply a local folder with base.gguf, astro.gguf and generator.gguf.")
+        vocabularies = [folder / "vocabulary.npz", folder / _TOKENIZER]
+        present = [path for path in vocabularies if path.is_file()]
+        if len(present) != 1:
+            raise ValueError(f"Supply exactly one writer vocabulary, either vocabulary.npz or {_TOKENIZER}.")
+        return cls(*files, present[0])
 
 
 def local_create(request: Request, folder: Path, *, concepts=False) -> dict:
     """Keep only one model resident at a time. This path never calls a hosted provider."""
     req = specification(request)
     bundle = Bundle.open(folder)
-    vocabulary = Vocabulary.load(bundle.vocabulary)
+    subwords = bundle.vocabulary.name == _TOKENIZER
+    if subwords:
+        from . import _subword
+        vocabulary = _subword.Pieces.load(bundle.vocabulary)
+    else:
+        vocabulary = Vocabulary.load(bundle.vocabulary)
 
     def generate(spec, hints):
         with closing(LocalModel(bundle.base, bundle.generator)) as model:
+            if subwords:
+                return _subword.generate(model.model, spec, writer_prompt(spec, hints), vocabulary)
             return draft(model, vocabulary, spec, hints)
 
     def expand(brief):
