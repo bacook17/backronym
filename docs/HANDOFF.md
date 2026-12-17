@@ -10,7 +10,7 @@ An astronomer has a name in mind before the project has a formal title. They wan
 
 **Build that naming tool.** Give the astronomer control over the words they care about and how far to bend the spelling. Let them try it immediately on the web and use it privately on a laptop. The longer-term goal is a downloadable, open-weight model fluent in the language of astrophysics, accompanied by a polished Python package and a short, memorable arXiv software paper.
 
-**Private demo, 16 December.** Start with the [six-stage creation workflow](V2-CREATION.md). For a new project without local weights, use the [assistant Skill](SKILL.md). The hybrid and offline commands need private model files. In the offline demo a trained writer proposes names and a separate astronomy adapter evaluates them.
+**Start here.** The [quick guide](../README.md#where-to-start) separates the assistant Skill, OpenRouter client and template demo from the private trained models. In the [V2 creation workflow](V2-CREATION.md), one model writes names and another evaluates them. The offline experiment uses a trained local writer. The hybrid experiment uses a hosted writer. Both use the local astronomy reviewer and require private model files.
 
 **Expanded baseline.** On [1,000 different projects and acronyms](V2-WIDE.md), two blind AI readers agreed on at least one useful suggestion for 943 projects with the Codex Skill instructions and 44 with the private offline demo. The offline writer found a useful draft on only 45 projects before any scientific review. Even when the initials came from a known expansion, it succeeded on 38 of 100 projects. This is a development comparison. People may judge the results differently.
 
