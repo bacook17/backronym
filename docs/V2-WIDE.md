@@ -118,9 +118,9 @@ on all 20 corresponding matched controls, counted separately.
 The local reviewer removed 14 drafts. Both readers liked 11 of them,
 split on one and rejected two. The first choice changed for 87 projects,
 including changes to or from an empty list. Nine lost a useful first
-choice and none gained one. After training, repeat both the assistant and
-offline draft comparisons on this fixed sample before deciding whether
-to use a new reviewer.
+choice and none gained one. The [larger astronomy follow-up](V2-ASTRONOMY.md#does-it-choose-better-names)
+reused this sample to compare the two local reviewers on drafts from
+both writers.
 
 ## How to repeat the comparison
 
