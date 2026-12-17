@@ -1,16 +1,18 @@
 # Where people will use BACKRONYM
 
-An astronomer should be able to ask “Can we call it FRIDAY?” in the tool they already have open. The shared promise is a shortlist that fits their brief, respects the phrases they want to keep or avoid, and shows exactly how each name spells the requested word.
+An astronomer should be able to ask “Can we call it FRIDAY?” in the tool they already have open. The goal is a short list of names that describe the project and show exactly how each one spells the requested word.
 
 ## What stays the same
 
-Every interface should accept the target, science brief, locked phrases, exclusions and limit on letters taken from inside words. Use the same spelling policy and show the contributing letters and internal-letter count. Let the researcher keep part of a result and try again. Allow an empty result when no suggestion passes.
+The [creation workflow](V2-CREATION.md) starts with an acronym and a science brief. A researcher can limit letters taken from inside words. The writer proposes names, a checker verifies spelling and removes repeats, and a model assesses how well the names fit the science. Ranking combines spelling and name quality into one score. A request can end with no suggestions.
 
-The Python library is the reference for mechanical checks. Use it from the local app, CLI and public demo. Test any standalone checker against the same fixtures. The model or rules propose names. An astronomer still judges scientific accuracy and style. Different models can produce different names for the same request.
+Extra words are allowed, even for initials only. Concept expansion is optional. Focus V2 on creating new names. Earlier interfaces retain features such as locking or excluding phrases and improving an existing name. Further work on those features and any automatic repair pass is deferred.
+
+The Python library is the reference for mechanical checks. The [OpenRouter browser client](HOSTED.md) runs its own checks in JavaScript. Test both against the same examples. An astronomer still judges scientific accuracy and style. Different models can produce different names for the same request.
 
 ## Three interfaces, two model options
 
-BACKRONYM should offer a compact astronomy model if it earns its place, or a hosted model paid for by the user. The [Hugging Face Hub](https://huggingface.co/docs/hub/en/models-the-hub) distributes weights. It does not automatically run inference. The public demo needs separate compute.
+This table describes the intended destinations. The [Hugging Face Hub](https://huggingface.co/docs/hub/en/models-the-hub) can distribute weights. Running a public demo also requires compute.
 
 | User interface | Open weights | Frontier model |
 | --- | --- | --- |
@@ -20,21 +22,23 @@ BACKRONYM should offer a compact astronomy model if it earns its place, or a hos
 
 The assistant's own model is an additional execution path. It lets the Skill work without installing weights or entering a second API key. Calling the local package requires tool access and explicit setup. A local model call from a hosted assistant does not make the conversation private. Use the standalone offline app for confidential work.
 
-**Available today.** The Python package runs from source with offline rules, imported replies and experimental local GGUF support. The [locally installable Skill](SKILL.md) uses the host model and includes the same Python spelling checks. The Python package, CLI and separate web preview support OpenRouter. A specialized model, managed downloads, public demo and plugin catalog listing are pending. The offline rules also provide a useful control for assessing the model.
+**Available today.** The [locally installable Skill](SKILL.md) uses the host model. The Python package, CLI and separate web preview support OpenRouter. The original offline app runs with templates or a user-supplied model. Public listings, a shared demo and managed model downloads are pending.
 
-**Distribution.** Aim for one astronomy model family, with a standard checkpoint and a compact GGUF edition for personal computers. Test both versions on the same examples. Raw weights alone cannot enforce the application's checks. The project page and arXiv note should link to the demo, plugin installation, package, weights and source as they become available.
+**Private V2 experiments.** We trained two sets of weights that modify the same small Qwen3 base model. The writer learns from project names paired with acronyms. The reviewer learns astronomy language from paper abstracts. In the [offline experiment](V2-CREATION.md#run-entirely-offline) both roles run on the user's computer. In the hybrid experiment a hosted model writes the names and the local model reviews them. The project does not yet distribute either set of weights.
+
+**Distribution plan.** Provide the trained adapters in standard PEFT format and a compact GGUF edition for personal computers. Test the installation and the complete workflow with the matching base model. The application supplies the spelling checks. Link to the demo, plugin installation, package, weights and source as they become available.
 
 ## How the free demo would work
 
-A visitor chooses a word and enters a short public description. The page clearly states that the text goes to Hugging Face. A Gradio Space validates the brief and queues one batch of model suggestions. [ZeroGPU](https://huggingface.co/docs/hub/en/spaces-zerogpu) lends a GPU for the model call and releases it afterwards. The same Python code used on laptops checks spelling and phrases. Reuse the session's drafts for filtering when possible. A different model download on the user's computer is unnecessary.
+A visitor chooses a word and enters a short public description. The page clearly states that the text goes to Hugging Face. A Gradio Space validates the brief and queues one batch of model suggestions. [ZeroGPU](https://huggingface.co/docs/hub/en/spaces-zerogpu) lends a GPU for the model call and releases it afterwards. The same Python code used on laptops checks spelling. Visitors would need no model download.
 
-Hugging Face currently lists up to two free ZeroGPU Spaces for a personal account in good standing with verified email and age over 30 days. The published daily allowance is two GPU minutes for anonymous visitors or five for signed-in free users, shared across ZeroGPU Spaces. Account eligibility, wait times and requests per minute of GPU time need checking before launch. Quotas apply to GPU use, not time spent reading results.
+Before launch, verify current account eligibility and daily limits for both visitors and the host. Measure queue times and requests per minute of GPU time. Quotas can be shared across Spaces.
 
-Use the visitor's own quota. BACKRONYM should provide no shared billing key or automatic paid fallback. Warn visitors before sending a request that Hugging Face can automatically draw on a PRO, Team or Enterprise user's prepaid credits once their included GPU time runs out. When capacity runs out, show the queue or quota message, examples and local setup instructions. Keep a user's choice of backend explicit, including any switch to OpenRouter.
+Use the visitor's own quota. BACKRONYM should provide no shared billing key or automatic paid fallback. Check the host's billing rules and warn visitors before a request could use prepaid credits. When capacity runs out, show the queue or quota message, examples and local setup instructions. Keep a user's choice of backend explicit, including any switch to OpenRouter.
 
 ### What would justify putting the demo online
 
-The [first 24 projects](TRIALS.md#asking-the-model-about-the-science) gave identical shortlists with the new local model option and with the revised rules alone. There is no demonstrated benefit from that model on those requests. The spelling checker is useful even when name generation falls short.
+The [1,000-project comparison](V2-WIDE.md) found a useful suggestion on 44 projects with the original trained offline demo. Before the astronomy reviewer removed any names, the writer had a useful draft on 45. The largest opportunity lies in writing better names. The current recommendation is to try the Skill first.
 
 Before launch, try unfamiliar, feasible briefs and compare actual names side by side with the rules and a strong reference model. Read the results for plausible scientific claims, natural phrasing and genuinely different choices. Include a case where a method belongs to someone else's work. Avoid credit for mechanically valid titles that misstate the project. Measure time to the first useful suggestion and confirm quota behavior. If small models still disappoint, offer the assistant Skill first and keep the model demo experimental.
 

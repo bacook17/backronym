@@ -3,15 +3,22 @@
 **B**uilding **A**cronyms from **C**ontext and **K**eywords  
 **R**everse **O**ptimization of **N**ames for **Y**ou and **M**e
 
-Choose a word and describe an astronomy project. BACKRONYM suggests names that spell the word, checks your required phrases, and highlights the letters it used.
+Choose a word and describe an astronomy project. BACKRONYM suggests names, checks the spelling and highlights the letters it used. For example, a Python package for fitting radio interferometry data with automatic differentiation could become **FRIDAY**.
 
 > **F**itting **R**adio **I**nterferometric **D**ata with **A**utodiff in P**y**thon
 
-[Project history and agent handoff](docs/HANDOFF.md) · [Availability and planned releases](docs/ENDPOINTS.md) · [Original plan](docs/PLAN.md) · [Development checklist](docs/ROADMAP.md) · [First model comparison](docs/TRIALS.md) · [Original ACRONYM paper](https://arxiv.org/abs/1903.12180)
+## Where to start
 
-**Early prototype.** The built-in generator uses an astronomy vocabulary and phrase templates. It works offline and can return an empty list, especially for difficult targets or unfamiliar science. You can also supply local model weights or check names drafted by a separate model. No BACKRONYM model has been trained yet. Always review the science before using a suggestion.
+| What you want to do | How to do it |
+| --- | --- |
+| Find a name in Codex or Claude Code | [Install the Skill](docs/SKILL.md). Your assistant drafts names and the bundled checker verifies spelling. |
+| Use a model through your own OpenRouter account | Try the [command line](#use-your-own-openrouter-account) or run the [browser client](web/README.md). Live requests can cost money. |
+| Try the spelling controls offline with no model | Run the [template demo](#try-it-locally). It uses a built-in astronomy vocabulary and can return an empty list. |
+| Experiment with the trained offline writer and astronomy reviewer | The [V2 code](docs/V2-CREATION.md) is here. The trained weights are still private. |
 
-![Offline interface showing highlighted FRIDAY suggestions](docs/images/local-example.png)
+**What works best so far?** We tested [1,000 astronomy projects](docs/V2-WIDE.md) using 900 fictional briefs and 100 real abstracts. Codex following the Skill instructions produced a useful suggestion for 943 projects. The trained offline demo did so for 44. Two AI readers had to agree on the same name. Both readers used Codex, which may favor similar writing. This development test did not measure OpenRouter or human preferences. Check the science before choosing a name.
+
+[Project history and handoff](docs/HANDOFF.md) · [Interfaces and availability](docs/ENDPOINTS.md) · [Development checklist](docs/ROADMAP.md) · [Original plan](docs/PLAN.md) · [Original ACRONYM paper](https://arxiv.org/abs/1903.12180)
 
 ## Use an existing AI assistant
 
@@ -31,7 +38,9 @@ For a live request, set `OPENROUTER_API_KEY` in your environment, remove `--prev
 
 ## Try it locally
 
-With Python 3.10 or newer, build a single file for the offline CLI and web app from the checkout.
+The original offline demo uses templates. With Python 3.10 or newer, build a single file for its CLI and web app from the checkout.
+
+![Offline interface showing highlighted FRIDAY suggestions](docs/images/local-example.png)
 
 ```sh
 python tools/build_app.py dist/backronym.pyz
@@ -99,7 +108,7 @@ python -m pip install -e .
 python -m unittest discover -s tests -v
 ```
 
-Tests run without network access or trained weights. Tests of the optional inference runtime use a stand-in. For the optional UI check, install Playwright and Chromium in a development environment and run `python tools/check_ui.py`. The [corpus guide](docs/CORPUS.md) describes preparing licensed astronomy prose for later adaptation.
+Tests run without external network access or trained weights. Tests of the optional inference runtime use a stand-in. For the optional UI check, install Playwright and Chromium in a development environment and run `python tools/check_ui.py`. See how we [prepare licensed astronomy text](docs/CORPUS.md) and [test the trained reviewer](docs/V2-ASTRONOMY.md).
 
 Keep unpublished drafts, corpus exports, credentials, and weights outside tracked files. The [plan](docs/PLAN.md) records the intended product and costs at planning time. Follow the [checklist](docs/ROADMAP.md) for current scope.
 
