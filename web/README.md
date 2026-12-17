@@ -19,7 +19,16 @@ Use the two links above the form on mobile or desktop. The highlighted link mark
 
 Include the MIT notice in `public/LICENSE.txt` with any copy of the website. Use HTTPS outside localhost, with no third-party scripts. Preserve the same origin for the app and `/connect/`. The latter must serve its own index, including when OpenRouter adds query parameters. Disable query logging on this path where possible. Keep the original tab open during authorization. If the second tab is blocked or the original tab cannot receive the code, close the dialog and reconnect in the same browser profile. If a send fails, check OpenRouter activity before trying again.
 
-The model list and reference rates in `router.js` are a dated snapshot. Recheck them against the [public catalog](https://openrouter.ai/api/v1/models) before updating. Use models with structured outputs and token limits. The spelling logic in `align.js` mirrors Python. Check both versions on the saved examples after changing the rules. See [the integration notes](../docs/HOSTED.md).
+The price shown before sending is a dated reference. OpenRouter determines
+the actual charge. Before deployment, match each model ID in `router.js`
+to the [public catalog](https://openrouter.ai/api/v1/models). Multiply
+`pricing.prompt` and `pricing.completion` by one million to get the input
+and output rates shown in the app. Update `ratesDate` alongside `rates`.
+Check that the model still supports structured outputs and token limits.
+The browser tests check the display with simulated replies and never
+fetch live prices.
+
+The spelling logic in `align.js` mirrors Python. Check both versions on the saved examples after changing the rules. See [the integration notes](../docs/HOSTED.md).
 
 ## Test without an OpenRouter account
 

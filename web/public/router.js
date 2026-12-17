@@ -12,10 +12,11 @@ const router = (() => {
     ['google/gemini-3.8-flash', 'Google · Gemini 3.8 Flash'],
     ['openai/gpt-6.3-astra', 'OpenAI · GPT-6.3 Astra']
   ]);
-  // Indicative per-million-token prices from OpenRouter's 2026-12-13 public catalog.
+  // Reference prices per million tokens. Refresh the date with the public catalog.
+  const ratesDate = 'Dec 17, 2026';
   const rates = new Map([
-    ['openai/gpt-5.4-mini',[0.375,2.25]], ['anthropic/claude-sonnet-5.5',[2,10]],
-    ['google/gemini-3.8-flash',[0.375,1.875]], ['openai/gpt-6.3-astra',[8,40]]
+    ['openai/gpt-5.4-mini',[0.75,4.5]], ['anthropic/claude-sonnet-5.5',[2,10]],
+    ['google/gemini-3.8-flash',[0.825,4.125]], ['openai/gpt-6.3-astra',[8,40]]
   ]);
   let key = '', pending, controller;
   const encode = bytes => btoa(String.fromCharCode(...bytes))
@@ -205,7 +206,7 @@ const router = (() => {
     catch { throw new Notice('The model returned text the checker could not read as JSON. Try a different model.'); }
     return {reply,cost:trace.cost};
   }
-  return {models,rates,instructions,prepare,cancelAuth,disconnect,payload,submit,connected:()=>!!key,
+  return {models,rates,ratesDate,instructions,prepare,cancelAuth,disconnect,payload,submit,connected:()=>!!key,
     message:e=>e instanceof Notice ? e.message : 'The reply did not match the requested format.'};
 })();
 window.addEventListener('pagehide',router.disconnect);
