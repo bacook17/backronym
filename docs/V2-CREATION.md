@@ -133,6 +133,12 @@ tested just the search change, using the original prompt in both cases.
 That comparison does not measure the effect of adding the letters to the
 prompt or continuing training.
 
+The [100-project follow-up](V2-WRITER.md) kept both the prompt and
+search fixed. Continuing training on 5,990 additional examples changed
+the count of projects with a name both readers liked from 10 to 13.
+On four of the 13 the writer repeated the letters in front of a
+description. Inspect whether a result actually expands the acronym.
+
 ## How local review works
 
 The astronomy model sees the original brief and one quoted name at a time.
