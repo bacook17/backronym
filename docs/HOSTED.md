@@ -142,3 +142,21 @@ For the final site, propose a small, separate diagnostic endpoint. Review the fo
 - Record the app revision, model, failure stage, status class, elapsed time and counts of returned, valid, distinct and ranked titles. Use a random per-attempt reference for support. Do not store project text, target, names, model output, error bodies, account identifiers, OAuth codes or keys.
 - Reject unexpected fields and limit payload sizes and request rates. Check platform request logging, especially on the callback path. Restrict access, test automatic deletion and propose a seven-day retention window for owner review.
 - Keep public GitHub reports separate from any private diagnostics. Require explicit review before attaching a summary. Test that crafted input and provider errors cannot enter shared fields.
+
+## More options from a previous result
+
+Supply up to ten earlier titles. Put the preferred title first. It guides
+style and cannot introduce scientific facts. The prompt includes these names,
+so review them before sending. The first-pass mechanical counts still include
+repeated titles. Ranking excludes any exact repeat after normalizing spacing
+and case. Near paraphrases can still appear.
+
+```sh
+backronym BEAM "We estimate asteroid masses with Bayesian inference." \
+  --previous "Bayesian Estimates of Asteroid Masses" \
+  --openrouter openai/gpt-5.4-mini --preview
+```
+
+Repeat `--previous` to avoid other titles. In Python pass the same list of
+strings as `previous=` to `hosted.preview`, `hosted.run` and `hosted.replay`.
+The browser populates this list when the user chooses **More options**.

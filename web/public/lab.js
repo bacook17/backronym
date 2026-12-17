@@ -32,6 +32,8 @@ function scoreLabel(item){
   return '';
 }
 let base=null, imported=null, selected=null, active='';
+// Only the current project in this tab can contribute to a follow-up.
+let earlier=[], visible=[], moreRequest=false;
 let reviewing=false, live='', busy=false, preview=null;
 function currentOriginal(){
   return reviewing ? $('original').value.trim().replace(/\s+/g,' ') : '';
@@ -79,7 +81,7 @@ function render(){
   if(r.max_internal!==1)advanced.push($('budget').selectedOptions[0].textContent);
   text('summary',advanced.join(' · '));
   text('heading',reviewing?'Name review':'Suggestions');
-  text('origin',live|| (using?'Recorded example · Spelling only':imported===beam.assessment?'Recorded example':imported?'Imported suggestions':''));
+  text('origin',(live&&earlier.length?'Last request · '+live:live)|| (using?'Recorded example · Spelling only':imported===beam.assessment?'Recorded example':imported?'Imported suggestions':''));
   $('origin').hidden=!$('origin').textContent;
   const rows=raw.map((draft,i)=>({...score(draft,r),i}));
   const passed=rows.filter(d=>!d.problems.length), byName=new Map();
@@ -90,22 +92,41 @@ function render(){
   }
   const unique=[...byName.values()].sort((a,b)=>a.i-b.i);
   const isAlternative=d=>!original||backronymFold(original)!==backronymFold(d.phrase);
-  const matchesOnly=unique.filter(d=>d.faithful!==false&&d.faithful!==null&&isAlternative(d));
+  const old=earlier.map((draft,i)=>({...score(draft,r),i:-2-i}));
+  const seen=new Set(old.map(d=>backronymFold(d.phrase)));
+  const matchesOnly=unique.filter(d=>d.faithful!==false&&d.faithful!==null&&isAlternative(d)&&!seen.has(backronymFold(d.phrase)));
   matchesOnly.sort((a,b)=>(b.overall??b.spelling)-(a.overall??a.spelling));
   const list=matchesOnly.slice(0,5);
   const manual=original?score(imported?.original||{phrase:original},r):null;
-  const d=list.find(x=>x.i===selected)||manual||list[0];
+  const retained=old.filter(d=>!d.problems.length);
+  visible=[...list,...retained];
+  const d=visible.find(x=>x.i===selected)||manual||visible[0];
+  $('more').hidden=!live||!d||d===manual;
+  $('historyPanel').hidden=!retained.length;
+  $('fresh').hidden=!retained.length||!!list.length;
+  text('fresh',$('fresh').hidden?'':'No new matches this round. Your earlier choices are still here.');
   active=d?.phrase||'';
   $('improve').hidden=reviewing||!active;
   text('word',r.target||'Your acronym');
-  text('source',d===manual&&d?'Your name':d?'Selected name':reviewing?'Name review':'Your acronym');
-  showHelp(r,rows.filter(isAlternative),matchesOnly,manual);
+  text('source',d?.i < -1?'Earlier suggestion':d===manual&&d?'Your name':d?'Selected name':reviewing?'Name review':'Preview');
+  const empty=!d&&!imported&&!raw.length&&!r.target&&!r.description&&!r.locks.length&&!r.banned.length&&r.max_internal===1;
+  $('tryExample').hidden=!empty;
+  showHelp(r,rows.filter(isAlternative),visible,manual);
   if(d){
     mark($('expansion'),d);
     const reason=d.problems[0]||d.reason||(d.m?.internal
       ? 'Uses '+d.m.internal+' internal letter'+(d.m.internal===1?'':'s')+'.'
       : 'Spells the acronym using initials.');
     text('detail',reason);
+  }else if(empty){
+    const example=reviewing?beam:cases.find(c=>c.target==='FRIDAY');
+    const phrase=reviewing?example.assessment.reviews[0].phrase:example.astra[0];
+    text('source',reviewing?'Example revision':'Example expansion');
+    text('word',example.target);
+    mark($('expansion'),score({phrase},{...example,banned:example.banned||[]}));
+    text('detail',reviewing?'Changing “Brightness” to “Bayesian” identifies how the team estimates asteroid masses.':'The Y comes from Python. You can limit names to initials under Advanced options.');
+    text('tryExample','Try the '+example.target+' example →');
+    $('tryExample').onclick=()=>load(example);
   }else if(imported||raw.length){
     text('expansion','No matching names yet');
     text('detail','Try a small change below.');
@@ -114,9 +135,9 @@ function render(){
     text('detail',reviewing?'Enter the full name to check its spelling.':'Enter a project brief or load an example to get started.');
   }
   $('actions').hidden=!active;
-  $('rows').replaceChildren();
+  $('rows').replaceChildren();$('earlier').replaceChildren();
   function row(item,i){
-    const button=add($('rows'),'button','');
+    const button=add(i<-1?$('earlier'):$('rows'),'button','');
     const label=add(button,'span','');
     mark(label,item);
     if(i===-1)label.prepend('Original · ');
@@ -125,15 +146,20 @@ function render(){
     button.setAttribute('aria-pressed',item===d);
     button.onclick=()=>{
       selected=i;render();
-      $('rows').querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
+      (i<-1?$('earlier'):$('rows')).querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
     };
   }
   if(manual)row(manual,-1);
   list.forEach(item=>row(item,item.i));
+  retained.forEach(item=>row(item,item.i));
   $('results').hidden=!manual&&!raw.length&&!imported&&!$('report').textContent;
   return {rows,matchesOnly,passed,unique};
 }
+function resetEarlier(){
+  earlier=[];moreRequest=false;$('historyPanel').open=false;
+}
 function load(c){
+  resetEarlier();
   live='';$('advanced').open=false;
   text('report','');$('diagnostics').hidden=true;$('diagnostics').open=false;
   base=c;imported=c?.assessment||null;selected=null;
@@ -154,7 +180,7 @@ function route(){
   if(started&&next===reviewing)return;
   if(started){
     const fields=Object.fromEntries(fieldIds.map(id=>[id,$(id).value]));
-    sessions.set(reviewing,{fields,base,imported,live,selected,report:$('report').textContent});
+    sessions.set(reviewing,{fields,base,imported,live,selected,earlier,report:$('report').textContent});
   }
   started=true;
   reviewing=next;
@@ -177,7 +203,7 @@ function route(){
   }else if(sessions.has(reviewing)){
     const saved=sessions.get(reviewing);
     for(let [id,value] of Object.entries(saved.fields))$(id).value=value;
-    ({base,imported,live,selected}=saved);
+    ({base,imported,live,selected,earlier}=saved);
     showReport(saved.report);
   }
   render();
@@ -194,9 +220,10 @@ $('new').onclick=()=>{load(null);$('target').focus()};
 $('model').onchange=()=>{selected=null;render()};
 for(let id of ['brief','target','locks','banned','budget','original']){
   $(id).oninput=()=>{
+    if(['brief','target','original'].includes(id)){resetEarlier();selected=null}
     if(id==='brief'||id==='target'){base=null;$('case').value=''}
     if(imported&&['brief','target','original'].includes(id)){imported=null;live='';base=null;$('case').value=''}
-    selected=null;render()
+    render()
   }
 }
 $('how').onclick=$('read').onclick=()=>$('guide').showModal();
@@ -208,7 +235,7 @@ async function copy(id,value){
 }
 $('copy').onclick=()=>copy('copy',active);$('clip').onclick=()=>copy('clip',$('prompt').value);
 $('ask').onclick=()=>{
-  const r=project();
+  const r=project(false);
   if(!r)return;
   const original=r.original||'';
   $('prompt').value=router.instructions(r)+' Return only JSON '+JSON.stringify({
@@ -231,7 +258,7 @@ $('import').onclick=()=>{
   try{
     const reply=JSON.parse($('reply').value.trim().replace(/^```(?:json)?\s*|\s*```$/gi,''));
     imported=readReply(reply,currentOriginal(),false);
-    showReport('');
+    resetEarlier();showReport('');
     live='';
     selected=null;render();$('bridge').close();$('word').scrollIntoView({block:'center'})
   }catch{text('error','Check the reply format and ratings. If you supplied an original, include its exact wording in the original object.')}
@@ -297,7 +324,7 @@ for(const id of ['problem','reportIssue','errorIssue'])$(id).onclick=()=>{
   updateIssue();
   $('issue').showModal();
 };
-function project(){
+function project(includeEarlier=moreRequest){
   const r=request(),original=currentOriginal();
   function problem(id,message){
     if(['locks','banned'].includes(id))$('advanced').open=true;
@@ -313,7 +340,12 @@ function project(){
       return problem(id,'Use up to 12 phrases of 120 characters or fewer.');
   }
   if(r.locks.some(t=>!matches(t,[],r.banned)))return problem('banned','Remove the conflict with a required phrase.');
-  return original?{...r,original}:r;
+  if(original)r.original=original;
+  if(includeEarlier){
+    if(!live||!active||!visible.some(item=>item.phrase===active))return null;
+    r.previous=[active,...visible.filter(item=>item.phrase!==active).map(item=>item.phrase)].slice(0,10);
+  }
+  return r;
 }
 function accountStatus(){
   const ready=router.connected();
@@ -367,15 +399,20 @@ function refreshPreview(){
 function openPreview(){
   const input=project();
   if(!input)return;
-  text('requestSummary',[input.target,input.description,input.original||'', $('summary').textContent].filter(Boolean).join('\n'));
+  text('requestSummary',[input.target,input.description,input.original||'', $('summary').textContent,
+    input.previous?'Style reference and titles to avoid repeating:\n'+input.previous.join('\n'):''].filter(Boolean).join('\n'));
   refreshPreview();
   $('send').showModal();
 }
 $('provider').onchange=refreshPreview;
-$('action').onclick=()=>{
-  if(!project()||busy)return;
+function startRequest(more){
+  if(busy)return;
+  moreRequest=more;
+  if(!project())return;
   if(router.connected())openPreview();else login(true);
-};
+}
+$('action').onclick=()=>startRequest(false);
+$('more').onclick=()=>startRequest(true);
 $('send').onclose=()=>{preview=null;text('payload','');text('requestSummary','')};
 $('send').oncancel=e=>{if(busy)e.preventDefault()};
 $('confirm').onclick=async()=>{
@@ -387,6 +424,7 @@ $('confirm').onclick=async()=>{
   if(!now||model!==$('provider').value||JSON.stringify(input)!==JSON.stringify(now)){
     text('sendStatus','Request changed. Cancel and review it again.');return;
   }
+  const previous=input.previous?.map(name=>visible.find(item=>item.phrase===name));
   busy=true;
   $('provider').disabled=$('back').disabled=true;
   text('sendStatus','Waiting for OpenRouter. Keep this tab open…');
@@ -397,9 +435,19 @@ $('confirm').onclick=async()=>{
   try{
     const {reply,cost}=await router.submit(body,trace);
     imported=readReply(reply,input.original,true);
+    earlier=previous||[];
+    $('historyPanel').open=false;
+    moreRequest=false;
+    if(previous)trace.previous=previous.length;
     live=model+(Number.isFinite(cost)?' · $'+cost.toFixed(5):'');
     selected=null;
     const {rows,matchesOnly,passed,unique}=render();
+    if(previous){
+      trace.repeats=unique.filter(d=>previous.some(p=>backronymFold(p.phrase)===backronymFold(d.phrase))).length;
+      // In review mode keep the original pinned but show the fresh revision.
+      selected=visible[0]?.i??null;
+      render();
+    }
     Object.assign(trace,{stage:'checked',returned:reply.reviews.length,unreadable:imported.unreadable,
       incomplete:imported.incomplete,spellingFailures:rows.filter(d=>!d.m).length,
       phraseFailures:rows.filter(d=>!matches(d.phrase,input.locks,input.banned)).length,

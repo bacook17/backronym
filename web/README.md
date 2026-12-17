@@ -57,3 +57,19 @@ Check **Last request details** to tell a provider failure from an empty response
 **Report a problem** opens a preview. Adding the summary is optional and off by default. Opening the draft sends the preview to GitHub. The visitor still needs to choose whether to submit a public issue. Do not paste a private brief, model reply, API key or authorization link. The report includes only fixed status fields, model, timing, numerical usage and counts.
 
 The browser shows up to five matching suggestions in one list. Each scored suggestion combines wording and project fit (60%) with spelling (40%). Select a name for its short explanation. Older recorded examples with no model assessment show spelling only. Broad descriptions can still fit, while invented claims and incomplete assessments stay out of suggestions. When nothing fits, the page can ask one question or offer a free spelling recheck. Another generation requires a new confirmation.
+
+### More options
+
+Select a returned OpenRouter suggestion and choose **More options**. The
+preview shows the chosen title first, followed by other eligible suggestions.
+The model can take inspiration from the first title. The brief remains the
+authority on science. Confirming sends one more billable request including up
+to ten earlier names. No wording is locked automatically. Use **Keep phrases**
+for a phrase that must stay exactly as written.
+
+The app filters repeated titles without regard to case or spacing. Earlier
+eligible titles in that request remain available under **Earlier suggestions**
+even if no new option qualifies. Changing the project, entering a different
+original, starting an ordinary generation request successfully or reloading
+clears that history. The two pages keep separate state. The diagnostics
+contain counts only for earlier and repeated names.

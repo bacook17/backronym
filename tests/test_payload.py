@@ -63,6 +63,22 @@ class PayloadTests(unittest.TestCase):
                 self.assertEqual("Skipping content words costs points." in system, creation)
                 self.assertEqual("use every content initial" in system, not creation)
 
+    def test_previous_titles_are_optional_ordered_and_validated(self):
+        model = MODELS[0]
+        self.assertEqual(build_payload(BRIEF, model, previous=[]), build_payload(BRIEF, model))
+        titles = [" A   previous title ", "B " + "x" * 254]
+        body = json.loads(build_payload(BRIEF, model, ORIGINAL, previous=titles))
+        system, user = body["messages"]
+        self.assertIn("first previous title as a style reference", system["content"])
+        self.assertNotIn("A previous title", system["content"])
+        project = json.loads(user["content"])
+        self.assertEqual(list(project)[-2:], ["original", "previous"])
+        self.assertEqual(project["previous"], ["A previous title", titles[1]])
+        for invalid in (None, "title", {}, [1], [" "], ["x" * 257], ["name"] * 11,
+                        ["a\nb"], ["a\tb"], ["a\u202eb"], ["a\x1bb"]):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                build_payload(BRIEF, model, previous=invalid)
+
     def test_invalid_input_cannot_be_previewed(self):
         for model in ("", None, "https://example.org", MODELS[0] + "\n", []):
             with self.subTest(model=model), self.assertRaises(ValueError):
@@ -108,13 +124,14 @@ class PayloadTests(unittest.TestCase):
         script = """
 const fs = require('node:fs'), vm = require('node:vm');
 const inputs = JSON.parse(fs.readFileSync(0, 'utf8'));
-const bodies = inputs.map(({target,description,locks,banned,max_internal,original})=>{
+const bodies = inputs.map(({target,description,locks,banned,max_internal,original,previous})=>{
   const elements = {};
   const document = {
     getElementById(id) {
       return elements[id] ??= {value:'', selectedOptions:[{textContent:''}], add(){},
-                               prepend(){}, setAttribute(){}, replaceChildren(){}};
+                               prepend(){}, append(){}, setAttribute(){}, replaceChildren(){}};
     },
+    createElement(){return {prepend(){}, append(){}, setAttribute(){}, replaceChildren(){}}},
     createElementNS(){return {setAttribute(){}}}
   };
   const context = vm.createContext({
@@ -127,21 +144,26 @@ const bodies = inputs.map(({target,description,locks,banned,max_internal,origina
   const fields = {target,brief:description,locks:locks.join(','),banned:banned.join(','),
                   budget:String(max_internal ?? ''),original:original ?? ''};
   for(const [id,value] of Object.entries(fields)) elements[id].value=value;
-  return vm.runInContext('Array.from(router.models.keys(), m=>router.payload(m,project()))',context);
+  context.previous = previous;
+  return vm.runInContext(`Array.from(router.models.keys(), m=>router.payload(m,
+    previous.length ? {...project(),previous} : project()))`,context);
 });
 process.stdout.write(JSON.stringify(bodies));
 """
-        cases = [(BRIEF, None), (replace(BRIEF, max_internal=None), ORIGINAL),
-                 (Request("DART", "Detect transient radio emission."), None),
-                 (replace(BRIEF, locks=(), banned=()), None),
-                 (replace(BRIEF, locks=(), banned=()), ORIGINAL)]
-        inputs = [dict(asdict(req), original=original) for req, original in cases]
+        previous = [" A   Study of Hα ", "Another Title"]
+        simple = replace(BRIEF, locks=(), banned=())
+        cases = [(BRIEF, None, []), (replace(BRIEF, max_internal=None), ORIGINAL, []),
+                 (Request("DART", "Detect transient radio emission."), None, []),
+                 (simple, None, []), (simple, ORIGINAL, []),
+                 (simple, None, previous), (simple, ORIGINAL, previous),
+                 (BRIEF, None, previous), (BRIEF, ORIGINAL, previous)]
+        inputs = [dict(asdict(req), original=original, previous=prior) for req, original, prior in cases]
         result = subprocess.run(
             ["node", "-e", script],
             cwd=Path(__file__).resolve().parents[1] / "web" / "public",
             input=json.dumps(inputs).encode(), capture_output=True, timeout=20,
         )
         self.assertEqual(result.returncode, 0, result.stderr.decode())
-        expected = [[build_payload(req, model, original) for model in MODELS]
-                    for req, original in cases]
+        expected = [[build_payload(req, model, original, previous=prior) for model in MODELS]
+                    for req, original, prior in cases]
         self.assertEqual(json.loads(result.stdout), expected)
