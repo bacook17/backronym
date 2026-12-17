@@ -2,7 +2,7 @@
 
 **Owner** · B. A. Cook (Ben Cook, `bacook17`)
 
-**Snapshot** · 16 December 2026 · Python prototype `0.1.0.dev1` · [GitHub repository](https://github.com/bacook17/backronym)
+**Snapshot** · 17 December 2026 · Python prototype `0.1.0.dev1` · [GitHub repository](https://github.com/bacook17/backronym)
 
 **Working expansion** · **B**uilding **A**cronyms from **C**ontext and **K**eywords — **R**everse **O**ptimization of **N**ames for **Y**ou and **M**e
 
@@ -16,9 +16,9 @@ An astronomer has a name in mind before the project has a formal title. They wan
 
 **Acronym fit.** For the same 100 projects, Codex found an accepted expansion using [every content word’s initial and no internal letters](V2-WIDE.md#how-much-did-the-names-have-to-stretch) on 76 with their own letters and five after swapping the letters across fields. This follow-up check helps distinguish a clean fit from a long workaround. Extra words are still allowed.
 
-**Astronomy training inputs.** The [excerpt encoder](V2.md#reproduce-the-larger-astronomy-training-inputs) reproduced the token positions for all 10,237 additional training papers and 256 separate validation papers. The larger run uses one excerpt of up to 65 tokens per paper. The naming model learns from a different set of projects.
+**Astronomy training.** We trained the reviewer on [short excerpts](V2.md#reproduce-the-larger-astronomy-training-inputs) from 10,237 more papers for $0 in additional charges. It [predicted the text better](V2-ASTRONOMY.md) on 248 of 256 separate papers. On 200 projects, both reviewers kept a useful offline name on eight. With Codex drafts, useful first choices rose from 177 to 179 but one more project lost its last useful name.
 
-**Next priority.** Keep writing and astronomy training separate. Compare the new astronomy model on the same saved drafts, then check whether the writer can find natural phrases outside its current word list. Keep all measured projects out of training and the twelve final cases sealed. Keep weights, source data, individual names and reader decisions private. Earlier experiments below give historical context.
+**Next priority.** Keep the original 761-paper reviewer fixed. Check whether the writer can find more natural names outside its word list, then test training on more project names and acronyms. Keep all measured projects out of training and the twelve final cases sealed. Keep weights, source data, individual names and reader decisions private. Earlier experiments below give historical context.
 
 **Assistant creation.** Build the [local Skill](SKILL.md) from this branch. The current assistant drafts and grades one batch. A standard-library checker applies the same validation and ranking as local creation. The checker receives names and ratings only. Existing candidate and review inputs remain available for compatibility. Explicit invocation worked in temporary Codex and Claude Code profiles using simulated responses. No directory submission or external inference was involved.
 
