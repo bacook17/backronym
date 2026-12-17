@@ -262,7 +262,7 @@ class LocalNames(unittest.TestCase):
         from zipfile import ZipFile
         file = self.folder / "vocabulary.npz"
         with patch.dict(sys.modules, {"numpy": None}):
-            with self.assertRaisesRegex(RuntimeError, "v2 extra"):
+            with self.assertRaisesRegex(RuntimeError, "local-v2 extra"):
                 Vocabulary.load(file)
         try:
             import numpy  # noqa: F401

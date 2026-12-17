@@ -49,11 +49,16 @@ python -ISB dist/backronym.pyz LENS 'Infer galaxy ellipticities from noisy shape
 
 ### Verify a private upgrade
 
+Check the V2 branch against `b52a53f`, the last build before More options.
+Both that build and the first combined preview used `0.1.0.dev1`. pip
+could skip the upgrade and leave the installed command without `--previous`.
+The new build uses `0.1.0.dev2`. Compare its follow-up request after an
+upgrade, from the standalone archive and after a clean install.
+
 Use a POSIX shell at the repository root with Git history including
-`178ae92`, Python 3.10+, pip and setuptools 77.0.3 or newer. Run in a
-development environment. These commands build two wheels locally, then
-compare a free preview from an upgraded installation, the standalone
-archive and a fresh installation. All package operations use local files.
+`b52a53f`, Python 3.10+, a recent pip (tested with 26.2.2) and setuptools
+77.0.3 or newer. Use the outer pip for both wheels because pip 25.0.1 can
+fail to read the old wheel's extras. The commands use only local files.
 
 ```sh
 work=$(mktemp -d)
@@ -64,23 +69,28 @@ unset PYTHONPATH OPENROUTER_API_KEY
 export PIP_NO_INDEX=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 echo "$work"
 mkdir "$work/previous"
-git archive 178ae92 | tar -x -C "$work/previous"
+git archive b52a53f | tar -x -C "$work/previous"
 python3 -m pip wheel --no-deps --no-build-isolation "$work/previous" -w "$work/wheels"
 python3 -m pip wheel --no-deps --no-build-isolation . -w "$work/wheels"
 python3 tools/build_app.py "$work/backronym.pyz"
 cd "$work"
-python3 -m venv test-env
-test-env/bin/python -m pip install --no-index wheels/backronym-0.1.0.dev0-*.whl
-test-env/bin/python -m pip install --no-index --upgrade wheels/backronym-0.1.0.dev1-*.whl
-test-env/bin/python -c 'from importlib.metadata import version; assert version("backronym")=="0.1.0.dev1"'
-test-env/bin/backronym LENS "Infer galaxy ellipticities from noisy shapes." --openrouter openai/gpt-5.4-mini --preview > installed.json
-python3 -ISB backronym.pyz LENS "Infer galaxy ellipticities from noisy shapes." --openrouter openai/gpt-5.4-mini --preview > standalone.json
+python3 -m venv --without-pip test-env
+test_backronym_pip() { python3 -Im pip --python test-env/bin/python "$@"; }
+preview_backronym_map() {
+  "$@" MAP "Measure asteroid rotation periods." --max-internal 0 \
+    --previous "Measuring Asteroid Periods" --openrouter openai/gpt-5.4-mini --preview
+}
+test_backronym_pip install --no-index wheels/backronym-0.1.0.dev1-*.whl
+test_backronym_pip install --no-index --upgrade wheels/backronym-0.1.0.dev2-*.whl
+test-env/bin/python -c 'from importlib.metadata import version; assert version("backronym")=="0.1.0.dev2"'
+preview_backronym_map test-env/bin/backronym > installed.json
+preview_backronym_map python3 -ISB backronym.pyz > standalone.json
 cmp installed.json standalone.json
-test-env/bin/python -m pip uninstall -y backronym
+test_backronym_pip uninstall -y backronym
 test ! -e test-env/bin/backronym
 test-env/bin/python -c 'from importlib.util import find_spec; assert find_spec("backronym") is None'
-test-env/bin/python -m pip install --no-index wheels/backronym-0.1.0.dev1-*.whl
-test-env/bin/backronym LENS "Infer galaxy ellipticities from noisy shapes." --openrouter openai/gpt-5.4-mini --preview > clean.json
+test_backronym_pip install --no-index wheels/backronym-0.1.0.dev2-*.whl
+preview_backronym_map test-env/bin/backronym > clean.json
 cmp installed.json clean.json
 )
 ```
@@ -96,7 +106,8 @@ python3 tools/build_skill.py "$work/new-catalog"
 
 Use [the local installation and removal steps](SKILL.md) in disposable
 profiles. Install the old catalog, remove it, then install the new one
-and remove it. Both Codex and Claude Code loaded `0.1.0-dev.0` and then
+and remove it. Check for `0.1.0-dev.1` and then `0.1.0-dev.2`.
+In the earlier V1 check, both Codex and Claude Code loaded `0.1.0-dev.0` and then
 `0.1.0-dev.1`. All four installed checkers returned an unscored LENS
 original and scores of 94 and 76 for the alternatives in
 [the saved review](../examples/review.json). Both hosts stopped listing

@@ -110,7 +110,7 @@ class Vocabulary:
         try:
             import numpy as np
         except ImportError:
-            raise RuntimeError("Install the v2 extra to use an offline model bundle.") from None
+            raise RuntimeError("Install the local-v2 extra to use an offline model bundle.") from None
 
         try:
             with path.open("rb") as stream, np.load(stream, allow_pickle=False) as data:

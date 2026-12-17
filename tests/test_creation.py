@@ -325,7 +325,7 @@ class ReviewerTests(unittest.TestCase):
         old.__version__ = "0.3.37"
         for modules in ({"llama_cpp": old}, {"llama_cpp": None},
                         {"llama_cpp": runtime(), "numpy": None}):
-            with patch.dict("sys.modules", modules), self.assertRaisesRegex(RuntimeError, "v2 extra"):
+            with patch.dict("sys.modules", modules), self.assertRaisesRegex(RuntimeError, "local-v2 extra"):
                 self.local.check_brief(REQ.description)
         self.local.close()
         with patch.dict("sys.modules", {"llama_cpp": runtime(), "numpy": Mock()}), \

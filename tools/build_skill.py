@@ -25,7 +25,7 @@ def build(destination: Path) -> None:
     with tempfile.TemporaryDirectory(dir=destination.parent) as tmp:
         root = Path(tmp) / "marketplace"
         plugin = root / "plugins" / NAME
-        common = {"name": NAME, "version": "0.1.0-dev.1", "description": DESCRIPTION, "license": "MIT"}
+        common = {"name": NAME, "version": "0.1.0-dev.2", "description": DESCRIPTION, "license": "MIT"}
         write_manifest(plugin / ".claude-plugin/plugin.json", {**common, "author": {"name": "Ben Cook"}})
         write_manifest(plugin / ".codex-plugin/plugin.json", {**common, "skills": "./skills/"})
 

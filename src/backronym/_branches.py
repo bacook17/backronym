@@ -8,7 +8,7 @@ from numbers import Integral
 
 
 _VERSION = "0.3.38"
-_INSTALL = f"Install the v2 extra with llama-cpp-python=={_VERSION} and NumPy."
+_INSTALL = f"Install the local-v2 extra with llama-cpp-python=={_VERSION} and NumPy."
 _MAX_WIDTH = 12
 _GROUP_SIZE = 3
 

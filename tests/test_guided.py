@@ -147,7 +147,7 @@ class GuidedNames(unittest.TestCase):
         try:
             import numpy as np
         except ImportError:
-            self.skipTest("Numeric normalization requires the optional v2 extra.")
+            self.skipTest("Numeric normalization requires the optional local-v2 extra.")
         row = np.array([1000., 1001., 1003.])
         probabilities = _log_probabilities(row)
         self.assertAlmostEqual(sum(exp(probabilities(i)) for i in range(3)), 1)

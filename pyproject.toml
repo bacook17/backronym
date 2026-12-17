@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "backronym"
-version = "0.1.0.dev1"
+version = "0.1.0.dev2"
 description = "Find astronomy project names that spell a chosen word"
 requires-python = ">=3.10"
 readme = "README.md"
@@ -23,4 +23,5 @@ backronym = ["static/*", "*.json", "*.txt", "*.md"]
 
 [project.optional-dependencies]
 local = ["llama-cpp-python>=0.3,<0.4"]
-v2 = ["llama-cpp-python==0.3.38", "numpy>=1.23"]
+# pip 25.0.1 treats an extra named "v2" as a version when checking "local".
+local-v2 = ["llama-cpp-python==0.3.38", "numpy>=1.23"]
