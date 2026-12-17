@@ -386,7 +386,7 @@ function refreshPreview(){
   text('rates','');
   if(router.rates.has(model)){
     const [inRate,outRate]=router.rates.get(model);
-    text('rates','Listed rates per million tokens on Dec 13, 2026 · $'+inRate+' input / $'+outRate+' output. Rates can change.');
+    text('rates','Listed rates per million tokens on '+router.ratesDate+' · $'+inRate+' input / $'+outRate+' output. Rates can change.');
   }
   if(!input||!model)return;
   try{

@@ -128,6 +128,23 @@ test('sign in once, preview the exact request, one simulated completion, revise 
   $('account').click();$('disconnect').click();
   assert.equal($('account').textContent,'Connect OpenRouter');
 });
+test('changing the model shows its dated reference rates without sending a request',async t=>{
+  const {$,connect,set,calls}=init(t);
+  await connect();
+  const models=Array.from($('provider').options,option=>option.value).filter(Boolean);
+  const references=new Set();
+  for(const model of models){
+    set('provider',model,'change');
+    const reference=$('rates').textContent;
+    assert.match(reference,/on [A-Z][a-z]{2} \d{1,2}, \d{4} · \$[\d.]+ input \/ \$[\d.]+ output\. Rates can change\./);
+    assert.equal(JSON.parse($('payload').textContent).model,model);
+    references.add(reference);
+  }
+  assert.ok(references.size>1);
+  set('provider','','change');
+  assert.equal($('rates').textContent,'');
+  assert.equal(calls.length,1);
+});
 test('changed brief invalidates consent, provider errors never retry or echo credentials',async t=>{
   const {$,set,calls,connect,replies}=init(t);
   await connect();
