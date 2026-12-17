@@ -19,21 +19,21 @@ class Dependencies(unittest.TestCase):
     def test_missing_or_unsupported_binding_fails_before_accessing_internals(self):
         for module in (None, SimpleNamespace(), SimpleNamespace(__version__="0.3.37")):
             with self.subTest(module=module), patch.dict(sys.modules, {"llama_cpp": module}):
-                with self.assertRaisesRegex(RuntimeError, "v2 extra.*0.3.38"):
+                with self.assertRaisesRegex(RuntimeError, "local-v2 extra.*0.3.38"):
                     require_llama()
-                with self.assertRaisesRegex(RuntimeError, "v2 extra"), Parallel(object(), 1):
+                with self.assertRaisesRegex(RuntimeError, "local-v2 extra"), Parallel(object(), 1):
                     self.fail("Unexpectedly opened a decoder.")
 
     def test_missing_numpy(self):
         fake = SimpleNamespace(__version__="0.3.38")
         with patch.dict(sys.modules, {"llama_cpp": fake, "numpy": None}):
-            with self.assertRaisesRegex(RuntimeError, "v2 extra.*NumPy"), Parallel(object(), 1):
+            with self.assertRaisesRegex(RuntimeError, "local-v2 extra.*NumPy"), Parallel(object(), 1):
                 self.fail("Unexpectedly opened a decoder.")
 
     def test_native_library_load_failures(self):
         for error in (AttributeError, OSError, RuntimeError):
             with self.subTest(error=error), patch("builtins.__import__", side_effect=error):
-                with self.assertRaisesRegex(RuntimeError, "v2 extra"):
+                with self.assertRaisesRegex(RuntimeError, "local-v2 extra"):
                     require_llama()
 
     def test_width_bounds(self):

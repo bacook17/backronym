@@ -62,17 +62,21 @@ method and gives the model the letters in its instructions. It requires
 the same three model files with a compatible writing adapter. The
 tokenizer alone cannot write names.
 
-Install the experimental `v2` extra and give the command the folder path.
+Install the experimental `local-v2` extra and give the command the folder path.
 It pins llama-cpp-python 0.3.38 because the decoder uses its native batch and
 context APIs. An ordinary V1 installation stays unchanged. Install dependencies
 and obtain the trusted files before disconnecting. Creation itself needs no
 credentials. Missing files and inference errors never trigger a remote request.
 
 ```sh
-python -m pip install '.[v2]'
+python -m pip install '.[local-v2]'
 python -m backronym.creator MAP 'We measure asteroid rotation periods.' \
   --local /path/to/bundle --max-internal 0
 ```
+
+Starting with `0.1.0.dev2`, use `.[local-v2]` in place of `.[v2]`. The old
+extra name could make pip 25.0.1 fail with `Invalid version: 'local'` even
+on a basic installation. The separate `.[local]` extra is unchanged.
 
 For an unpublished project, use `-` to read the brief from standard input.
 This keeps it out of command arguments and shell history.
@@ -159,7 +163,7 @@ astronomy LoRA GGUF. Both files must already exist. This repository
 provides the code only. The model uses local CPU inference.
 
 ```sh
-python -m pip install '.[v2]'
+python -m pip install '.[local-v2]'
 python -m backronym.creator MAP 'We measure asteroid rotation periods.' \
   --model /path/to/qwen3.gguf --astro /path/to/astronomy.gguf \
   --frontier openai/gpt-5.4-mini --max-internal 0

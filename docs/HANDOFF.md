@@ -2,7 +2,7 @@
 
 **Owner** · B. A. Cook (Ben Cook, `bacook17`)
 
-**Snapshot** · 17 December 2026 · Python prototype `0.1.0.dev1` · [GitHub repository](https://github.com/bacook17/backronym)
+**Snapshot** · 17 December 2026 · Python prototype `0.1.0.dev2` · [GitHub repository](https://github.com/bacook17/backronym)
 
 **Working expansion** · **B**uilding **A**cronyms from **C**ontext and **K**eywords — **R**everse **O**ptimization of **N**ames for **Y**ou and **M**e
 
@@ -25,6 +25,8 @@ An astronomer has a name in mind before the project has a formal title. They wan
 **Stopping point.** Keep the Codex Skill as the recommended way to try naming. The offline writer remains a private demo for Ben to review alongside the before-and-after names. This closes the current training phase. No further run is scheduled. Keep weights, source data, individual outputs and votes private, the twelve final cases sealed and V2 separate from main. Earlier experiments below give historical context.
 
 **Testing the website and Python together.** The V2 branch now includes the poster design and [More options](HOSTED.md#more-options-from-a-previous-result). A follow-up can use a favorite as a style guide while keeping the original brief. In the MAP test, both clients filtered a repeat and accepted “Measuring Small Asteroid Rotation Periods” using initials only. The two extra words lowered the score. The [reference prices](../web/README.md#hosting-and-maintenance) were checked on December 17. The replies and sign-in tests were simulated. Live charges and name quality still need a [real account check](V1-CHECKS.md#remaining-verification). The hosted site has not been updated from this branch.
+
+**Private upgrades.** [Check an upgrade](V1-CHECKS.md#verify-a-private-upgrade) before using More options. Earlier Python builds shared a version and pip could leave the older command installed. The current Python build is `0.1.0.dev2` and both Skill plugins are `0.1.0-dev.2`. To install the [experimental offline runtime](V2-CREATION.md), use `.[local-v2]` instead of `.[v2]`. Existing private archives retain their original versions.
 
 **Assistant creation.** Build the [local Skill](SKILL.md) from this branch. The current assistant drafts and grades one batch. A standard-library checker applies the same validation and ranking as local creation. The checker receives names and ratings only. Existing candidate and review inputs remain available for compatibility. Explicit invocation worked in temporary Codex and Claude Code profiles using simulated responses. No directory submission or external inference was involved.
 

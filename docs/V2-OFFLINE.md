@@ -32,8 +32,12 @@ python -m pip download --only-binary=:all: --require-hashes \
   --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu \
   -r tools/v2-cpu-linux-py312.txt -d "$kit"
 cp tools/v2-cpu-linux-py312.txt "$kit/install.txt"
-hash=$(sha256sum "$kit"/backronym-0.1.0.dev1-*.whl | cut -d ' ' -f 1)
-printf 'backronym[local]==0.1.0.dev1 --hash=sha256:%s\n' "$hash" >> "$kit/install.txt"
+set -- "$kit"/backronym-*.whl
+test "$#" -eq 1 && test -f "$1" || exit 1
+wheel=${1##*/}
+version=${wheel#backronym-}
+hash=$(sha256sum "$1")
+printf 'backronym[local]==%s --hash=sha256:%s\n' "${version%%-*}" "${hash%% *}" >> "$kit/install.txt"
 sha256sum "$kit/install.txt"
 printf 'Prepared in %s\n' "$kit"
 ```

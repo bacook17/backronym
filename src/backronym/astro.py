@@ -50,7 +50,7 @@ class _Reviewer:
         try:
             import numpy as np
         except (ImportError, OSError, RuntimeError) as exc:
-            raise RuntimeError("Install the v2 extra with NumPy for local review.") from exc
+            raise RuntimeError("Install the local-v2 extra with NumPy for local review.") from exc
         self.np = np
         if not isinstance(model, binding.Llama) or not model.model or not model.ctx:
             raise ValueError("Expected an open local model.")
@@ -59,7 +59,7 @@ class _Reviewer:
         self.model = model
         self.logits = getattr(binding, "llama_get_logits_ith", None)
         if not callable(self.logits):
-            raise RuntimeError("Install the v2 extra for a compatible local reviewer.")
+            raise RuntimeError("Install the local-v2 extra for a compatible local reviewer.")
         self.ending = self._tokens('"<|im_end|>' + after)
         self.flair = self._tokens(_FLAIR)
         labels = {}

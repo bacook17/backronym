@@ -54,7 +54,7 @@ class TokenPieces(unittest.TestCase):
         try:
             import numpy as np
         except ImportError:
-            self.skipTest("Token indexing requires the optional v2 extra.")
+            self.skipTest("Token indexing requires the optional local-v2 extra.")
         return np
 
     def test_pin_checked_before_parsing(self):
@@ -66,7 +66,7 @@ class TokenPieces(unittest.TestCase):
             parse.assert_not_called()
 
     def test_missing_optional_dependency(self):
-        with patch.dict("sys.modules", {"numpy": None}), self.assertRaisesRegex(RuntimeError, "v2 extra"):
+        with patch.dict("sys.modules", {"numpy": None}), self.assertRaisesRegex(RuntimeError, "local-v2 extra"):
             _subword.Pieces({1: "Cloud"})
 
     def test_space_marker_filter_tied_cutoff_and_rare_initial(self):

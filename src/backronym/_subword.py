@@ -33,7 +33,7 @@ def _numpy():
     try:
         import numpy as np
     except (ImportError, OSError, RuntimeError):
-        raise RuntimeError("Install the v2 extra with NumPy for local generation.") from None
+        raise RuntimeError("Install the local-v2 extra with NumPy for local generation.") from None
     return np
 
 

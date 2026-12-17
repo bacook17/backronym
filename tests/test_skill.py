@@ -64,6 +64,17 @@ class SkillTests(unittest.TestCase):
         for module in ("align.py", "review.py", "shortlist.py", "types.py", "verification.py"):
             self.assertEqual((package / module).read_bytes(), (ROOT / "src/backronym" / module).read_bytes())
 
+    @unittest.skipUnless(sys.version_info >= (3, 11), "tomllib requires Python 3.11")
+    def test_plugin_versions_match_the_python_build(self):
+        import tomllib
+
+        project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+        expected = project["version"].replace(".dev", "-dev.")
+        for host in ("claude", "codex"):
+            with self.subTest(host=host):
+                manifest = self.plugin / f".{host}-plugin/plugin.json"
+                self.assertEqual(json.loads(manifest.read_text(encoding="utf-8"))["version"], expected)
+
     def test_rebuilding_preserves_previous_output(self):
         marker = self.market / "marker"
         marker.write_bytes(b"original")
