@@ -62,6 +62,10 @@ method and gives the model the letters in its instructions. It requires
 the same three model files with a compatible writing adapter. The
 tokenizer alone cannot write names.
 
+For a computer that stays offline, follow the [Linux CPU
+guide](V2-OFFLINE.md). It includes a check you can run before transferring
+the model. For a connected setup, run the commands below from the checkout.
+
 Install the experimental `local-v2` extra and give the command the folder path.
 It pins llama-cpp-python 0.3.38 because the decoder uses its native batch and
 context APIs. An ordinary V1 installation stays unchanged. Install dependencies

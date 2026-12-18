@@ -1,70 +1,98 @@
 # Run the experimental model without an internet connection
 
-The installed Python package can generate suggestions on a CPU with an
-existing local GGUF. The model is a separate download. The [private astronomy adapter](V2-ADAPTER.md)
-is separate from this application test. The command below uses the
-package's experimental local generation path. The [V2 research recorder](V2.md#compare-first-attempts)
-also handles revisions and scientific assessments. It runs from the
-checkout and uses the installed package.
+Prepare the Python software on a connected computer and move it to a
+computer that can stay offline. You can check the installation before
+adding any model files. The same software supports two commands.
 
-These instructions cover **CPython 3.12 on x86-64 Linux** with compatible
-manylinux wheels. Use matching systems for both steps. Start with
-the `v2` checkout. Keep the installation files and model private.
-The [portable app](../README.md) alone does not contain the inference
-runtime.
+- **Trained writer and astronomy reviewer** · Use `python -m backronym.creator`
+  with a trusted [four-file bundle](V2-CREATION.md#run-entirely-offline).
+  The trained adapters are still private.
+- **Plain model** · Use `backronym` with one local GGUF. This is the
+  earlier baseline. A base model alone cannot run the trained writer.
+
+Use **CPython 3.12 on x86-64 Linux** on both machines, with venv and pip
+available. The pinned NumPy wheel requires glibc 2.27 or newer. Check with
+`getconf GNU_LIBC_VERSION`. Other platforms need their own verified wheels.
+Keep the kit and model files private. The [portable app](../README.md)
+alone does not include the inference runtime.
 
 ## Prepare on a connected machine
 
-Use a build environment with pip, wheel and setuptools 77.0.3 or newer.
-The tested checkout was `95c8f86`. The dependency file below was added
-after that revision. Build the local package from the current trusted
-checkout and stage the six tested runtime dependencies. Use a new
-directory. Every third-party package is pinned by version and SHA-256.
-The extra index supplies the prebuilt CPU runtime.
+Run these commands from a clean, trusted `v2` checkout with pip, wheel
+and setuptools 77.0.3 or newer. They build BACKRONYM and stage six
+dependencies, each pinned by version and SHA-256. The extra index supplies
+the prebuilt CPU runtime. The `local-v2` extra in BACKRONYM 0.1.0.dev2
+also supports the plain model.
 
 ```sh
-set -eu
-umask 077
-kit=$(mktemp -d)
-python -m pip wheel --no-index --no-build-isolation --no-deps -w "$kit" .
-python -m pip download --only-binary=:all: --require-hashes \
-  --index-url https://pypi.org/simple \
-  --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu \
-  -r tools/v2-cpu-linux-py312.txt -d "$kit"
-cp tools/v2-cpu-linux-py312.txt "$kit/install.txt"
-set -- "$kit"/backronym-*.whl
-test "$#" -eq 1 && test -f "$1" || exit 1
-wheel=${1##*/}
-version=${wheel#backronym-}
-hash=$(sha256sum "$1")
-printf 'backronym[local]==%s --hash=sha256:%s\n' "${version%%-*}" "${hash%% *}" >> "$kit/install.txt"
-sha256sum "$kit/install.txt"
-printf 'Prepared in %s\n' "$kit"
+(
+  set -eu
+  umask 077
+  kit=$(mktemp -d)
+  python -m pip wheel --no-index --no-build-isolation --no-deps -w "$kit" .
+  python -m pip download --only-binary=:all: --require-hashes \
+    --index-url https://pypi.org/simple \
+    --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu \
+    -r tools/v2-cpu-linux-py312.txt -d "$kit"
+  cp tools/v2-cpu-linux-py312.txt "$kit/install.txt"
+  set -- "$kit"/backronym-*.whl
+  test "$#" -eq 1 && test -f "$1" || exit 1
+  wheel=${1##*/}
+  version=${wheel#backronym-}
+  hash=$(sha256sum "$1")
+  printf 'backronym[local-v2]==%s --hash=sha256:%s\n' "${version%%-*}" "${hash%% *}" >> "$kit/install.txt"
+  sha256sum "$kit/install.txt"
+  printf 'Prepared in %s\n' "$kit"
+)
 ```
 
-Record the last checksum independently. The locally built wheel's hash
-can differ across builds. Transfer the kit to the offline machine through
-a trusted channel. The seven wheels totaled about 49 MB in this test.
-The [baseline GGUF](TRIALS.md#conditions-and-limits) takes another
-1.11 GB. If using that exact checkpoint, verify its SHA-256 against the
-linked record before opening it. Check the source, terms and digest
-independently for a different file.
+Record the printed SHA-256 of `install.txt` separately. Each build can
+have a different hash. Transfer the directory through a trusted channel.
+The seven wheels take about 49 MB. Transfer model files separately and
+verify their sources, terms and hashes before use. The [baseline
+GGUF](TRIALS.md#conditions-and-limits) alone takes another 1.11 GB.
 
 ## Install and run offline
 
-From the directory containing `install.txt`, compare its hash with the
-one recorded during preparation. Use a fresh virtual environment. The
-installation below searches only the transferred wheels. Run it from a
-private copy of the kit, keeping the original available for future checks.
+Start in a fresh copy of the directory containing `install.txt`. Replace
+`PASTE_HASH_HERE` with the 64 characters you recorded on the build machine.
+Installation stops if the list has changed. Pip checks each wheel against
+that list and uses only the local files.
 
 ```sh
-sha256sum install.txt
-umask 077
-python -m venv .venv
-.venv/bin/python -m pip install --no-index --find-links=. --require-hashes -r install.txt
-.venv/bin/python -m pip check
-.venv/bin/backronym --help
+(
+  set -eu
+  umask 077
+  printf '%s  install.txt\n' 'PASTE_HASH_HERE' | sha256sum --check --strict -
+  if test -e .venv || test -L .venv; then
+    echo 'Use a fresh directory without a .venv folder.' >&2
+    exit 1
+  fi
+  python -I -m venv .venv
+  .venv/bin/python -I -m pip --isolated install --no-index --find-links=. \
+    --only-binary=:all: --require-hashes -r install.txt
+  .venv/bin/python -I -m pip --isolated check
+  .venv/bin/python -I -c 'import backronym.local_creation, llama_cpp, numpy'
+  .venv/bin/python -I -m backronym.creator --help
+)
 ```
+
+The help text should list `--local DIR`. The import check loads the CPU
+runtime without reading any weights. If a check fails, stop and verify the
+transfer, Python version and platform. Use a fresh directory for each try.
+
+### Use the trained writer
+
+Supply the directory containing the verified base model, both adapters
+and one vocabulary. A request can finish with no qualifying names. Missing
+files give a local error and never cause a hosted request.
+
+```sh
+.venv/bin/python -I -m backronym.creator MAP 'We measure asteroid rotation periods.' \
+  --local /path/to/bundle --max-internal 0
+```
+
+### Use one plain GGUF
 
 Supply the path to the verified model. A successful command may still
 return an empty list when a draft fails the spelling or phrase checks.
@@ -75,21 +103,29 @@ return an empty list when a draft fails the spelling or phrase checks.
   --model /path/to/trusted.gguf --lock Pulsars --max-internal 1 --limit 1 --json
 ```
 
-For a different platform, prepare compatible binaries and verify their
-hashes separately. These pins describe one tested environment. A missing
-wheel or a checksum mismatch should stop installation. Check the Python
-version, CPU architecture and transferred files before trying again.
+## Installation check on 18 December 2026
+
+We built 0.1.0.dev2 on Linux x86-64 with CPython 3.12 and staged the
+six previously downloaded wheels with networking disabled. In a fresh
+environment with pip 25.0.1 the dependency check, native imports and
+creator help passed. The installer stopped on a changed requirements file,
+a damaged wheel or a missing wheel. We tested installation using local
+files. We did not contact the package indexes or run inference. The
+[earlier model checks](V2-WRITER.md#reproducibility) used the private
+research bundles.
 
 ## Verification on 13 December 2026
 
-We created a clean environment outside the package source directory with
-a fresh home directory, no API key and no package cache. During installation
-and inference we used Linux `strace -f` to make `socket` and `connect`
-return `ENETDOWN` for the test and its subprocesses. A separate socket
-probe confirmed the restriction. We checked imports came from the new
-environment and ran `pip check`. The original package install used
-`--no-index` with local wheels. We repeated the install using the hashed
-requirements above in a second fresh environment.
+We tested the earlier plain model at `95c8f86` in a clean environment
+outside the package source directory with a fresh home directory, no API
+key and no package cache. During installation and inference we used Linux
+`strace -f` to make `socket` and `connect` return `ENETDOWN` for the test
+and its subprocesses. A separate socket probe confirmed the restriction.
+We checked imports came from the new environment and ran `pip check`.
+The original package install used `--no-index` with local wheels.
+We repeated the install in a second fresh environment with the same six
+pinned dependencies and the earlier `local` extra, checking hashes on all
+seven wheels.
 
 The SPIN command loaded the unchanged Qwen3 1.7B Q4_K_M file through
 llama-cpp-python 0.3.38 and returned valid JSON with **zero eligible
@@ -97,7 +133,8 @@ names**. This generation command uses a different prompt from the
 [initials experiment](V2-BASELINE.md#can-the-model-write-a-usable-title-if-we-enforce-the-initials).
 
 We also used the installed package to evaluate the public DUST revision
-in a new process through the checkout's V2 recorder. It returned five
+in a new process through the checkout's
+[V2 recorder](V2.md#compare-first-attempts). It returned five
 drafts, all with the wrong first letter and missing a required phrase.
 It accepted the erroneous original. That outcome matched the earlier
 six-project plain run, but the replies differed. Only two of five titles
