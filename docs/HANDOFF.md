@@ -32,7 +32,7 @@ An astronomer has a name in mind before the project has a formal title. They wan
 
 **Preparing the offline demo.** The [one-time setup tool](V2-OFFLINE.md#download-the-public-files-once) verifies the public Qwen3 base and six Linux CPU dependencies. It can fetch missing files with explicit `--download`. The trained adapters and tokenizer are still supplied separately. No naming request ever triggers these downloads.
 
-**Separating writing from review.** A [comparison helper](V2-CREATION.md#compare-the-two-adapters-on-the-same-drafts) lets each reviewer assess the same first drafts. This can show whether training changes what gets written or what gets shown. Only simulated models exercised the helper. The completed experiments and the twelve reserved cases are unchanged.
+**Separating writing from review.** A [comparison helper](V2-CREATION.md#compare-the-two-adapters-on-the-same-drafts) lets each reviewer assess the same first drafts. Use the [private recorder](V2-CREATION.md#resume-an-interrupted-comparison) to keep finished drafts and grades across a restart. A lost model call counts as a failure and receives no retry. The recovery tests used simulated responses. The completed experiments and the twelve reserved cases are unchanged.
 
 **Blind reading.** [Prepare two private reviews](V2-CREATION.md#prepare-two-blind-reviews) from the saved batches before counting votes. Each reader sees the valid names once per project in shuffled order, including drafts that never reached a shortlist. Match decisions by project and name, even for repeated acronyms.
 

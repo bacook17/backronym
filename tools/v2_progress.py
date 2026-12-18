@@ -1,13 +1,18 @@
 """Private first-attempt journal for the offline naming recorder."""
 
 from contextlib import closing, contextmanager
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
 import sqlite3
 import tempfile
 
-from v2 import digest
+
+def digest(value):
+    """Use the same stable encoding for run settings and saved progress."""
+    data = json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return sha256(data.encode("utf-8")).hexdigest()
 
 
 @contextmanager

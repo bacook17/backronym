@@ -286,6 +286,48 @@ batches and spelling misses need no review. The helper never retries.
 Its [tests](../tests/test_compare_adapters.py) use simulated models and
 establish no new quality result.
 
+### Resume an interrupted comparison
+
+For a comparison that may span several sessions, use `record` in place
+of `collect` from the start. Choose one private output path for the
+entire run. Use a clean source checkout, a fixed installation and a
+trusted local bundle. The following example runs local inference on
+one fictional project. It makes no hosted requests.
+
+```python
+from pathlib import Path
+from subprocess import check_output
+from backronym import Request
+from tools.compare_adapters import record
+
+projects = {"example": Request("MAP", "Measure asteroid rotation periods.", max_internal=0)}
+revision = check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+saved = record(projects, Path("/path/to/bundle"), Path("/private/run/first.json"),
+               revision=revision, resume=False)
+rows = saved["rows"]
+```
+
+Give each project a unique ID. The output directory must already exist,
+be private and support SQLite locks and hard links. Keep both the JSON
+and its `.progress` file out of Git. They can contain unpublished text.
+Once the original process has stopped, resume an unfinished recording
+with the same inputs and path and `resume=True`. A fresh path would
+start a new trial. A completed JSON file cannot be overwritten.
+
+The recorder checks the ordered IDs and normalized prompts, file contents
+of all four bundle inputs, search settings, runtime versions and supplied
+revision. Keep the software and files unchanged throughout. The revision
+label comes from the caller. It cannot detect local edits.
+
+Before each model call the recorder saves its place. If the call loses
+its result, it stays failed as `Interrupted`. For example, losing the
+astronomy review after the first writer finishes preserves that writer's
+drafts and any completed review. Only untouched calls run on resume.
+`failures` and `seconds` use the project position, starting at one, and
+the writer (`base`, `trained`) or review entry from the table above.
+Interrupted calls and skipped reviews have no elapsed time.
+Pass the resulting `rows` directly to `forms` below.
+
 ### Prepare two blind reviews
 
 Two readers can see the same names in different orders. Match their

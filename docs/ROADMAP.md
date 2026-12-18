@@ -24,6 +24,7 @@ See the [V1 verification record](V1-CHECKS.md) for results and the remaining rea
 - [x] [Test a wider vocabulary](V2-WIDE.md#letting-the-writer-build-new-words) on 48 projects and support a separate experimental local bundle.
 - [x] [Train the offline writer on 5,990 more name and acronym pairs](V2-WRITER.md). On the same 100 projects, the readers liked at least one displayed name on 10 before and 13 after. This finishes the planned comparison.
 - [x] [Prepare two blind reviews](V2-CREATION.md#prepare-two-blind-reviews) of the same saved names and match votes by project and wording across independent shuffles.
+- [x] [Resume a local comparison](V2-CREATION.md#resume-an-interrupted-comparison) without repeating a writer or reviewer call. Keep earlier results and count interrupted calls as failures.
 - [ ] Review the private offline demo and its actual suggestions with Ben before deciding whether to pursue another writer. Keep the Codex Skill as the recommended entry point. Repair, required phrases and exclusions remain deferred to V3 or later.
 
 ## First offline prototype
