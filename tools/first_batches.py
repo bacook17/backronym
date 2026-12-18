@@ -127,13 +127,52 @@ def _comparison(detailed: bool) -> dict:
     return {metric: dict.fromkeys(OUTCOMES.values(), 0) for metric in metrics}
 
 
-def report(rows: list[dict]) -> dict:
-    """Count each request once for every system, including empty and failed attempts."""
+def _stages(systems: dict, results: dict, writers: dict[str, str]) -> dict:
+    """Count shared generation once per writer and separate review outcomes per system."""
+    if not isinstance(writers, dict) or writers.keys() != systems.keys() or any(
+        not isinstance(label, str) or not label.strip() for label in writers.values()
+    ):
+        raise ValueError("Supply one writer label for every system.")
+
+    seen = {}
+    generated = {}
+    for system, counts in results.items():
+        writer = writers[system]
+        # No drafts field means generation failed. An empty list is a completed response.
+        drafts = systems[system].get("drafts")
+        review_failed = bool(counts["failed"]) and drafts is not None
+        counts.update(
+            review_failed=int(review_failed),
+            unrated=counts["distinct"] if review_failed else 0,
+            review_rejected=0 if review_failed else counts["distinct"] - counts["ranked"],
+            below_limit=counts["ranked"] - counts["shown"],
+        )
+        # Compare before normalization, even for discarded drafts. JSON distinguishes true and 1.
+        try:
+            raw = json.dumps(drafts, ensure_ascii=False, allow_nan=False)
+        except (TypeError, ValueError, RecursionError):
+            raise ValueError("Use JSON values for saved drafts.") from None
+        if writer in seen:
+            if seen[writer] != raw:
+                raise ValueError("A shared writer must have identical drafts in the same order.")
+            continue
+        seen[writer] = raw
+        generated[writer] = dict(
+            failed=int(drafts is None), empty=int(drafts == []), returned=counts["returned"],
+            validation_rejected=counts["returned"] - counts["passed"],
+            duplicates=counts["passed"] - counts["distinct"], distinct=counts["distinct"],
+        )
+    return generated
+
+
+def report(rows: list[dict], *, writers: dict[str, str] | None = None) -> dict:
+    """Count all requests. Optionally map each system to the writer whose batch it reused."""
     if not isinstance(rows, list) or not rows:
         raise ValueError("Expected a nonempty list of requests.")
     detailed = isinstance(rows[0], dict) and "verdicts" in rows[0]
     seen = set()
     totals = defaultdict(Counter)
+    generation = defaultdict(Counter)
     pairs = defaultdict(lambda: _comparison(detailed))
     for number, row in enumerate(rows, 1):
         try:
@@ -142,6 +181,9 @@ def report(rows: list[dict]) -> dict:
                 raise ValueError("Request IDs must be unique.")
             if totals and results.keys() != totals.keys():
                 raise ValueError("Include the same systems on every request.")
+            if writers is not None:
+                for writer, counts in _stages(row["systems"], results, writers).items():
+                    generation[writer].update(counts)
         except ValueError as error:
             raise ValueError(f"{error} (row {number})") from None
         seen.add(row["id"])
@@ -151,11 +193,14 @@ def report(rows: list[dict]) -> dict:
             for metric, tally in pairs[left, right].items():
                 a, b = results[left][metric], results[right][metric]
                 tally[OUTCOMES[a, b]] += 1
-    return {
+    result = {
         "requests": len(rows),
         "systems": {system: dict(counts) for system, counts in totals.items()},
         "pairs": [dict(left=left, right=right, **counts) for (left, right), counts in pairs.items()],
     }
+    if writers is not None:
+        result["writers"] = {writer: dict(counts) for writer, counts in generation.items()}
+    return result
 
 
 if __name__ == "__main__":
