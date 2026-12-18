@@ -237,6 +237,50 @@ development check. Astronomers may disagree. Keep the briefs, responses
 and decisions out of training. Keep model files, input data, credentials
 and private runs out of Git.
 
+### Compare the two adapters on the same drafts
+
+The [offline comparison helper](../tools/compare_adapters.py) separates a
+change in the names written from a change in which names survive review.
+For each project the base writer and the trained writer each draft once.
+Both reviewers see each writer's distinct spelling matches in the same order.
+
+| Entry | Writer weights | Reviewer weights |
+| --- | --- | --- |
+| `unchanged` | Base | Base |
+| `astronomy_only` | Base | Astronomy |
+| `naming_only` | Writing | Base |
+| `combined` | Writing | Astronomy |
+
+All four use the same base model, prompt, subword search, spelling limit
+and ranking rules. The unchanged condition still has the spelling search.
+Vocabulary expansion stays off. This tests the current two-adapter design.
+The [earlier four-way trial](V2-NAMING.md) used paper titles and a different
+training sequence.
+
+With a trusted [subword bundle](#run-entirely-offline) and the local runtime,
+the following call runs inference on one development project. It makes no
+network requests. Save the result privately before collecting votes.
+
+```python
+from pathlib import Path
+from backronym import Request
+from tools.compare_adapters import collect
+
+request = Request("MAP", "Measure asteroid rotation periods.", max_internal=0)
+systems = collect(request, Path("/path/to/bundle"))
+```
+
+Use this mapping for `systems` below. To compare with an assistant, add its
+saved first batch under a separate label for the same project and spelling
+limit. The helper never calls the assistant. Give both readers the union
+of distinct valid names without revealing sources, ranks or model grades.
+
+Count each writer's drafts once when reporting generation totals. A failed
+writer leaves two failed entries. A failed review retains that writer's
+drafts and affects only that entry. Empty batches and spelling misses need
+no review. The helper never retries. Its [tests](../tests/test_compare_adapters.py)
+use simulated models and establish no new quality result.
+
 ### Count saved first batches offline
 
 From a checkout with the package installed, run
