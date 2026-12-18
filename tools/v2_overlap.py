@@ -1,7 +1,8 @@
 """Screen private project wording against astronomy prose and naming examples offline."""
 
 import argparse
-from collections import defaultdict
+from collections import Counter, defaultdict
+from collections.abc import Iterable, Mapping
 import json
 from pathlib import Path
 import re
@@ -16,6 +17,48 @@ WINDOW = 8
 
 def words(text):
     return re.findall(r"[^\W_]+", unicodedata.normalize("NFKC", text).casefold())
+
+
+def draft_overlap(drafts: list[str], sources: Iterable[str]) -> dict:
+    """Count each saved draft by its longest word run in any one source."""
+    if (not isinstance(drafts, list) or not isinstance(sources, Iterable)
+            or isinstance(sources, (str, bytes, Mapping))):
+        raise ValueError("Supply a list of drafts and a separate collection of source texts.")
+
+    def tokens(text):
+        if not isinstance(text, str) or not (parts := words(text)):
+            raise ValueError("Each draft and source must contain words.")
+        return parts
+
+    positions = defaultdict(list)
+    sizes = []
+    for i, draft in enumerate(drafts):
+        parts = tokens(draft)
+        sizes.append(len(parts))
+        for j, word in enumerate(parts):
+            positions[word].append((i, j))
+
+    longest = [0] * len(drafts)
+    count = 0
+    for count, source in enumerate(sources, 1):
+        # A run must advance one position in both the draft and this document.
+        # Only matches ending at the previous source word can continue.
+        previous = {}
+        for word in tokens(source):
+            current = {}
+            for i, j in positions.get(word, ()):
+                length = 1 + previous.get((i, j - 1), 0)
+                current[i, j] = length
+                longest[i] = max(longest[i], length)
+            previous = current
+    if not count:
+        raise ValueError("Supply at least one source text.")
+    return {
+        "drafts": len(drafts),
+        "sources": count,
+        "contained": sum(n == size for n, size in zip(longest, sizes)),
+        "longest_words": dict(Counter(str(n) for n in longest)),
+    }
 
 
 def phrases(projects):

@@ -142,6 +142,52 @@ These are AI judgments on familiar development cases. They cannot
 predict how often astronomers will like the suggestions. A miss does
 not establish that the requested letters were impossible to fit.
 
+## Did any draft repeat a training name?
+
+We checked the 297 saved drafts from the larger writer, including the 193
+hidden by the astronomy reviewer. **No complete draft appeared as a run
+of words in any source checked.** This includes drafts shorter than the
+eight-word window used to check project descriptions.
+
+| Text checked separately | Records | Longest shared run | Drafts with that length | Of those, shown |
+| --- | ---: | ---: | ---: | ---: |
+| Writer training names, one per project and name | 2,244 | 3 words | 18 | 11 |
+| Writer training briefs, as supplied | 598 | 4 words | 11 | 8 |
+| Astronomy reviewer training abstracts | 761 | 5 words | 5 | 3 |
+| Paper titles for all credited sources | 1,359 | 5 words | 3 | 1 |
+
+These rows can overlap. The titles serve as a separate reference. Using
+the full source abstracts for the 53 shortened writer briefs left the
+longest match at four words. The reviewer first sees names after drafting.
+Shared wording with its sources cannot establish that the writer learned
+those words from them. Scientific terminology can recur independently.
+This check cannot rule out paraphrases, memorization or overlap with
+other pretraining material. It gives no permission to redistribute files.
+
+To reproduce the check with your own records, install the package and
+start Python in the checkout's `tools/` directory. Pass plain names
+without spelling marks. Give the [checker](../tools/v2_overlap.py) one
+source per string and run it separately for each set of sources. For
+the last column, repeat with just the displayed drafts and use the same
+word length as in the full batch.
+
+```python
+from v2_overlap import draft_overlap
+
+drafts = ["Measuring Asteroid Periods", "Measuring Asteroid Spin"]
+papers = ["We are measuring asteroid periods.", "Spin changes with time."]
+print(draft_overlap(drafts, papers))
+# {'drafts': 2, 'sources': 2, 'contained': 1, 'longest_words': {'3': 1, '2': 1}}
+```
+
+The checker normalizes Unicode with NFKC, folds case and treats spaces,
+punctuation and underscores as word breaks. It counts each draft once
+at its longest match within any single source, including zero words for
+no match. `contained` counts drafts found in full, even inside longer
+sources. A repeated draft across requests counts each time. Keep the
+inputs private and verify their provenance and completeness separately.
+The checker returns counts only and leaves the suggestions unchanged.
+
 ## Reproducibility
 
 We installed the private Linux application and Python package in clean
