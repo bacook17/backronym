@@ -2,7 +2,7 @@
 
 **Owner** · B. A. Cook (Ben Cook, `bacook17`)
 
-**Snapshot** · 17 December 2026 · Python prototype `0.1.0.dev2` · [GitHub repository](https://github.com/bacook17/backronym)
+**Snapshot** · 18 December 2026 · Python prototype `0.1.0.dev2` · [GitHub repository](https://github.com/bacook17/backronym)
 
 **Working expansion** · **B**uilding **A**cronyms from **C**ontext and **K**eywords — **R**everse **O**ptimization of **N**ames for **Y**ou and **M**e
 
@@ -29,6 +29,8 @@ An astronomer has a name in mind before the project has a formal title. They wan
 **Private upgrades.** [Check an upgrade](V1-CHECKS.md#verify-a-private-upgrade) before using More options. Earlier Python builds shared a version and pip could leave the older command installed. The current Python build is `0.1.0.dev2` and both Skill plugins are `0.1.0-dev.2`. To install the [experimental offline runtime](V2-CREATION.md), use `.[local-v2]` instead of `.[v2]`. Existing private archives retain their original versions.
 
 **Separating writing from review.** A [comparison helper](V2-CREATION.md#compare-the-two-adapters-on-the-same-drafts) lets each reviewer assess the same first drafts. This can show whether training changes what gets written or what gets shown. Only simulated models exercised the helper. The completed experiments and the twelve reserved cases are unchanged.
+
+**Reading saved results.** The [first-batch report](V2-CREATION.md#check-the-science-of-saved-names) can count scientific problems that both readers found in the same name. It counts distinct drafts and displayed suggestions separately, and shows how many projects still have a useful name after ignoring direct repetitions of the acronym. This analysis leaves the app's results unchanged.
 
 **Assistant creation.** Build the [local Skill](SKILL.md) from this branch. The current assistant drafts and grades one batch. A standard-library checker applies the same validation and ranking as local creation. The checker receives names and ratings only. Existing candidate and review inputs remain available for compatibility. Explicit invocation worked in temporary Codex and Claude Code profiles using simulated responses. No directory submission or external inference was involved.
 
