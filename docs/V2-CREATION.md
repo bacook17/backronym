@@ -286,6 +286,71 @@ batches and spelling misses need no review. The helper never retries.
 Its [tests](../tests/test_compare_adapters.py) use simulated models and
 establish no new quality result.
 
+### Prepare two blind reviews
+
+Two readers can see the same names in different orders. Match their
+decisions by project and wording. A repeated acronym can belong to two
+different projects. A draft may appear in several systems or disappear
+from every shortlist during review.
+
+The [offline helper](../tools/blind_batches.py) makes two independent
+shuffles. Give it one private row per project with the original brief
+and the saved `systems` above. Use a unique ID even for repeated targets.
+Keep every attempt, including failures. Run the following Python from
+the trusted source checkout with BACKRONYM installed. The comparison
+tools live in that checkout. Keep all private files outside Git.
+
+```python
+import secrets
+from tools.blind_batches import forms, restore
+from tools.first_batches import report
+
+rows = [dict(id="x", target=request.target, description=request.description,
+             max_internal=request.max_internal, systems=systems)]
+seed = secrets.token_bytes(32)
+first, second = forms(rows, seed=seed)
+```
+
+Save the seed with the original rows. Keep them separate from the readers.
+Give each reader only their own JSON text and the
+[verdict definitions](#check-the-science-of-saved-names). Each form
+contains a separate code per project, the target, the brief and a
+`verdicts` object. Replace each blank string with one letter. Leave an
+empty object alone. Do not share private projects with an outside service.
+
+Each distinct spelling match appears once per project, including names
+hidden by review, a failed assessment or the display limit. When only
+case differs, the helper chooses one observed spelling consistently across
+systems. Sources, scores, ranks and original IDs stay off the forms.
+The wording itself may still suggest its source.
+
+After both readers finish, use the two completed JSON strings in the
+original reader order. The result fits the [shared writer
+report](#count-a-shared-batch-once).
+
+```python
+assessed = restore(rows, completed_first, completed_second, seed=seed)
+counts = report(assessed, writers={
+    "unchanged": "base", "astronomy_only": "base",
+    "naming_only": "trained", "combined": "trained",
+})
+```
+
+Add a separate writer label for an assistant if included. Reordering the
+projects or names within either form is fine. Missing votes, duplicate
+JSON keys, the wrong form and changed names or briefs stop the join.
+The codes bind the reader slot, request ID, normalized request and name
+set. Keep the original drafts, grades and run records for provenance.
+The helper cannot establish who filled out a form.
+
+Replaying existing decisions through the helper reproduced the
+[1,000-project counts](V2-WIDE.md) and the separate
+[100-project writer comparison](V2-WRITER.md). In the latter, the three
+writers had 888 spelling matches across 877 distinct project and name
+pairs. Nine names occurred in two systems and one in all three. Each
+reader judged each wording once per project. No new names or judgments
+were needed for this check.
+
 ### Count saved first batches offline
 
 From a checkout with the package installed, run
