@@ -75,7 +75,8 @@ These tasks span both software versions. Follow the release order above. The fin
 - [ ] Show an editable brief extracted from a local PDF. Keep all text on the device.
 - [ ] Review the candidate corpus for revisions, reuse rights, attribution, scientific notation, corrections and near duplicates before training.
 - [ ] Adapt a compact model to astronomical prose. Teach the naming and revision task separately. Keep only changes that help on the example briefs.
-- [ ] Export and check the chosen model in a standard checkpoint and a quantized format. Add opt-in, verified one-time downloads and a disconnected startup test.
+- [x] Add [verified one-time setup](V2-OFFLINE.md#download-the-public-files-once) for the existing base model and Linux runtime files. Keep naming offline.
+- [ ] Confirm the final adapter exports, distribution terms and disconnected startup for the selected kit before release.
 - [x] Adopt the [MIT License](../LICENSE) for the original code, Skills and documentation.
 - [ ] Confirm terms for weights, corpus and distribution before a public release.
 - [ ] Prepare the Python package, public model card and a quota-limited website demo. Recheck free hosting eligibility, current costs and privacy disclosures before enabling a remote service.

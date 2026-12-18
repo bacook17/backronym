@@ -30,6 +30,8 @@ An astronomer has a name in mind before the project has a formal title. They wan
 
 **Private upgrades.** [Check an upgrade](V1-CHECKS.md#verify-a-private-upgrade) before using More options. Earlier Python builds shared a version and pip could leave the older command installed. The current Python build is `0.1.0.dev2` and both Skill plugins are `0.1.0-dev.2`. To install the [experimental offline runtime](V2-CREATION.md), use `.[local-v2]` instead of `.[v2]`. Existing private archives retain their original versions.
 
+**Preparing the offline demo.** The [one-time setup tool](V2-OFFLINE.md#download-the-public-files-once) verifies the public Qwen3 base and six Linux CPU dependencies. It can fetch missing files with explicit `--download`. The trained adapters and tokenizer are still supplied separately. No naming request ever triggers these downloads.
+
 **Separating writing from review.** A [comparison helper](V2-CREATION.md#compare-the-two-adapters-on-the-same-drafts) lets each reviewer assess the same first drafts. This can show whether training changes what gets written or what gets shown. Only simulated models exercised the helper. The completed experiments and the twelve reserved cases are unchanged.
 
 **Reading saved results.** The [first-batch report](V2-CREATION.md#check-the-science-of-saved-names) can count scientific problems that both readers found in the same name. It counts distinct drafts and displayed suggestions separately, and shows how many projects still have a useful name after ignoring direct repetitions of the acronym. For [shared drafts](V2-CREATION.md#count-a-shared-batch-once), the report can count each generation once and separate unrated names from deliberate rejections. This analysis leaves the app's results unchanged.
