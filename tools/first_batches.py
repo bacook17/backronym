@@ -43,8 +43,8 @@ def _echo(target: str, phrase: str) -> bool:
     )
 
 
-def _batch(req: Request, batch: dict, useful: set[str],
-           flagged: set[str] | None) -> tuple[set[str], dict]:
+def _checked_batch(req: Request, batch: dict) -> tuple[bool, list, int, tuple[str, ...], list]:
+    """Validate saved drafts and grades identically before and after independent reading."""
     if not isinstance(batch, dict):
         raise ValueError("Expected a batch for each system.")
     failed = batch.keys() in ({"failed"}, {"failed", "drafts"}) and batch["failed"] is True
@@ -57,6 +57,12 @@ def _batch(req: Request, batch: dict, useful: set[str],
 
     passed, names = validate_names(req, drafts)
     ranked = [] if failed else rank(req, names, grades)
+    return failed, drafts, passed, names, ranked
+
+
+def _batch(req: Request, batch: dict, useful: set[str],
+           flagged: set[str] | None) -> tuple[set[str], dict]:
+    failed, drafts, passed, names, ranked = _checked_batch(req, batch)
     valid = {name.casefold() for name in names}
     displayed = [item["phrase"] for item in ranked[:req.limit]]
     shown = [phrase.casefold() for phrase in displayed]
@@ -92,8 +98,7 @@ def _batch(req: Request, batch: dict, useful: set[str],
     return valid, counts
 
 
-def _request(row: dict, detailed: bool) -> dict:
-    field = "verdicts" if detailed else "votes"
+def _inputs(row: dict, field: str) -> tuple[Request, dict]:
     if not isinstance(row, dict) or row.keys() != {"id", "target", "max_internal", "systems", field}:
         raise ValueError(f"Supply id, target, max_internal, systems and {field} on every request.")
     if not isinstance(row["id"], str) or not row["id"].strip():
@@ -104,7 +109,13 @@ def _request(row: dict, detailed: bool) -> dict:
     ):
         raise ValueError("Expected named systems.")
 
-    req = specification(Request(row["target"], "Already assessed", max_internal=row["max_internal"]))
+    brief = row.get("description", "Already assessed")
+    return specification(Request(row["target"], brief, max_internal=row["max_internal"])), systems
+
+
+def _request(row: dict, detailed: bool) -> dict:
+    field = "verdicts" if detailed else "votes"
+    req, systems = _inputs(row, field)
     votes = _votes(row[field], detailed)
     useful = {name for name, pair in votes.items() if pair == "YY"}
     flagged = {name for name, pair in votes.items() if pair == "MM"} if detailed else None
