@@ -274,9 +274,9 @@ request = Request("MAP", "Measure asteroid rotation periods.", max_internal=0)
 systems = collect(request, Path("/path/to/bundle"))
 ```
 
-Use this mapping for `systems` below. To compare with an assistant, add its
-saved first batch under a separate label for the same project and spelling
-limit. The helper never calls the assistant. Give both readers the union
+Use this mapping for `systems` below. To compare with an assistant, first
+[match its saved batch](#match-a-saved-assistant-batch) to the same project.
+The helper never calls the assistant. Give both readers the union
 of distinct valid names without revealing sources, ranks or model grades.
 
 [Count each batch once](#count-a-shared-batch-once) when reporting
@@ -326,7 +326,42 @@ drafts and any completed review. Only untouched calls run on resume.
 `failures` and `seconds` use the project position, starting at one, and
 the writer (`base`, `trained`) or review entry from the table above.
 Interrupted calls and skipped reviews have no elapsed time.
-Pass the resulting `rows` directly to `forms` below.
+Use the resulting `rows` for either of the next two steps.
+
+### Match a saved assistant batch
+
+For a comparison, ask the assistant for **up to three** proposals on its
+first attempt, even though the ordinary Skill accepts six. Count all
+drafts, including spelling misses and duplicates. No trimming, retries
+or substitutions. Save the request and the raw proposals before checking
+the names. Keep the ID and brief in a private record outside the Skill
+checker. Save the assistant's actual inputs independently of the local run.
+
+This fictional example uses the one project in `rows` from `record` above.
+
+```python
+from tools.reference_batches import with_assistant
+
+attempts = [dict(id="example", target="MAP", description="Measure asteroid rotation periods.",
+                 max_internal=0, proposals=[
+                     dict(phrase="Measuring Asteroid Periods", precision=4, clarity=4, flair=2)
+                 ])]
+rows = with_assistant(rows, attempts)
+```
+
+Use `proposals=[]` for a completed empty response. In place of `proposals`,
+use `failed=True` for a failed call and include `drafts` if only evaluation
+failed. Keep the original responses and failure records privately. The
+[helper](../tools/reference_batches.py) checks that IDs match one to one,
+compares the normalized acronym, brief and spelling limit, and enforces
+the same three-draft cap on every system. It checks the assistant grades
+and shortlist against the Skill code. It makes no model calls and cannot
+establish whether someone retried a request.
+
+The [original 1,000-project comparison](V2-WIDE.md) already used this
+three-draft limit. Matching the saved proposals again reproduced the
+same grades, shortlist order and reader counts. This includes 43 empty
+assistant replies and one interrupted local attempt.
 
 ### Prepare two blind reviews
 
@@ -340,15 +375,22 @@ shuffles. Give it one private row per project with the original brief
 and the saved `systems` above. Use a unique ID even for repeated targets.
 Keep every attempt, including failures. Run the following Python from
 the trusted source checkout with BACKRONYM installed. The comparison
-tools live in that checkout. Keep all private files outside Git.
+tools live in that checkout. Keep all private files outside Git. If using
+`collect` alone, first build `rows` from its `systems` as follows. Skip
+this block if you already have rows from `record` or `with_assistant`.
+
+```python
+rows = [dict(id="example", target=request.target, description=request.description,
+             max_internal=request.max_internal, systems=systems)]
+```
+
+Now prepare the two forms.
 
 ```python
 import secrets
 from tools.blind_batches import forms, restore
 from tools.first_batches import report
 
-rows = [dict(id="x", target=request.target, description=request.description,
-             max_internal=request.max_internal, systems=systems)]
 seed = secrets.token_bytes(32)
 first, second = forms(rows, seed=seed)
 ```
@@ -372,15 +414,18 @@ report](#count-a-shared-batch-once).
 
 ```python
 assessed = restore(rows, completed_first, completed_second, seed=seed)
-counts = report(assessed, writers={
+writers = {
     "unchanged": "base", "astronomy_only": "base",
     "naming_only": "trained", "combined": "trained",
-})
+}
+if "assistant" in rows[0]["systems"]:
+    writers["assistant"] = "assistant"
+counts = report(assessed, writers=writers)
 ```
 
-Add a separate writer label for an assistant if included. Reordering the
-projects or names within either form is fine. Missing votes, duplicate
-JSON keys, the wrong form and changed names or briefs stop the join.
+Readers can reorder the projects or names within either form. Missing
+votes, duplicate JSON keys, the wrong form and changed names or briefs
+stop the join.
 The codes bind the reader slot, request ID, normalized request and name
 set. Keep the original drafts, grades and run records for provenance.
 The helper cannot establish who filled out a form.
