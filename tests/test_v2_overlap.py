@@ -30,6 +30,46 @@ class Corpus:
 
 
 class OverlapTest(unittest.TestCase):
+    def test_drafts_match_within_one_document_and_count_once_per_attempt(self):
+        drafts = ["Small Dust Grains", "Dust Grains", "dust grains", "Halo", "Dark Matter"]
+        docs = ["Small dust", "Grains", "With ＤＵＳＴ_grains.", "Dust-grains", "Dust-grains"]
+        result = overlap.draft_overlap(drafts, iter(docs))
+        # A run stops between the first two documents. Both drafts count even
+        # when they share wording and each matches several sources.
+        self.assertEqual(result, {
+            "drafts": 5, "sources": 5, "contained": 2,
+            "longest_words": {"0": 2, "2": 3},
+        })
+        for text in ("dust", "halo", "matter", "grains"):
+            self.assertNotIn(text, json.dumps(result).lower())
+
+    def test_longest_run_can_start_late_and_repeat(self):
+        drafts = ["Rapid radio radio bursts", "radio radio", "Radio radio radio", "bursts"]
+        result = overlap.draft_overlap(drafts, ["Search for radio radio bursts", "rapid"])
+        self.assertEqual(result["longest_words"], {"1": 1, "2": 2, "3": 1})
+        self.assertEqual(result["contained"], 2)
+        # Reusing a position in the same source word would create a false match.
+        self.assertEqual(overlap.draft_overlap(["radio radio"], ["radio"])["contained"], 0)
+
+    def test_draft_lengths_are_not_limited_to_the_brief_screen_window(self):
+        text = " ".join(str(n) for n in range(19))
+        r = overlap.draft_overlap([text, text + " missing"], ["Prefix " + text])
+        self.assertEqual((r["contained"], r["longest_words"]), (1, {"19": 2}))
+        self.assertEqual(overlap.draft_overlap([], ["source"]),
+                         {"drafts": 0, "sources": 1, "contained": 0, "longest_words": {}})
+
+    def test_missing_or_invalid_draft_screen_data_cannot_look_clean(self):
+        for invalid in (None, ["..."], ["  "], [b"text"], "private", {"private": "contents"}, [1]):
+            for args in ((invalid, ["source"]), (["private"], invalid)):
+                with self.subTest(args=args):
+                    with self.assertRaises(ValueError) as caught:
+                        overlap.draft_overlap(*args)
+                    self.assertNotIn("private", str(caught.exception))
+        with self.assertRaises(ValueError):
+            overlap.draft_overlap(["private"], iter(()))
+        with self.assertRaises(ValueError):
+            overlap.draft_overlap(["private"], ["private", " "])
+
     def test_spans_and_independent_splits(self):
         result = overlap.screen(PROJECTS, [], Corpus())
         self.assertEqual(result["results"]["train"], {
