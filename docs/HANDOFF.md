@@ -34,6 +34,8 @@ An astronomer has a name in mind before the project has a formal title. They wan
 
 **Separating writing from review.** A [comparison helper](V2-CREATION.md#compare-the-two-adapters-on-the-same-drafts) lets each reviewer assess the same first drafts. Use the [private recorder](V2-CREATION.md#resume-an-interrupted-comparison) to keep finished drafts and grades across a restart. A lost model call counts as a failure and receives no retry. The recovery tests used simulated responses. The completed experiments and the twelve reserved cases are unchanged.
 
+**Matching the assistant.** [Check the saved assistant inputs](V2-CREATION.md#match-a-saved-assistant-batch) before shuffling names for the readers. The comparison allows up to three raw drafts per writer, including spelling misses and repeats. Ordinary Skill sessions still accept six.
+
 **Blind reading.** [Prepare two private reviews](V2-CREATION.md#prepare-two-blind-reviews) from the saved batches before counting votes. Each reader sees the valid names once per project in shuffled order, including drafts that never reached a shortlist. Match decisions by project and name, even for repeated acronyms.
 
 **Reading saved results.** The [first-batch report](V2-CREATION.md#check-the-science-of-saved-names) can count scientific problems that both readers found in the same name. It counts distinct drafts and displayed suggestions separately, and shows how many projects still have a useful name after ignoring direct repetitions of the acronym. For [shared drafts](V2-CREATION.md#count-a-shared-batch-once), the report can count each generation once and separate unrated names from deliberate rejections. This analysis leaves the app's results unchanged.
