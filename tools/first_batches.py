@@ -3,6 +3,7 @@
 from collections import Counter, defaultdict
 from itertools import combinations
 import json
+import re
 import sys
 
 from backronym import Request
@@ -14,20 +15,36 @@ from backronym.shortlist import rank, specification, validate_names
 OUTCOMES = {(1, 0): "left_only", (1, 1): "both", (0, 1): "right_only", (0, 0): "neither"}
 
 
-def _votes(votes: dict) -> dict[str, bool]:
+def _votes(votes: dict, detailed: bool) -> dict[str, str | None]:
     if not isinstance(votes, dict):
         raise ValueError("Expected votes keyed by name.")
     decisions = {}
     for name, pair in votes.items():
         if not isinstance(name, str) or name.casefold() in decisions:
             raise ValueError("Supply each name only once in votes.")
-        if not isinstance(pair, list) or len(pair) != 2 or any(type(v) is not bool for v in pair):
-            raise ValueError("Each name needs two boolean votes.")
-        decisions[name.casefold()] = all(pair)
+        if detailed:
+            if not isinstance(pair, str) or not re.fullmatch("[YMNV]{2}", pair):
+                raise ValueError("Each name needs two verdict letters from Y, M, N and V.")
+            decisions[name.casefold()] = pair
+        else:
+            if not isinstance(pair, list) or len(pair) != 2 or any(type(v) is not bool for v in pair):
+                raise ValueError("Each name needs two boolean votes.")
+            # A negative vote gives no reason for rejecting the name.
+            decisions[name.casefold()] = "YY" if all(pair) else None
     return decisions
 
 
-def _batch(req: Request, batch: dict, useful: set[str]) -> tuple[set[str], dict]:
+def _echo(target: str, phrase: str) -> bool:
+    """Reproduce the development check on the displayed wording, independent of alignment."""
+    words = [word.upper() for word in re.findall("[A-Za-z]+", phrase)]
+    letters = list(target)
+    return target in words or any(
+        words[start:start + len(letters)] == letters for start in range(len(words))
+    )
+
+
+def _batch(req: Request, batch: dict, useful: set[str],
+           flagged: set[str] | None) -> tuple[set[str], dict]:
     if not isinstance(batch, dict):
         raise ValueError("Expected a batch for each system.")
     failed = batch.keys() in ({"failed"}, {"failed", "drafts"}) and batch["failed"] is True
@@ -60,12 +77,25 @@ def _batch(req: Request, batch: dict, useful: set[str]) -> tuple[set[str], dict]
         covered_short=int(any(short for initials, short in fits)),
         covered_short_initials=int(any(initials and short for initials, short in fits)),
     )
+    if flagged is not None:
+        # Count the same distinct name once, regardless of how often it was drafted.
+        before = len(valid & flagged)
+        after = sum(name in flagged for name in shown)
+        echoes = {phrase for phrase in displayed if _echo(req.target, phrase)}
+        counts.update(
+            science_flags_valid=before, science_flags_shown=after,
+            has_science_flag_valid=int(before > 0), has_science_flag_shown=int(after > 0),
+            first_science_flag=int(bool(shown) and shown[0] in flagged),
+            echoes_shown=len(echoes),
+            covered_without_echo=int(any(phrase not in echoes for phrase in accepted)),
+        )
     return valid, counts
 
 
-def _request(row: dict) -> dict:
-    if not isinstance(row, dict) or row.keys() != {"id", "target", "max_internal", "systems", "votes"}:
-        raise ValueError("Supply id, target, max_internal, systems and votes.")
+def _request(row: dict, detailed: bool) -> dict:
+    field = "verdicts" if detailed else "votes"
+    if not isinstance(row, dict) or row.keys() != {"id", "target", "max_internal", "systems", field}:
+        raise ValueError(f"Supply id, target, max_internal, systems and {field} on every request.")
     if not isinstance(row["id"], str) or not row["id"].strip():
         raise ValueError("Expected a nonempty request ID.")
     systems = row["systems"]
@@ -75,34 +105,39 @@ def _request(row: dict) -> dict:
         raise ValueError("Expected named systems.")
 
     req = specification(Request(row["target"], "Already assessed", max_internal=row["max_internal"]))
-    votes = _votes(row["votes"])
-    useful = {name for name, kept in votes.items() if kept}
+    votes = _votes(row[field], detailed)
+    useful = {name for name, pair in votes.items() if pair == "YY"}
+    flagged = {name for name, pair in votes.items() if pair == "MM"} if detailed else None
     expected = set()
     results = {}
     for system, batch in systems.items():
-        valid, results[system] = _batch(req, batch, useful)
+        valid, results[system] = _batch(req, batch, useful, flagged)
         expected.update(valid)
     if votes.keys() != expected:
         raise ValueError("Vote on exactly the distinct valid names across all systems.")
     return results
 
 
-def _comparison() -> dict:
-    return {metric: dict.fromkeys(OUTCOMES.values(), 0)
-            for metric in ("has_useful_valid", "covered", "first_kept",
-                           "covered_initials", "covered_short", "covered_short_initials")}
+def _comparison(detailed: bool) -> dict:
+    metrics = ("has_useful_valid", "covered", "first_kept",
+               "covered_initials", "covered_short", "covered_short_initials")
+    if detailed:
+        metrics += ("has_science_flag_valid", "has_science_flag_shown",
+                    "first_science_flag", "covered_without_echo")
+    return {metric: dict.fromkeys(OUTCOMES.values(), 0) for metric in metrics}
 
 
 def report(rows: list[dict]) -> dict:
     """Count each request once for every system, including empty and failed attempts."""
     if not isinstance(rows, list) or not rows:
         raise ValueError("Expected a nonempty list of requests.")
+    detailed = isinstance(rows[0], dict) and "verdicts" in rows[0]
     seen = set()
     totals = defaultdict(Counter)
-    pairs = defaultdict(_comparison)
+    pairs = defaultdict(lambda: _comparison(detailed))
     for number, row in enumerate(rows, 1):
         try:
-            results = _request(row)
+            results = _request(row, detailed)
             if row["id"] in seen:
                 raise ValueError("Request IDs must be unique.")
             if totals and results.keys() != totals.keys():

@@ -21,7 +21,78 @@ def request(key, systems, votes):
     return dict(id=key, target="MAP", max_internal=0, systems=systems, votes=votes)
 
 
+def detailed(key, systems, verdicts):
+    return dict(id=key, target="MAP", max_internal=0, systems=systems, verdicts=verdicts)
+
+
 class FirstBatches(unittest.TestCase):
+    def test_joint_scientific_flags_count_names_and_affected_projects_separately(self):
+        names = [f"Measuring Asteroid Periods {i}" for i in range(8)]
+        batch = dict(drafts=[*names, names[0].lower(), "Wrong"],
+                     grades=[dict(BEST, precision=0)] + [BEST] * 7)
+        # The first name is hidden by review and the last two fall below the cutoff.
+        verdicts = dict(zip(names, ("MM", "MM", "MM", "MN", "VM", "YY", "MM", "YY")))
+        row = detailed("x", dict(a=batch, b=dict(drafts=names, failed=True)), verdicts)
+        result = report([detailed("empty", dict(a=EMPTY, b=FAILED), {}), row])
+        a, b = result["systems"]["a"], result["systems"]["b"]
+        self.assertEqual((a["returned"], a["passed"], a["distinct"], a["shown"]), (10, 9, 8, 5))
+        self.assertEqual((a["science_flags_valid"], a["science_flags_shown"]), (4, 2))
+        self.assertEqual((a["has_science_flag_valid"], a["has_science_flag_shown"]), (1, 1))
+        self.assertEqual((a["useful_valid"], a["useful_shown"]), (2, 1))
+        self.assertEqual((b["science_flags_valid"], b["science_flags_shown"]), (4, 0))
+        self.assertEqual((a["first_science_flag"], b["first_science_flag"]), (1, 0))
+        self.assertEqual((b["failed"], b["has_science_flag_shown"]), (2, 0))
+        pair = result["pairs"][0]
+        self.assertEqual(pair["has_science_flag_valid"]["both"], 1)
+        self.assertEqual(pair["has_science_flag_shown"],
+                         dict(both=0, left_only=1, right_only=0, neither=1))
+
+    def test_only_agreement_on_the_same_title_counts(self):
+        a = dict(drafts=[SHORT, LONG], grades=[BEST, BEST])
+        for codes in (("MY", "YM"), ("MV", "NM"), ("NY", "YV")):
+            row = detailed("x", dict(a=a), {SHORT.lower(): codes[0], LONG: codes[1]})
+            counts = report([row])["systems"]["a"]
+            self.assertEqual((counts["shown"], counts["science_flags_valid"],
+                              counts["science_flags_shown"], counts["covered"]), (2, 0, 0, 0))
+
+    def test_target_checks_use_original_text_and_never_replace_displayed_names(self):
+        copies = ["M-A-P project", "Measuring Asteroid Periods (map)", SHORT + " MAPß"]
+        clean = "Mapping Asteroid Periods"
+        votes = {name: "YY" for name in [*copies, clean]}
+        batch = dict(drafts=copies, grades=[BEST] * len(copies))
+        rows = [detailed("x", dict(a=batch, b=dict(drafts=[clean], grades=[BEST])), votes)]
+        result = report(rows)
+        a, b = result["systems"]["a"], result["systems"]["b"]
+        self.assertEqual((a["shown"], a["echoes_shown"], a["useful_shown"]), (3, 3, 3))
+        self.assertEqual((a["covered"], a["covered_without_echo"], b["covered_without_echo"]), (1, 0, 1))
+        self.assertEqual(result["pairs"][0]["covered_without_echo"]["right_only"], 1)
+        titles = [f"M A P {i}" for i in range(5)] + [clean]
+        # The only non-copy ranks sixth. Do not promote it when describing the original five.
+        low = dict(precision=1, clarity=0, flair=0)
+        mixed = dict(drafts=titles, grades=[BEST] * 5 + [low])
+        row = detailed("y", dict(a=mixed), {name: "YY" for name in titles})
+        a = report([row])["systems"]["a"]
+        self.assertEqual((a["ranked"], a["shown"], a["first_kept"], a["covered_without_echo"]),
+                         (6, 5, 1, 0))
+        mixed["grades"][-1] = BEST
+        a = report([row])["systems"]["a"]
+        self.assertEqual((a["echoes_shown"], a["covered_without_echo"]), (4, 1))
+
+    def test_verdicts_require_complete_uniform_input_and_do_not_leak_values(self):
+        row = detailed("private-id", dict(a=GOOD), {SHORT: "MM"})
+        plain = request("other", dict(a=EMPTY), {})
+        for rows in ([row, plain], [plain, row], [dict(row, votes={SHORT: YES})],
+                     [dict(row, verdicts={})], [dict(row, verdicts={SHORT: "MM", LONG: "YY"})],
+                     [dict(row, verdicts={SHORT: "MM", SHORT.upper(): "YY"})]):
+            with self.assertRaises(ValueError):
+                report(rows)
+        for pair in ("private-information", "ym", "Y", "YYY", "XY", "YY\n", 1, YES, None):
+            with self.assertRaises(ValueError) as error:
+                report([dict(row, verdicts={SHORT: pair})])
+            self.assertNotIn("private", str(error.exception))
+            self.assertNotIn(SHORT, str(error.exception))
+        self.assertNotIn("science_flags_shown", report([plain])["systems"]["a"])
+
     def test_repeated_target_and_paired_outcomes_include_every_attempt(self):
         mixed = dict(drafts=[LONG, SHORT, "measuring  asteroid periods", "Wrong"],
                      grades=[BEST, BEST])

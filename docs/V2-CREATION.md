@@ -306,8 +306,10 @@ the same systems on every row. Use `{"failed": true}` if generation failed.
 If only review failed, include the original `drafts` alongside `failed`.
 These still count toward generation and yield zero displayed names.
 Otherwise supply one grade per distinct valid name in draft order. Give each valid
-name exactly two boolean votes, sharing votes across systems and ignoring
-case. Include names dropped by review or outside the top five.
+name exactly two reader decisions, sharing them across systems and ignoring
+case. Include names dropped by review or outside the top five. Use boolean
+`votes` as above, or the [detailed verdicts](#check-the-science-of-saved-names)
+below, consistently across all requests.
 
 Only system labels and aggregate counts appear in the report. Both readers
 must accept the same name for it to count toward `useful_valid` before
@@ -328,3 +330,38 @@ liked and that satisfies the stated condition.
 
 These describe the saved shortlist. They have no effect on the spelling
 budget, ranking or suggestions shown to a user.
+
+### Check the science of saved names
+
+An awkward expansion and a fluent name for the wrong measurement can both
+get two negative votes. To keep the reasons, replace `votes` with `verdicts`
+on **every** request. Supply a two-letter string for each distinct valid name,
+one letter per reader in the same order across systems. For example, if both
+readers would keep the example above, use
+`"verdicts": {"Measuring Asteroid Periods": "YY"}`. Use an empty object
+when no system produced a valid name.
+
+| Letter | Reader's judgment |
+| --- | --- |
+| Y | Worth showing an astronomer as written |
+| M | Changes a central object, measurement, method or claim, or invents science |
+| N | Broken or forced wording |
+| V | Too vague to identify the project |
+
+Only `YY` counts as useful. Only `MM` flags a scientific problem. Two readers
+flagging different names on the same project do not establish agreement.
+These judgments can miss real mistakes. The original boolean format still
+produces its original report, with no assumptions about why readers voted no.
+
+- `science_flags_valid` counts distinct spelling matches flagged by both
+  readers before review. `science_flags_shown` counts flagged names in the
+  displayed shortlist. Compare these with `distinct` and `shown`, respectively.
+- `has_science_flag_valid` and `has_science_flag_shown` count affected
+  **requests** at each stage. `first_science_flag` counts requests whose
+  first suggestion was flagged. Empty and failed requests stay in the total.
+- `echoes_shown` counts displayed names that contain the target as a whole
+  word or consecutive one-letter words. `covered_without_echo` counts requests
+  with a displayed `YY` name left after setting those copies aside. This
+  [diagnostic](V2-WRITER.md#what-the-readers-missed) splits on anything
+  outside A–Z and a–z and ignores case. It can flag ordinary words like “map”.
+  It never promotes a sixth name or changes the original shortlist.
