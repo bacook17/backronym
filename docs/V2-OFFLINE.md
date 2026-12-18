@@ -16,6 +16,38 @@ available. The pinned NumPy wheel requires glibc 2.27 or newer. Check with
 Keep the kit and model files private. The [portable app](../README.md)
 alone does not include the inference runtime.
 
+## Download the public files once
+
+If you already have the trained adapters and tokenizer, the optional
+[setup tool](../tools/v2_download.py) can fetch the matching
+[Qwen3 base](TRIALS.md#conditions-and-limits) and six Linux wheels.
+From a trusted checkout, choose a private folder outside the repository.
+The download can take up to **1.16 GB**. The second command checks the
+same files with no network access.
+
+```sh
+python -ISB tools/v2_download.py ~/backronym-kit --download
+python -ISB tools/v2_download.py ~/backronym-kit
+```
+
+This prepares `bundle/base.gguf` and `wheels/`. No installation, model
+run or private adapter download takes place. Only `--download` allows
+connections to Hugging Face, GitHub and PyPI file hosts. The tool makes
+direct HTTPS requests without an account, proxy or project description.
+It checks sizes and SHA-256 hashes, reuses matching files and never
+replaces an existing file. Use a filesystem supporting hard links.
+After an interruption, repeat the command to fetch missing files.
+On a mismatch, check the source or start in a fresh folder.
+If a region uses an unrecognized download host, the tool stops. You can
+place the matching files in the same paths manually and run the offline
+check before installation.
+
+For the trained kit, follow its installation instructions after staging.
+For a source build below, you can replace the entire `pip download`
+command with `cp ~/backronym-kit/wheels/*.whl "$kit/"` if the staging
+folder contains only the six matching dependencies. Transfer the base
+file separately with the adapters and tokenizer.
+
 ## Prepare on a connected machine
 
 Run these commands from a clean, trusted `v2` checkout with pip, wheel
