@@ -2,7 +2,6 @@
 
 import argparse
 from collections import Counter
-from hashlib import sha256
 import json
 import math
 from pathlib import Path
@@ -15,6 +14,7 @@ from backronym._payload import _response_format
 from backronym.review import _unique_keys
 from v2_initials import constrained_schema
 from v2_naming import _normalized, messages, training_rows
+from v2_progress import digest
 
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
@@ -28,11 +28,6 @@ REASONS = ("invalid_phrase", "first_letter", "letter_order", "spelling_limit",
 
 def load(path):
     return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_unique_keys)
-
-
-def digest(value):
-    data = json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
-    return sha256(data.encode("utf-8")).hexdigest()
 
 
 def worked_examples(projects):

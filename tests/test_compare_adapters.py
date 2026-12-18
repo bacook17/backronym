@@ -1,16 +1,20 @@
 """Exercise the four local conditions with fake model calls and real validation."""
 
 from dataclasses import replace
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, call, patch
 
 from backronym import Request
 from backronym.local_creation import local_create, writer_prompt
 from backronym.shortlist import rank, validate_names
-from tools.compare_adapters import collect
+from tools.blind_batches import forms, restore
+from tools.compare_adapters import collect, record
 from tools.first_batches import report
+from tools.v2_progress import Journal
 
 
 REQUEST = Request("MAP", "We measure asteroid rotation periods.", max_internal=0)
@@ -38,6 +42,9 @@ class AdapterComparisonTests(unittest.TestCase):
             return change.start()
 
         self.runtime = fake("tools.compare_adapters.require_llama")
+        self.runtime.return_value = SimpleNamespace(__version__="mock")
+        fake("backronym._subword._numpy", return_value=SimpleNamespace(__version__="fixture"))
+        self.output = self.folder / "private.json"
         self.pieces = fake("backronym._subword.Pieces.load")
         self.generate = fake("backronym._subword.generate")
         self.opened = []
@@ -147,4 +154,113 @@ class AdapterComparisonTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "writer-tokenizer"):
             collect(REQUEST, self.folder)
         self.generate.assert_not_called()
+        self.assertFalse(self.opened)
+
+    def test_interrupted_review_keeps_the_writer_and_earlier_grades(self):
+        projects = {"a": REQUEST}
+        self.generate.side_effect = [[SHORT, "Miss", SHORT.upper()], [LONG]]
+        self.evaluate.side_effect = [[KEEP], KeyboardInterrupt, [DROP], [KEEP]]
+        with self.assertRaises(KeyboardInterrupt):
+            record(projects, self.folder, self.output, revision="one")
+        self.assertFalse(self.output.exists())
+        self.assertEqual(self.generate.call_count, 1)
+        result = record(projects, self.folder, self.output, revision="one", resume=True)
+        self.assertEqual(self.generate.call_count, 2)
+        self.assertEqual(self.evaluate.call_count, 4)
+        self.assertEqual(result, json.loads(self.output.read_bytes()))
+        self.assertEqual(result["failures"], {"1/astronomy_only": "Interrupted"})
+        self.assertEqual(set(result["seconds"]),
+                         {"1/base", "1/unchanged", "1/trained", "1/naming_only", "1/combined"})
+        self.assertEqual(result["rows"][0]["systems"]["unchanged"],
+                         dict(drafts=[SHORT, "Miss", SHORT.upper()], grades=[KEEP]))
+
+        def complete(form):
+            packet = json.loads(form)
+            for card in packet.values():
+                self.assertEqual(set(card["verdicts"]), {SHORT, LONG})
+                card["verdicts"] = {SHORT: "Y", LONG: "Y"}
+            return json.dumps(packet)
+
+        seed = b"synthetic-reader-forms"
+        left, right = forms(result["rows"], seed=seed)
+        rows = restore(result["rows"], complete(left), complete(right), seed=seed)
+        counts = report(rows, writers=dict(unchanged="base", astronomy_only="base",
+                                           naming_only="trained", combined="trained"))
+        self.assertEqual(counts["writers"]["base"],
+                         dict(returned=3, failed=0, empty=0, validation_rejected=1, duplicates=1, distinct=1))
+        self.assertEqual(counts["systems"]["astronomy_only"]["unrated"], 1)
+        self.assertEqual(counts["systems"]["naming_only"]["review_rejected"], 1)
+        self.assertEqual(counts["systems"]["combined"]["covered"], 1)
+        for resume in (False, True):
+            with self.assertRaises(FileExistsError):
+                record(projects, self.folder, self.output, revision="one", resume=resume)
+        self.assertEqual(len(self.opened), 6)
+
+    def test_writer_lost_before_save_and_no_valid_names_on_other_project(self):
+        projects = {"one": REQUEST, "two": replace(REQUEST, description="Measure asteroid positions.")}
+        self.generate.side_effect = [[SHORT], [LONG], [], ["Wrong"]]
+        self.evaluate.side_effect = [RuntimeError("private model message"), [KEEP]]
+
+        def lose_first_reply(log, run):
+            if run["replies"].get("1/base") == [SHORT]:
+                raise OSError("out of space")
+            save(log, run)
+
+        save = Journal.save
+        with patch.object(Journal, "save", lose_first_reply), self.assertRaisesRegex(OSError, "out of space"):
+            record(projects, self.folder, self.output, revision="one")
+        self.assertEqual(len(self.opened), 1)
+        with self.assertLogs("tools.compare_adapters", level="WARNING") as logs:
+            with patch("tools.compare_adapters.publish", side_effect=OSError), self.assertRaises(OSError):
+                record(projects, self.folder, self.output, revision="one", resume=True)
+        self.assertNotIn("private", "".join(logs.output))
+        result = record(projects, self.folder, self.output, revision="one", resume=True)
+        self.assertEqual(self.generate.call_count, 4)
+        self.assertEqual(self.evaluate.call_count, 2)
+        self.assertNotIn("private model message", self.output.read_text(encoding="utf-8"))
+        self.assertEqual(result["failures"], {"1/base": "Interrupted", "1/naming_only": "RuntimeError"})
+        first, second = result["rows"]
+        for label in ("unchanged", "astronomy_only"):
+            self.assertEqual(first["systems"][label], {"failed": True})
+            self.assertEqual(second["systems"][label], dict(drafts=[], grades=[]))
+        self.assertEqual(first["systems"]["naming_only"], dict(drafts=[LONG], failed=True))
+        self.assertEqual(second["systems"]["combined"], dict(drafts=["Wrong"], grades=[]))
+
+    def test_resume_rejects_changed_settings_before_new_model_calls(self):
+        projects = {"one": REQUEST, "two": REQUEST}
+        self.generate.side_effect = KeyboardInterrupt
+        with self.assertRaises(KeyboardInterrupt):
+            record(projects, self.folder, self.output, revision="one")
+
+        def reject(inputs=projects, revision="one"):
+            with self.assertRaisesRegex(ValueError, "settings differ"):
+                record(inputs, self.folder, self.output, revision=revision, resume=True)
+
+        reject(revision="two")
+        reject(dict(reversed(projects.items())))
+        reject(dict(projects, two=replace(REQUEST, max_internal=1)))
+        reject(dict(projects, two=replace(REQUEST, description="Another brief.")))
+        reject(dict(projects, two=replace(REQUEST, target="ABC")))
+        for path in (self.base, self.writer, self.reviewer, self.tokenizer):
+            path.write_bytes(b"changed")
+            reject()
+            path.write_bytes(b"")
+        self.runtime.return_value.__version__ = "other"
+        reject()
+        self.assertEqual(len(self.opened), 1)
+
+    def test_bad_setup_or_failed_reservation_cannot_launch_a_model(self):
+        for inputs in ({}, {"": REQUEST}, {"one": REQUEST, "two": replace(REQUEST, limit=2)}):
+            with self.assertRaises(ValueError):
+                record(inputs, self.folder, self.output, revision="one")
+        self.assertFalse(self.output.with_suffix(".json.progress").exists())
+        save = Journal.save
+
+        def fail_reservation(log, run):
+            if run["failures"]:
+                raise OSError("reservation failed")
+            save(log, run)
+
+        with patch.object(Journal, "save", fail_reservation), self.assertRaises(OSError):
+            record({"a": REQUEST}, self.folder, self.output, revision="one")
         self.assertFalse(self.opened)
