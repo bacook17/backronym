@@ -26,6 +26,71 @@ def detailed(key, systems, verdicts):
 
 
 class FirstBatches(unittest.TestCase):
+    def test_shared_drafts_count_one_generation_and_separate_each_review(self):
+        names = [f"Measuring Asteroid Periods {i}" for i in range(7)]
+        drafts = [*names, names[0].lower(), "Wrong"]
+        grades = [dict(BEST, precision=0)] + [BEST] * 6
+        first = dict(drafts=drafts, grades=grades)
+        second = dict(drafts=drafts.copy(), failed=True)
+        rows = [
+            detailed("x", dict(a=first, b=second), dict.fromkeys(names, "YY")),
+            detailed("y", dict(b=FAILED, a=FAILED), {}),
+            detailed("z", dict(a=EMPTY, b=EMPTY), {}),
+        ]
+        writers = {"a": "local", "b": "local"}
+        result = report(rows, writers=writers)
+        self.assertEqual(result["writers"], {"local": dict(
+            failed=1, empty=1, returned=9, validation_rejected=1, duplicates=1, distinct=7,
+        )})
+        a, b = result["systems"]["a"], result["systems"]["b"]
+        self.assertEqual((a["review_failed"], a["unrated"], a["review_rejected"],
+                          a["below_limit"], a["shown"]), (0, 0, 1, 1, 5))
+        self.assertEqual((b["review_failed"], b["unrated"], b["review_rejected"],
+                          b["below_limit"], b["shown"]), (1, 7, 0, 0, 0))
+        self.assertEqual(result["pairs"][0]["covered"]["left_only"], 1)
+        self.assertNotIn("writers", report(rows))
+        self.assertNotIn("unrated", report(rows)["systems"]["b"])
+
+    def test_group_by_attempt_even_when_writers_return_the_same_name(self):
+        rows = [request(i, dict(a=GOOD, b=GOOD, c=GOOD), {SHORT: YES}) for i in ("x", "y")]
+        result = report(rows, writers={"a": "one", "b": "one", "c": "other"})
+        self.assertEqual(result["requests"], 2)
+        self.assertEqual({w: d["returned"] for w, d in result["writers"].items()},
+                         {"one": 2, "other": 2})
+        self.assertTrue(all(d["shown"] == 2 for d in result["systems"].values()))
+        self.assertNotIn(SHORT, json.dumps(result))
+
+    def test_shared_writers_must_agree_on_raw_batch_and_order_even_for_failures(self):
+        first = request("first", dict(a=GOOD, b=GOOD), {SHORT: YES})
+        for left, right in ((FAILED, EMPTY), (FAILED, dict(failed=True, drafts=[SHORT])),
+                            (GOOD, dict(drafts=[SHORT.lower()], grades=[BEST])),
+                            (dict(drafts=[SHORT, "miss"], grades=[BEST]),
+                             dict(drafts=["miss", SHORT], failed=True)),
+                            (dict(drafts=[True], grades=[]), dict(drafts=[1], grades=[]))):
+            votes = {SHORT: YES} if SHORT in left.get("drafts", []) + right.get("drafts", []) else {}
+            row = request("private-id", dict(a=left, b=right), votes)
+            with self.assertRaisesRegex(ValueError, r"drafts.*row 2") as error:
+                report([first, row], writers={"a": "same", "b": "same"})
+            self.assertNotIn("private", str(error.exception))
+            self.assertNotIn(SHORT, str(error.exception))
+
+    def test_raw_unicode_must_match_even_if_ascii_json_escapes_agree(self):
+        # Validation rejects literal surrogates in a Python string.
+        valid = SHORT + " \U0001f31f"
+        invalid = SHORT + " \ud83c\udf1f"
+        a = dict(drafts=[valid], grades=[BEST])
+        b = dict(drafts=[invalid], grades=[])
+        for systems in (dict(a=a, b=b), dict(b=b, a=a)):
+            row = request("x", systems, {valid: YES})
+            with self.assertRaisesRegex(ValueError, "identical drafts"):
+                report([row], writers={"a": "one", "b": "one"})
+
+    def test_writer_mapping_covers_every_system_and_has_names(self):
+        row = request("x", dict(a=GOOD), {SHORT: YES})
+        for writers in ([], {}, {"b": "one"}, {"a": "one", "b": "other"}, {"a": " "}, {"a": 1}):
+            with self.assertRaisesRegex(ValueError, "writer"):
+                report([row], writers=writers)
+
     def test_joint_scientific_flags_count_names_and_affected_projects_separately(self):
         names = [f"Measuring Asteroid Periods {i}" for i in range(8)]
         batch = dict(drafts=[*names, names[0].lower(), "Wrong"],

@@ -279,11 +279,12 @@ saved first batch under a separate label for the same project and spelling
 limit. The helper never calls the assistant. Give both readers the union
 of distinct valid names without revealing sources, ranks or model grades.
 
-Count each writer's drafts once when reporting generation totals. A failed
-writer leaves two failed entries. A failed review retains that writer's
-drafts and affects only that entry. Empty batches and spelling misses need
-no review. The helper never retries. Its [tests](../tests/test_compare_adapters.py)
-use simulated models and establish no new quality result.
+[Count each batch once](#count-a-shared-batch-once) when reporting
+generation totals. A failed writer leaves two failed entries. A failed
+review retains that writer's drafts and affects only that entry. Empty
+batches and spelling misses need no review. The helper never retries.
+Its [tests](../tests/test_compare_adapters.py) use simulated models and
+establish no new quality result.
 
 ### Count saved first batches offline
 
@@ -315,7 +316,7 @@ case. Include names dropped by review or outside the top five. Use boolean
 `votes` as above, or the [detailed verdicts](#check-the-science-of-saved-names)
 below, consistently across all requests.
 
-Only system labels and aggregate counts appear in the report. Both readers
+The report contains only labels and aggregate counts. Both readers
 must accept the same name for it to count toward `useful_valid` before
 review or `useful_shown` after ranking. Divide `has_useful_valid`, `covered`
 and `first_kept` by all `requests` for the share with a useful draft, a
@@ -334,6 +335,44 @@ liked and that satisfies the stated condition.
 
 These describe the saved shortlist. They have no effect on the spelling
 budget, ranking or suggestions shown to a user.
+
+### Count a shared batch once
+
+If two reviewers see the same three drafts, generation produced three
+names. Each reviewer made three decisions. To keep those counts separate,
+pass the Python report a writer label for every system. Use the same
+label only for systems that reuse one attempt per request. For the
+[four local conditions](#compare-the-two-adapters-on-the-same-drafts),
+use the saved rows and this mapping.
+
+```python
+from tools.first_batches import report
+
+counts = report(rows, writers={
+    "unchanged": "base",
+    "astronomy_only": "base",
+    "naming_only": "trained",
+    "combined": "trained",
+})
+```
+
+Give a separately generated assistant batch its own label. Independent
+writers count separately even if they suggest identical wording. The
+report checks that shared copies agree on the raw drafts and their order,
+including spelling misses, duplicates and failed attempts. Check the
+brief and settings against the original run records separately.
+
+- **Generation and validation** · In each `writers` entry, `failed` and
+  `empty` count requests. The `returned` drafts split into
+  `validation_rejected` (unusable text or failed spelling), `duplicates`
+  and `distinct` valid names.
+- **Evaluation and ranking** · For each entry in `systems`, the `distinct`
+  names split into `unrated` (review failed), `review_rejected` (zero
+  precision), `below_limit` (ranked outside the shortlist) and `shown`.
+  `review_failed` counts affected requests. A failed review can leave
+  several names unrated.
+
+The original `report(rows)` and command-line output stay unchanged.
 
 ### Check the science of saved names
 
