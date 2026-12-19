@@ -174,6 +174,17 @@ class HostedPipelineTest(unittest.TestCase):
         post.assert_not_called()
 
     @patch("backronym.hosted.post_completion")
+    def test_only_selected_prompts_count_towards_the_size_limit(self, post):
+        brief = Request("TIDES", "天" * 9000, max_internal=0)
+        with self.assertRaisesRegex(ValueError, "32,000-byte"):
+            hosted.preview(brief, model=self.MODEL)
+        post.side_effect = [self.provider(r) for r in self.replies()]
+        result = hosted.run_pipeline(brief, variant=STAGED, model=self.MODEL, confirm=lambda *_: True)
+        self.assertEqual(result["suggestions"][0]["phrase"], TITLE)
+        self.assertEqual(post.call_count, 3)
+        self.assertTrue(all(len(c.args[0]) <= 32_000 for c in post.call_args_list))
+
+    @patch("backronym.hosted.post_completion")
     def test_direct_request_keeps_existing_serialization(self, post):
         post.return_value = self.provider({"question": "", "reviews": []})
         hosted.run_pipeline(REQUEST, variant=DIRECT, model=self.MODEL, confirm=lambda stage, body: True)

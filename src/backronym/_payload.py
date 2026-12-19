@@ -131,6 +131,14 @@ def build_payload(
     request: Request, model: str, original: str | None = None, *, previous: Sequence[str] = (),
 ) -> str:
     """Validate and serialize the exact UTF-8 request to preview before sending."""
+    messages = _project_messages(request, original, previous=previous)
+    return _serialize(model, messages, _response_format(original is not None))
+
+
+def _project_messages(
+    request: Request, original: str | None = None, *, previous: Sequence[str] = (),
+) -> list[dict]:
+    """Build the common project messages before applying a provider's byte limit."""
     if not isinstance(request, Request):
         raise ValueError("Provide a BACKRONYM Request.")
     req = validate(request)
@@ -163,11 +171,10 @@ def build_payload(
             "keeping the brief and all constraints."
         )
     content = json.dumps(project, ensure_ascii=False, separators=(",", ":"))
-    messages = [
+    return [
         {"role": "system", "content": instructions},
         {"role": "user", "content": content},
     ]
-    return _serialize(model, messages, _response_format(original is not None))
 
 
 def _serialize(model: str, messages: list[dict], response_format: dict) -> str:

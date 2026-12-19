@@ -4,7 +4,7 @@ from collections.abc import Callable
 from copy import deepcopy
 import json
 
-from ._payload import MODELS, _object, _response_format, _unsafe, build_payload
+from ._payload import _object, _project_messages, _response_format, _unsafe
 from ._replay import _line, replay
 from .align import align
 from .types import Request
@@ -76,10 +76,8 @@ def _strings(answer, key, maximum, length):
 
 
 def drafting(request, variant, terms):
-    # Use the actual hosted prompt and response schema. No model is selected for inference.
-    template = json.loads(build_payload(request, MODELS[0]))
-    messages = template["messages"]
-    schema = template["response_format"]["json_schema"]["schema"]
+    messages = _project_messages(request)
+    schema = _response_format(False)["json_schema"]["schema"]
     if variant == DIRECT:
         return {"stage": "generate", "messages": messages, "schema": schema}
 
