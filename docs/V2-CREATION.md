@@ -22,6 +22,79 @@ Use a frontier model for all three model calls as the reference. Substitute the 
 
 Extra words are allowed in ordinary creation even at zero internal letters. Each skipped content word adds five alignment points. For example, **M**easuring Small **A**steroid Rotation **P**eriods spells MAP using initials. Skipping two content words gives it 60/100 for spelling and at most 84/100 overall. Connectors are free. Existing-name review and phrase constraints keep their earlier rules. See [scoring](SCORING.md).
 
+## Test the shared workflow
+
+The [experiment helper](../tools/staged_models.py) runs the V1 tasks with
+the chosen models. To try a single request privately from this checkout,
+install the local dependencies below and supply three trusted GGUF files.
+The weights remain private. The helper loads one model at a time on CPU.
+No account, network access or additional generation attempt is involved.
+
+```python
+from pathlib import Path
+from backronym import Request
+from tools.staged_models import offline
+
+folder = Path("/path/to/private-models")
+project = Request("TIDES", "Measure infrared emission from dust in nearby supernovae.")
+try:
+    result = offline(project, base=folder / "base.gguf",
+                     astronomy=folder / "astro.gguf", writer=folder / "generator.gguf")
+except ValueError as error:
+    print("Attempt failed.", error)
+else:
+    print(result["counts"])
+    for item in result["suggestions"]:
+        print(item["marked"], item["score"])
+```
+
+This is an experiment. A reply can reach the output limit, including on
+the short example above. In that case `offline` raises a `ValueError`.
+Keep the failed attempt in the results. A completed attempt can also
+return an empty list of suggestions.
+
+The writer in this test gets the full vocabulary and the exact V1 writing
+instructions. The JSON grammar controls the reply structure. It cannot
+make a name spell the requested word. The model learned a different
+format, one plain title, and usually runs with a search that keeps track
+of the letters. A poor score here describes this particular substitution.
+The separate native writer experiment changes both the prompt and search.
+
+For matched comparisons, call `compare(project, frontier=reference,
+astronomy=astro, writer=naming)`. Each argument after the project is a
+function that takes one [task](V1-CONCEPTS.md#run-the-stages-in-python)
+and returns a decoded reply. Supply saved replies or independent offline
+sessions. The helper makes up to ten calls per project and provides no
+payment or consent flow.
+
+| Result key | Vocabulary and assessment | Writing |
+| --- | --- | --- |
+| `frontier` | Reference | Reference |
+| `astronomy` | Astronomy adapter | Reference |
+| `naming` | Reference | Naming adapter |
+| `offline` | Astronomy adapter | Naming adapter |
+
+Each vocabulary response goes to both writers on the same project.
+Assessment sees only the original brief and eligible names. The helper
+returns `result`, `replies` and `failed` for each row. Return `None` for
+a recorded failure. A reply rejected by V1's `advance` stops that path
+and preserves the earlier validated replies. V1 can also discard a
+single unusable grade, for example a precision above four. In that case
+the stage finishes and the corresponding name stays out of the results.
+Exceptions in a callback cancel the
+comparison. Preserve raw failures privately in the callbacks. Count a
+finished result with no suggestions as an empty attempt. Keep every
+requested project in the denominator.
+
+### Local inference settings
+
+Each call uses Qwen3 with thinking disabled, a context of 4,096 tokens,
+temperature 0.4, top-p 0.94 and seed 42. Expansion, writing and assessment
+reserve 320, 512 and 768 output tokens respectively. A truncated answer
+ends the attempt. The serial example and batched comparison can have
+different numerical rounding. For exact checks of the software, replay
+the saved replies and compare every task, eligible title and final score.
+
 ## Run entirely offline
 
 The remaining sections describe the older creator and its comparison
