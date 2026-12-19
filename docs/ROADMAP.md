@@ -6,6 +6,8 @@ The [original product plan](PLAN.md) is a snapshot of the agreed scope. Update t
 
 ## Current priorities
 
+Follow the [19 December delivery plan](DELIVERY-PLAN.md) in order. First measure explicit concept expansion on the standard V1 creation task. Defer further local model experiments until the V1 workflow is chosen and saved. The earlier checklists below are historical.
+
 See the [V1 verification record](V1-CHECKS.md) for results and the remaining real-account checks.
 
 - [x] V1 starts with [assistant-led naming and revision](SCORING.md) using the shared checker. Keep the old generator as a control for tests.
