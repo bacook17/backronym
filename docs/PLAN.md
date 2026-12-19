@@ -4,6 +4,8 @@
 
 *Revised product and distribution plan · 13 December 2026 · Proposed interfaces and illustrative names. No implementation or training yet.*
 
+> The [current delivery plan](DELIVERY-PLAN.md) supersedes the schedule and experimental priorities in this historical proposal.
+
 ## The launch decision
 
 **Ship one astronomy naming tool with two front doors.** Let people coming from arXiv try it immediately in a hosted demo. Let them run the same interface privately on a laptop with a single command. Share the model separately so others can use it in their own tools.

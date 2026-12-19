@@ -2,6 +2,8 @@
 
 **Owner** · B. A. Cook (Ben Cook, `bacook17`)
 
+**19 December update.** Follow the [current delivery plan](DELIVERY-PLAN.md). Compare one-shot V1 with an explicit vocabulary pass and with a separate science review before resuming V2. The [V1 comparison tool](V1-CONCEPTS.md) runs outside the website and installed Skills. It makes no network requests. Earlier references to model status, revision priorities and launch order in this snapshot describe 13 December.
+
 **Snapshot** · 13 December 2026 · Python prototype `0.1.0.dev1` · [GitHub repository](https://github.com/bacook17/backronym)
 
 **Working expansion** · **B**uilding **A**cronyms from **C**ontext and **K**eywords — **R**everse **O**ptimization of **N**ames for **Y**ou and **M**e
