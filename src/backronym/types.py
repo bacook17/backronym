@@ -3,6 +3,10 @@
 from dataclasses import asdict, dataclass
 
 
+class HostedError(RuntimeError):
+    """Safe to display without exposing credentials, project text or upstream errors."""
+
+
 @dataclass(frozen=True)
 class Request:
     """A project description with optional constraints. None allows unlimited internal letters."""
