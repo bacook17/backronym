@@ -1,9 +1,10 @@
 # Create a name with a local astronomy model
 
-An astronomer wants **MAP** for a code that measures how fast asteroids rotate.
-One possible name is **M**easuring **A**steroid **P**eriods. The tool should show a
-shortlist of names with the contributing letters highlighted and one score per
-name. A good demo can have fewer than five answers. If none qualify, it says so.
+An astronomer wants **TIDES** for a study of infrared dust emission in nearby young
+supernovae. One possible name is **T**racking **I**nfrared **D**ust **E**mission from
+**S**upernovae. The tool should show a shortlist of names with the contributing
+letters highlighted and one score per name. A good demo can have fewer than
+five answers. If none qualify, it says so.
 
 ## How the models work together
 
@@ -20,7 +21,7 @@ The [current comparison](V1-CONCEPTS.md) uses the same six stages in every versi
 
 Use a frontier model for all three model calls as the reference. Substitute the local astronomy model for vocabulary and assessment, the trained writer for generation, then both. Count failures and empty lists. The [Skill](SKILL.md) follows the same sequence in its host session. Keep phrase constraints, revision, retries and vocabulary reuse outside this comparison.
 
-Extra words are allowed in ordinary creation even at zero internal letters. Each skipped content word adds five alignment points. For example, **M**easuring Small **A**steroid Rotation **P**eriods spells MAP using initials. Skipping two content words gives it 60/100 for spelling and at most 84/100 overall. Connectors are free. Existing-name review and phrase constraints keep their earlier rules. See [scoring](SCORING.md).
+Extra words are allowed in ordinary creation even at zero internal letters. Each skipped content word adds five alignment points. For example, **T**racking **I**nfrared **D**ust **E**mission from Nearby Young **S**upernovae spells TIDES using initials. Skipping “Nearby” and “Young” gives it 71/100 for spelling and at most 88/100 overall. Connectors are free. Existing-name review and phrase constraints keep their earlier rules. See [scoring](SCORING.md).
 
 ## Test the shared workflow
 
@@ -58,14 +59,50 @@ instructions. The JSON grammar controls the reply structure. It cannot
 make a name spell the requested word. The model learned a different
 format, one plain title, and usually runs with a search that keeps track
 of the letters. A poor score here describes this particular substitution.
-The separate native writer experiment changes both the prompt and search.
+
+The separate spelling-guided experiment uses the original single-title
+prompt and a search that tracks six partial spellings. It returns up to
+three drafts. Changing the prompt, output format, draft count and search
+together means we cannot attribute a difference to any one change.
+
+### Try the spelling-guided writer
+
+In the example above, supply one additional argument to `offline` for
+this separate experiment. Use the pinned Qwen3 tokenizer listed
+[with the local model files](#run-entirely-offline).
+
+```python
+try:
+    result = offline(project, base=folder / "base.gguf",
+                     astronomy=folder / "astro.gguf", writer=folder / "generator.gguf",
+                     writer_tokenizer=folder / "writer-tokenizer.json")
+except ValueError as error:
+    print("Attempt failed.", error)
+else:
+    print(result["counts"], result["suggestions"])
+```
+
+This selects the writing method before any model runs. It still calls
+the astronomy model for terms, passes the entire list to the writer,
+checks the drafts, and sends eligible names to the same V1 assessment
+and ranking stages. There is no second attempt if writing fails.
+
+### Compare models on one project
 
 For matched comparisons, call `compare(project, frontier=reference,
 astronomy=astro, writer=naming)`. Each argument after the project is a
 function that takes one [task](V1-CONCEPTS.md#run-the-stages-in-python)
 and returns a decoded reply. Supply saved replies or independent offline
 sessions. The helper makes up to ten calls per project and provides no
-payment or consent flow.
+payment or consent flow. To compare the guided writer in both local
+writing conditions, pass the following callback as `writer`.
+
+```python
+from tools.staged_models import guided_writer
+
+naming = guided_writer(base=folder / "base.gguf", adapter=folder / "generator.gguf",
+                       tokenizer=folder / "writer-tokenizer.json")
+```
 
 | Result key | Vocabulary and assessment | Writing |
 | --- | --- | --- |
@@ -88,10 +125,12 @@ requested project in the denominator.
 
 ### Local inference settings
 
-Each call uses Qwen3 with thinking disabled, a context of 4,096 tokens,
-temperature 0.4, top-p 0.94 and seed 42. Expansion, writing and assessment
-reserve 320, 512 and 768 output tokens respectively. A truncated answer
-ends the attempt. The serial example and batched comparison can have
+The local models use Qwen3 with thinking disabled and a context of
+4,096 tokens. The JSON calls use temperature 0.4, top-p 0.94 and seed
+42. Expansion, list writing and assessment reserve 320, 512 and 768
+output tokens respectively. The [guided writer](../src/backronym/_subword.py)
+instead uses model scores and spelling progress to select token sequences.
+A truncated JSON answer ends the attempt. The serial example and batched comparison can have
 different numerical rounding. For exact checks of the software, replay
 the saved replies and compare every task, eligible title and final score.
 
@@ -253,6 +292,7 @@ distinct name is evaluated.
 ## Verify the workflow without a key or weights
 
 ```sh
+python -m unittest discover -s tests -p 'test_staged*.py'
 python -m unittest discover -s tests -p 'test*creation.py'
 ```
 
@@ -260,6 +300,7 @@ To test the search and the optional native bindings with fake inputs, run
 these additional checks from the checkout.
 
 ```sh
+python -m unittest discover -s tests -p 'test_subword.py'
 python -m unittest discover -s tests -p 'test_guided.py'
 python -m unittest discover -s tests -p 'test_v2_branches.py'
 ```

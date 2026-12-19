@@ -10,8 +10,10 @@ import json
 from pathlib import Path
 
 from backronym import Request
+from backronym import _subword
 from backronym._branches import require_llama
-from backronym.astro import chat
+from backronym.astro import LocalModel, chat
+from backronym.local_creation import writer_prompt
 from backronym.pipeline import STAGED, advance, run
 from backronym.review import read_batch
 from backronym.types import HostedError
@@ -73,6 +75,12 @@ def compare(request: Request, *, frontier, astronomy, writer) -> dict:
 _LIMITS = {"expand": 320, "generate": 512, "evaluate": 768}
 
 
+def _check_model(model):
+    if (not model._lora_adapter or model.n_vocab() != 151936
+            or model.metadata.get("general.architecture") != "qwen3"):
+        raise ValueError("Expected the Qwen3 base with its task adapter.")
+
+
 def local_reply(task: dict, *, base: Path, adapter: Path) -> dict:
     """Decode one fresh, structured Qwen3 task on CPU with a local LoRA.
 
@@ -91,9 +99,7 @@ def local_reply(task: dict, *, base: Path, adapter: Path) -> dict:
         model_path=str(base), lora_path=str(adapter), n_ctx=4096, n_batch=512,
         n_threads=2, n_threads_batch=2, n_gpu_layers=0, verbose=False,
     )) as model:
-        if (not model._lora_adapter or model.n_vocab() != 151936
-                or model.metadata.get("general.architecture") != "qwen3"):
-            raise ValueError("Expected the Qwen3 base with its task adapter.")
+        _check_model(model)
         ids = model.tokenize(prompt.encode(), add_bos=False, special=True)
         if len(ids) + limit > model.n_ctx():
             raise ValueError("The full task exceeds the local context window.")
@@ -106,12 +112,55 @@ def local_reply(task: dict, *, base: Path, adapter: Path) -> dict:
         return read_batch(choice["text"].encode())
 
 
-def offline(request: Request, *, base: Path, astronomy: Path, writer: Path) -> dict:
-    """Run a single local attempt. Neither adapter ever triggers a hosted call."""
+def _writer_input(task):
+    """Translate only a complete staged writing task into the trained format."""
+    try:
+        content = task["messages"][1]["content"]
+        fields = read_batch(content.encode())
+        request = Request(fields["target"], fields["description"], max_internal=fields["max_internal"])
+        terms = fields["optional_vocabulary"]
+    except (AttributeError, IndexError, KeyError, TypeError, ValueError) as exc:
+        raise ValueError("Supply a staged writing task.") from exc
+    if advance(request, STAGED, [{"terms": terms}]) != task:
+        raise ValueError("Supply an unmodified staged writing task.")
+    return request, writer_prompt(request, tuple(terms))
+
+
+def guided_writer(*, base: Path, adapter: Path, tokenizer: Path):
+    """Build a local writing callback for compare() using the original spelling search.
+
+    Share the fixed token index only. Each request starts a fresh model context.
+    The normal V1 stages still validate, assess and rank the returned drafts.
+    """
+    if not base.is_file() or not adapter.is_file():
+        raise ValueError("Supply the local Qwen3 base and adapter GGUF files.")
+    pieces = _subword.Pieces.load(tokenizer)
+
+    def write(task):
+        request, prompt = _writer_input(task)
+        with closing(LocalModel(base, adapter)) as loaded:
+            model = loaded.model
+            _check_model(model)
+            tokens = model.tokenize(prompt.encode(), add_bos=False, special=True)
+            if model.detokenize(tokens, special=True) != prompt.encode():
+                raise ValueError("The tokenizer changed the writing prompt.")
+            return {"names": _subword.generate(model, request, prompt, pieces)}
+
+    return write
+
+
+def offline(request: Request, *, base: Path, astronomy: Path, writer: Path,
+            writer_tokenizer: Path | None = None) -> dict:
+    """Run once locally. Supply the pinned writer tokenizer to opt into spelling guidance."""
     if not all(path.is_file() for path in (base, astronomy, writer)):
         raise ValueError("Supply the base, astronomy adapter and writing adapter before starting.")
+    guided = None
+    if writer_tokenizer is not None:
+        guided = guided_writer(base=base, adapter=writer, tokenizer=writer_tokenizer)
 
     def respond(task):
+        if task["stage"] == "generate" and guided is not None:
+            return guided(task)
         adapter = writer if task["stage"] == "generate" else astronomy
         return local_reply(task, base=base, adapter=adapter)
 
