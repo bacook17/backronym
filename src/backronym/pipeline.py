@@ -139,6 +139,21 @@ def _attach(names, answer):
     return {"reviews": [by_id[i] for i in range(len(names))]}
 
 
+def _staged_result(req: Request, answer: dict, evaluations: list[dict]) -> dict:
+    """Validate first. Either return the names eligible for review or rank the graded shortlist."""
+    drafts = _strings(answer, "names", 5, 256)
+    passed, names = _checked(req, drafts)
+    if names and not evaluations:
+        return {"stage": "evaluate", "valid": names}
+    if len(evaluations) != int(bool(names)):
+        raise ValueError("Unexpected extra replies.")
+    reviewed = _attach(names, evaluations[0]) if names else {"reviews": []}
+    result = replay(req, reviewed)
+    # Count drafts rejected by spelling even though the reviewer never saw them.
+    result["counts"].update(returned=len(drafts), passed=passed, distinct=len(names))
+    return dict(stage="done", valid=names, **result)
+
+
 def advance(request: Request, variant: str, replies: list[dict]) -> dict:
     """Return the next isolated prompt or a verified shortlist from saved model replies."""
     if not isinstance(request, Request):
@@ -164,30 +179,20 @@ def advance(request: Request, variant: str, replies: list[dict]) -> dict:
     answer = replies[offset]
     offset += 1
     if variant == STAGED:
-        drafts = _strings(answer, "names", 5, 256)
-        passed, names = _checked(req, drafts)
-        if names and len(replies) == offset:
-            return assessment(description, names)
-        answer = _attach(names, replies[offset]) if names else {"reviews": []}
-        if names:
-            offset += 1
-    else:
-        reviews = answer.get("reviews") if isinstance(answer, dict) else None
-        if not isinstance(reviews, list) or len(reviews) > 5 or not all(isinstance(x, dict) for x in reviews):
-            raise ValueError("Expected up to five reviewed names.")
-        drafts = [item.get("phrase") for item in reviews]
-        passed, names = _checked(req, drafts)
+        result = _staged_result(req, answer, replies[offset:])
+        if result["stage"] == "evaluate":
+            return assessment(description, result["valid"])
+        return result
+    reviews = answer.get("reviews") if isinstance(answer, dict) else None
+    if not isinstance(reviews, list) or len(reviews) > 5 or not all(isinstance(x, dict) for x in reviews):
+        raise ValueError("Expected up to five reviewed names.")
     if len(replies) != offset:
         raise ValueError("Unexpected extra replies.")
+    _, names = _checked(req, [item.get("phrase") for item in reviews])
     result = replay(req, answer)
-    if variant == STAGED:
-        # Restore all raw drafting outcomes, including those never sent for review.
-        result["counts"].update(returned=len(drafts), passed=passed, distinct=len(names))
-    else:
-        # V1 can display a later, rated capitalization if the first copy was rejected.
-        # Give blinded readers the exact spelling that appeared on the shortlist.
-        shown = {item["phrase"].casefold(): item["phrase"] for item in result["suggestions"]}
-        names = [shown.get(name.casefold(), name) for name in names]
+    # V1 can display a later, rated capitalization if the first copy was rejected.
+    shown = {item["phrase"].casefold(): item["phrase"] for item in result["suggestions"]}
+    names = [shown.get(name.casefold(), name) for name in names]
     return dict(stage="done", valid=names, **result)
 
 

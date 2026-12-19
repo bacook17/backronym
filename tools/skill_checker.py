@@ -4,13 +4,35 @@ from dataclasses import asdict
 import json
 import sys
 
+from backronym.pipeline import STAGED, advance
 from backronym.review import MAX_BYTES, read_batch, review_batch
 from backronym.types import Request
 from backronym.verification import rank_drafts, validate
 
 
+def _creation(fields: dict) -> dict:
+    """Return a task for the assistant, keeping the source brief outside this program."""
+    if "target" not in fields or fields.keys() - {"target", "max_internal", "replies"}:
+        raise ValueError("Supply only target, optional max_internal and replies for creation.")
+    req = Request(fields["target"], "Private project", max_internal=fields.get("max_internal", 1))
+    result = advance(req, STAGED, fields["replies"])
+    if result["stage"] == "done":
+        return {k: result[k] for k in ("stage", "counts", "suggestions")}
+    system, user = result["messages"]
+    inputs = json.loads(user["content"])
+    del inputs["description"]
+    # The host adds the actual description as a data field in memory. Do not
+    # use string interpolation or pass a manuscript to the local checker.
+    return {
+        "stage": result["stage"], "instructions": system["content"],
+        "fields": inputs, "schema": result["schema"],
+    }
+
+
 def check(raw: bytes) -> dict:
     fields = read_batch(raw)
+    if "replies" in fields:
+        return _creation(fields)
     if "reviews" in fields:
         return review_batch(fields)
     allowed = {"target", "candidates", "locks", "banned", "max_internal", "limit"}

@@ -30,6 +30,18 @@ claude plugin install backronym@backronym-local
 
 Start a fresh session in your chosen host. The Skill appears as `backronym:backronym`. If local plugins are disabled by an administrator, use the [plain instructions](../skills/backronym/SKILL.md) in a permitted session instead.
 
+## Creating a new name
+
+For standard naming, the [Skill](../skills/backronym/SKILL.md) uses the [same creation stages](V1-CONCEPTS.md) as Python. First it writes an explicit list of scientific terms. Then it sees that list alongside the original project and drafts the names. Local code checks the spelling before the assistant evaluates valid names against the brief. The checker ranks them using the same 40% spelling and 60% name score. Extra content words are allowed even when only initials contribute.
+
+The assistant keeps the brief outside the checker. The local JSON includes vocabulary, drafts and model assessments as they become available. Treat these as private project data too. The checker never contacts a model. Fresh contexts depend on host permissions and capabilities. A same-conversation review has seen the earlier work.
+
+Try this after installation.
+
+> Use BACKRONYM for TIDES. We track the infrared emission from dust in nearby supernovae. Use initials only.
+
+Requests to improve an existing name or honor locked phrases follow the earlier review workflow below. That workflow still requires all content initials at zero.
+
 ## Try it
 
 In a fresh chat, start the request with the full command for your host.
