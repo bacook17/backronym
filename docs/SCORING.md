@@ -13,6 +13,8 @@ The original names the noisy input as the quantity being inferred. A revision co
 
 The following details are for developers and reproducible tests. The Skill keeps intermediate values internal.
 
+For [ordinary V1 creation](V1-CONCEPTS.md), the browser and Python hosted workflow allow extra words at every setting. Only the selected letters must be initials when the internal-letter limit is zero. Each skipped content word adds 5 to the cost in step 3. The existing-name checker and phrase-constrained requests retain the rules below.
+
 1. **Check the constraints.** Python looks for the best legal spelling in the whole expansion. It also checks required and excluded phrases. A failure blocks the overall score.
 2. **Read the science.** Make one judgment about fit to the brief. General descriptions and ordinary paraphrases can work. Reflect vagueness in precision. Exclude material mismatches and invented claims. The code cannot tell if the reviewer misunderstood a paper.
 3. **Score the spelling.** A clean initials match scores 100. The [aligner](../src/backronym/align.py) charges 4 per internal letter, 5 plus the gap length for a jump within or into a word, and 30 per skipped content word. Connectors can be skipped for free. For a target of length *n*, the score is `round(100 × 5n / (5n + cost))`. For example, entering Python at Y costs 10 and gives FRIDAY 75. This scale halves the score at an average cost of five per letter. It measures the fit to this expansion, independent of draft order. It says nothing about whether FRIDAY itself is a memorable word.

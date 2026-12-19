@@ -36,8 +36,8 @@ def align(
     both create new initials. Each selected non-initial costs 4. Entering a
     word at a non-initial or jumping within a word costs 5 plus the number
     of intervening characters. A skipped content word costs 5 for new names
-    (30 in legacy mode), and
-    unselected connectors (such as "and", "of", and "for") are free. Suffixes
+    (30 in legacy mode). Unselected connectors such as "and", "of", and
+    "for" are free. Suffixes
     of selected words are free.
 
     At zero internal letters, the legacy policy requires every content initial.
