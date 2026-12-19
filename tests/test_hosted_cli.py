@@ -253,7 +253,8 @@ class HostedCliTests(unittest.TestCase):
         self.assertEqual(self.invoke(*self.args, "--staged", input_tty=False, answer="SEND\n")[0], 2)
         self.send.assert_not_called()
 
-    def test_staged_requires_fresh_approval_and_only_valid_names_reach_the_reviewer(self):
+    @patch("secrets.randbelow", return_value=42)
+    def test_staged_requires_fresh_approval_and_only_valid_names_reach_the_reviewer(self, randbelow):
         title = "Tracking Infrared Dust Emission in Nearby Supernovae"
         args = ("TIDES", "Track supernova dust.", "--max-internal", "0", "--openrouter", self.model,
                 "--staged", "--json")
@@ -265,14 +266,22 @@ class HostedCliTests(unittest.TestCase):
             return self.respond(body)
 
         self.send.side_effect = stage
+        # Even a pasted block of valid first-stage approvals cannot pay for unseen work.
+        for text, allowed in [("SEND\n" * 3, 1), ("SEND\nSEND 2042\nSEND 2042\n", 2)]:
+            self.send.reset_mock()
+            status, out, err = self.invoke(*args, answer=text)
+            self.assertEqual((status, out, self.send.call_count), (1, "", allowed))
+        codes = ["SEND\n", "SEND 2042\n", "SEND 3042\n"]
         for n in range(3):
             self.send.reset_mock()
-            status, out, err = self.invoke(*args, answer="SEND\n" * n + "\n")
+            status, out, err = self.invoke(*args, answer="".join(codes[:n]) + "\n")
             self.assertEqual((status, out, self.send.call_count), (1, "", n))
             self.assertIn("Cancelled", err)
             self.assertEqual(err.count("Type SEND"), n + 1)
         self.send.reset_mock()
-        status, out, err = self.invoke(*args, answer="SEND\n" * 3)
+        status, out, err = self.invoke(*args, answer="".join(codes))
+        self.assertIn("Type SEND 2042", err)
+        self.assertIn("Type SEND 3042", err)
         self.assertEqual((status, self.send.call_count), (0, 3), err)
         self.assertEqual(err.count("Exact OpenRouter request"), 3)
         self.assertEqual(err.count("Type SEND"), 3)

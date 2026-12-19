@@ -211,19 +211,23 @@ def _confirm_recheck(limit: int, *, strict: bool) -> bool:
 
 
 def _confirm_stage(stage: str, body: str) -> bool:
+    from secrets import randbelow
+
     step = {
         "expand": "1 of 3 · Prepare scientific vocabulary from the brief",
         "generate": "2 of 3 · Draft names using the brief, target, spelling limit and vocabulary",
         "evaluate": "3 of 3 · Assess eligible names against the brief",
     }[stage]
+    # Pasting several SEND lines must not authorize later, still unknown requests.
+    approval = "SEND" if stage == "expand" else f"SEND {step[0]}{randbelow(1000):03}"
     print(
         "Exact OpenRouter request", body, "", step,
         "OpenRouter and its provider will receive the data above.",
         "Your account may be charged for this request. Each stage needs separate approval.",
-        "Type SEND to submit this request, or press Enter to stop.",
+        f"Type {approval} to submit this request, or press Enter to stop.",
         sep="\n", file=sys.stderr, flush=True,
     )
-    return sys.stdin.readline().strip() == "SEND"
+    return sys.stdin.readline().strip() == approval
 
 
 def _run_openrouter(request: Request, args: argparse.Namespace) -> None:

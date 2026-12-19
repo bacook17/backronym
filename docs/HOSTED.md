@@ -25,7 +25,7 @@ backronym TIDES 'Track infrared emission from dust in nearby supernovae.' \
   --max-internal 0 --openrouter openai/gpt-5.4-mini --staged --preview
 ```
 
-The first preview contains only the vocabulary request. The later requests depend on the model's answers. To run the [staged workflow](V1-CONCEPTS.md), set your own `OPENROUTER_API_KEY` and remove `--preview`. This can cost **up to three billable requests**. Each shows the exact outgoing JSON and waits for a fresh `SEND` in a terminal. Stop before any step by pressing Enter. Earlier charges still apply.
+The first preview contains only the vocabulary request. The later requests depend on the model's answers. To run the [staged workflow](V1-CONCEPTS.md), set your own `OPENROUTER_API_KEY` and remove `--preview`. This can cost **up to three billable requests**. Each shows the exact outgoing JSON and waits for separate approval in a terminal. Type `SEND` for the first request. For each later request, type `SEND` followed by the four digits shown for that step. Stop before any step by pressing Enter. Earlier charges still apply.
 
 1. The model gets the brief and suggests vocabulary.
 2. The writer gets the brief, vocabulary, target and spelling limit. Python checks spelling and removes duplicates.
@@ -124,7 +124,7 @@ and explanations. Share only the counts if the project is private.
 
 ### Troubleshooting
 
-Python sends one HTTPS POST to `https://openrouter.ai/api/v1/chat/completions`.
+Python sends one HTTPS POST per approved request to `https://openrouter.ai/api/v1/chat/completions`.
 The key goes only in the authorization header. The client does not follow
 redirects, retry, or allow provider fallback. It requests providers that
 support the response format and decline data collection. Review the
