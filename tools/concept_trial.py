@@ -183,6 +183,11 @@ def advance(request, variant, replies):
     if variant == STAGED:
         # Restore all raw drafting outcomes, including those never sent for review.
         result["counts"].update(returned=len(drafts), passed=passed, distinct=len(names))
+    else:
+        # V1 can display a later, rated capitalization if the first copy was rejected.
+        # Give blinded readers the exact spelling that appeared on the shortlist.
+        shown = {item["phrase"].casefold(): item["phrase"] for item in result["suggestions"]}
+        names = [shown.get(name.casefold(), name) for name in names]
     return dict(stage="done", valid=names, **result)
 
 

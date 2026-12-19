@@ -66,6 +66,18 @@ class ConceptTrial(unittest.TestCase):
         self.assertIn("[y]", final["suggestions"][0]["marked"])
         self.assertEqual(final["suggestions"][0]["score"], 84)
 
+    def test_blind_pool_includes_displayed_spelling_when_first_duplicate_is_rejected(self):
+        reply = {"question": "", "reviews": [
+            dict(phrase=TITLE.lower(), faithful=False, precision=0, clarity=0, flair=0, reason="Rejected."),
+            dict(phrase=TITLE, **GRADE),
+        ]}
+        for variant, prior in [(DIRECT, []), (EXPANDED, [HINTS])]:
+            result = advance(BRIEF, variant, prior + [reply])
+            self.assertEqual(result["valid"], [TITLE])
+            self.assertEqual(result["suggestions"][0]["phrase"], TITLE)
+            self.assertEqual(result["counts"]["distinct"], 1)
+            self.assertEqual(result["counts"]["passed"], 2)
+
     def test_no_extra_call_with_zero_eligible_names(self):
         for drafts in [[], [TITLE], ["No match", "Again"]]:
             final = advance(replace(BRIEF, max_internal=0), STAGED, [HINTS, {"names": drafts}])
