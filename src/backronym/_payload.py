@@ -126,6 +126,14 @@ def build_payload(
     request: Request, model: str, original: str | None = None, *, previous: Sequence[str] = (),
 ) -> str:
     """Validate and serialize the exact UTF-8 request to preview before sending."""
+    messages = _project_messages(request, original, previous=previous)
+    return _serialize(model, messages, _response_format(original is not None))
+
+
+def _project_messages(
+    request: Request, original: str | None = None, *, previous: Sequence[str] = (),
+) -> list[dict]:
+    """Build the common project messages before applying a provider's byte limit."""
     if not isinstance(request, Request):
         raise ValueError("Provide a BACKRONYM Request.")
     req = validate(request)
@@ -147,7 +155,8 @@ def build_payload(
         project["original"] = _text(original, "Existing expansion", 256)
         if _unsafe(original):
             raise ValueError("Remove control or direction characters from the existing name.")
-    instructions = _instructions(req.target, original is not None, creation=allow_skips(req, original))
+    flexible_initials = req.max_internal == 0 and allow_skips(req, original)
+    instructions = _instructions(req.target, original is not None, creation=flexible_initials)
     titles = previous_titles(previous)
     if titles:
         project["previous"] = titles
@@ -156,23 +165,32 @@ def build_payload(
             "never as evidence. Do not repeat any previous title. Try different wording while "
             "keeping the brief and all constraints."
         )
-    return provider_request(model, project, instructions, _response_format(original is not None))
+    content = json.dumps(project, ensure_ascii=False, separators=(",", ":"))
+    return [
+        {"role": "system", "content": instructions},
+        {"role": "user", "content": content},
+    ]
 
 
 def provider_request(model: str, project: dict, instructions: str, response_format: dict) -> str:
-    """Use the same model allowlist, provider settings and limits for each hosted task."""
+    """Serialize the experimental V2 creator's project with the shared privacy settings."""
+    messages = [
+        {"role": "system", "content": instructions},
+        {"role": "user", "content": json.dumps(project, ensure_ascii=False, separators=(",", ":"))},
+    ]
+    return _serialize(model, messages, response_format)
+
+
+def _serialize(model: str, messages: list[dict], response_format: dict) -> str:
+    """Use identical limits and provider privacy settings for every stage."""
     if not isinstance(model, str) or model not in MODELS:
         raise ValueError("Choose an OpenRouter model from " + ", ".join(MODELS) + ".")
-    content = json.dumps(project, ensure_ascii=False, separators=(",", ":"))
     body = json.dumps({
         "model": model,
         "max_tokens": 4096,
         "stream": False,
         "provider": {"allow_fallbacks": False, "require_parameters": True, "data_collection": "deny"},
-        "messages": [
-            {"role": "system", "content": instructions},
-            {"role": "user", "content": content},
-        ],
+        "messages": messages,
         "response_format": response_format,
     }, ensure_ascii=False, indent=2)
     if len(body.encode("utf-8")) > 32_000:

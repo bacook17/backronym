@@ -5,6 +5,8 @@ from http.client import HTTPException, HTTPSConnection
 import json
 import os
 
+from .types import HostedError
+
 
 MAX_REQUEST_BYTES = 32_000
 _MAX_REPLY_BYTES = 262_144
@@ -21,10 +23,6 @@ _MESSAGES = {
     502: "The model provider returned an error.",
     503: "No provider is available for these settings.",
 }
-
-
-class HostedError(RuntimeError):
-    """Safe to display without exposing credentials, project text or upstream errors."""
 
 
 def _provider_error(code: object) -> HostedError:

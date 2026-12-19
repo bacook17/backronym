@@ -18,6 +18,21 @@ with a model you choose. The default generator and `backronym web` stay offline.
 The [separate browser client](../web/README.md) uses OpenRouter sign-in.
 The Python path uses an environment variable and needs no additional packages.
 
+### Preview the full creation workflow
+
+```sh
+backronym TIDES 'Track infrared emission from dust in nearby supernovae.' \
+  --max-internal 0 --openrouter openai/gpt-5.4-mini --staged --preview
+```
+
+The first preview contains only the vocabulary request. The later requests depend on the model's answers. To run the [staged workflow](V1-CONCEPTS.md), set your own `OPENROUTER_API_KEY` and remove `--preview`. This can cost **up to three billable requests**. Each shows the exact outgoing JSON and waits for separate approval in a terminal. Type `SEND` for the first request. For each later request, type `SEND` followed by the four digits shown for that step. Stop before any step by pressing Enter. Earlier charges still apply.
+
+1. The model gets the brief and suggests vocabulary.
+2. The writer gets the brief, vocabulary, target and spelling limit. Python checks spelling and removes duplicates.
+3. A fresh model request evaluates only the eligible titles and brief. If there are no eligible titles, no third call is made. The app ranks the assessed names locally.
+
+Use `--staged` only for a new project. The existing single-request path below also supports previous names, phrase constraints and reviewing an original. The standalone website still uses one request.
+
 ### Try a free preview
 
 For a new name, initials only means that every selected letter starts
@@ -115,7 +130,7 @@ and explanations. Share only the counts if the project is private.
 
 ### Troubleshooting
 
-Python sends one HTTPS POST to `https://openrouter.ai/api/v1/chat/completions`.
+Python sends one HTTPS POST per approved request to `https://openrouter.ai/api/v1/chat/completions`.
 The key goes only in the authorization header. The client does not follow
 redirects, retry, or allow provider fallback. It requests providers that
 support the response format and decline data collection. Review the

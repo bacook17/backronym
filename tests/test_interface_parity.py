@@ -84,7 +84,7 @@ class InterfaceParityTests(unittest.TestCase):
         skill, payload = creation()
         hosted_result = replay_hosted(payload, False)
         self.assertEqual(skill["counts"], dict(returned=6, passed=5, distinct=4, ranked=3, shown=3))
-        self.assertEqual([row["score"] for row in skill["suggestions"]], [100, 73, 68])
+        self.assertEqual([row["score"] for row in skill["suggestions"]], [100, 90, 84])
         self.assertEqual(hosted_result["counts"], skill["counts"])
         self.assertEqual(
             [(s["marked"], s["score"]) for s in hosted_result["suggestions"]],

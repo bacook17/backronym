@@ -9,6 +9,7 @@ import unittest
 
 from backronym import Request, generate
 from backronym.creation import create
+from backronym.pipeline import STAGED, advance
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -59,9 +60,12 @@ class SkillTests(unittest.TestCase):
         self.assertEqual([int.from_bytes(icon[i:i+4], "big") for i in (16, 20)], [512, 512])
         self.assertEqual((self.skill / "SKILL.md").read_bytes(), (ROOT / "skills/backronym/SKILL.md").read_bytes())
         package = self.checker / "backronym"
-        self.assertEqual({p.name for p in package.iterdir()},
-                         {"__init__.py", "align.py", "review.py", "shortlist.py", "types.py", "verification.py"})
-        for module in ("align.py", "review.py", "shortlist.py", "types.py", "verification.py"):
+        modules = {
+            "_payload.py", "_replay.py", "align.py", "pipeline.py", "review.py",
+            "shortlist.py", "types.py", "verification.py",
+        }
+        self.assertEqual({p.name for p in package.iterdir()}, {"__init__.py", *modules})
+        for module in modules:
             self.assertEqual((package / module).read_bytes(), (ROOT / "src/backronym" / module).read_bytes())
 
     @unittest.skipUnless(sys.version_info >= (3, 11), "tomllib requires Python 3.11")
@@ -166,6 +170,80 @@ class SkillTests(unittest.TestCase):
             self.assertEqual(run.stdout, b"")
             self.assertNotIn(b"Traceback", run.stderr)
 
+    def test_ordinary_creation_uses_the_same_three_tasks_and_ranking_as_python(self):
+        project = Request("TIDES", "We track infrared dust emission in nearby supernovae.", max_internal=0)
+        title = "Tracking Infrared Dust Emission in Nearby Supernovae"
+        record = {"target": project.target, "max_internal": 0, "replies": []}
+        answers = [
+            {"terms": ["infrared emission", "supernovae", "dust"]},
+            {"names": [title, "Wrong start", title.lower()]},
+            {"reviews": [dict(id=0, faithful=True, precision=4, clarity=4, flair=1,
+                              reason="Preserves the science.")]},
+        ]
+        for stage, answer in zip(("expand", "generate", "evaluate"), answers):
+            with self.subTest(stage=stage):
+                expected = advance(project, STAGED, record["replies"])
+                proc = self.check_batch(record)
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+                task = json.loads(proc.stdout)
+                self.assertEqual(task["stage"], stage)
+                self.assertEqual(set(task), {"stage", "instructions", "fields", "schema"})
+                self.assertNotIn("description", task["fields"])
+                self.assertEqual(task["instructions"], expected["messages"][0]["content"])
+                self.assertEqual(task["schema"], expected["schema"])
+                self.assertEqual(dict(task["fields"], description=project.description),
+                                 json.loads(expected["messages"][1]["content"]))
+                record["replies"].append(answer)
+        proc = self.check_batch(record)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        result = json.loads(proc.stdout)
+        expected = advance(project, STAGED, record["replies"])
+        self.assertEqual(result, {k: expected[k] for k in ("stage", "suggestions", "counts")})
+        best, = result["suggestions"]
+        self.assertEqual(best["score"], 87)
+        self.assertEqual(best["marked"], "[T]racking [I]nfrared [D]ust [E]mission in Nearby [S]upernovae")
+
+    def test_creation_does_not_send_bad_drafts_to_assessment_or_reveal_withheld_text(self):
+        record = {"target": "FRIDAY", "replies": [{"terms": []}, {"names": ["No match"]}]}
+        proc = self.check_batch(record)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        result = json.loads(proc.stdout)
+        self.assertEqual((result["stage"], result["suggestions"]), ("done", []))
+        self.assertNotIn("No match", proc.stdout.decode())
+        title = "Fitting Radio Interferometric Data with Autodiff in Python"
+        record["replies"] = [{"terms": []}, {"names": [title]}, {"reviews": [
+            dict(id=0, faithful=False, precision=0, clarity=0, flair=0, reason="Wrong project."),
+        ]}]
+        proc = self.check_batch(record)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(json.loads(proc.stdout)["suggestions"], [])
+        self.assertNotIn(title, proc.stdout.decode())
+
+    def test_creation_only_accepts_stage_replies_and_spelling_settings(self):
+        batch = {"target": "FRIDAY", "replies": []}
+        for extra in [
+            {"description": "Private input"}, {"reviews": []}, {"locks": ["Data"]},
+            {"banned": []}, {"replies": None}, {"max_internal": True}, {"replies": [{"terms": [""]}]},
+            {"replies": [{"terms": []}, {"names": []}, {"reviews": []}]},
+            {"proposals": []}, {"replies": [{"terms": []}, {"names": ["Friday"] * 6}]},
+        ]:
+            with self.subTest(extra=extra):
+                run = self.check_batch(batch | extra)
+                self.assertEqual(run.returncode, 2, run.stderr)
+                self.assertEqual(run.stdout, b"")
+                self.assertNotIn(b"Traceback", run.stderr)
+
+    def test_staged_review_uses_faithfulness_even_at_zero_precision(self):
+        title = "Measuring Asteroid Periods"
+        review = dict(id=0, faithful=True, precision=0, clarity=4, flair=1, reason="Accurate but broad.")
+        run = self.check_batch({"target": "MAP", "replies": [
+            {"terms": ["periods"]}, {"names": [title]}, {"reviews": [review]},
+        ]})
+        self.assertEqual(run.returncode, 0, run.stderr)
+        suggestion, = json.loads(run.stdout)["suggestions"]
+        self.assertEqual(suggestion["score"], 70)
+        self.assertEqual(suggestion["reason"], review["reason"])
+
     def test_session_checker_matches_creation_including_skips_and_scientific_exclusions(self):
         good = dict(precision=4, clarity=4, flair=2)
         weak = dict(precision=0, clarity=4, flair=2)
@@ -187,13 +265,32 @@ class SkillTests(unittest.TestCase):
         first, second = result["suggestions"]
         self.assertEqual(first["score"], 100)
         self.assertEqual(first["phrase"], best)
-        self.assertLess(second["score"], first["score"])
+        self.assertEqual(second["score"], 84)
         self.assertEqual(second["marked"], "[M]easuring Small [A]steroid Rotation [P]eriods")
 
     def test_creation_example_in_packaged_skill(self):
         instructions = (self.skill / "SKILL.md").read_text(encoding="utf-8")
         blocks = [part.split("```", 1)[0] for part in instructions.split("```json")[1:]]
-        example, = [json.loads(block) for block in blocks if '"proposals"' in block]
+        self.assertNotIn('"proposals"', instructions)
+        example, = [json.loads(block) for block in blocks if '"replies"' in block]
+        run = self.check_batch(example)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        task = json.loads(run.stdout)
+        self.assertEqual((task["stage"], task["fields"]), ("expand", {}))
+        self.assertEqual(task["schema"]["properties"]["terms"]["maxItems"], 24)
+        terms = [f"term {i}" for i in range(24)]
+        example["replies"].append({"terms": terms})
+        run = self.check_batch(example)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        task = json.loads(run.stdout)
+        self.assertEqual(task["stage"], "generate")
+        self.assertEqual(task["fields"]["optional_vocabulary"], terms)
+        self.assertEqual(task["schema"]["properties"]["names"]["maxItems"], 5)
+
+    def test_saved_proposals_example_in_checker_guide(self):
+        guide = (ROOT / "docs/SKILL.md").read_text(encoding="utf-8")
+        batches = [block.split("\nJSON", 1)[0] for block in guide.split("<<'JSON'\n")[1:]]
+        example, = [json.loads(block) for block in batches if '"proposals"' in block]
         run = self.check_batch(example)
         self.assertEqual(run.returncode, 0, run.stderr)
         result = json.loads(run.stdout)

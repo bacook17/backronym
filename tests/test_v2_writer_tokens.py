@@ -18,13 +18,13 @@ PAIR = dict(source_sha256=sha256(TEXT.encode()).hexdigest(), name=NAME,
 
 
 class Tokenizer:
-    def __init__(self, target="MASO", budget=1, *, prefix=(151644, 4, 151645),
+    def __init__(self, target="MASO", budget=1, *, name=NAME, prefix=(151644, 4, 151645),
                  answer=(0, 151642), stop=(151645,), full=None):
         prompt = writer_prompt(Request(target, TEXT, max_internal=budget), ())
         self.tokens = {
-            prompt: list(prefix), NAME: list(answer), END: list(stop),
-            NAME + END: [*answer, *stop],
-            prompt + NAME + END: [*prefix, *answer, *stop] if full is None else full,
+            prompt: list(prefix), name: list(answer), END: list(stop),
+            name + END: [*answer, *stop],
+            prompt + name + END: [*prefix, *answer, *stop] if full is None else full,
         }
 
     def encode(self, text, *, add_special_tokens, truncation):
@@ -49,6 +49,16 @@ class WriterTokensTest(unittest.TestCase):
             rows.append(row)
         counts = summarize_batches(rows, batch_size=2, pad_token_id=151643)
         self.assertEqual(counts["predicted_tokens"], 9)
+
+    def test_saved_training_offsets_survive_the_lower_creation_skip_cost(self):
+        # The stored A is in 'Star'. Current creation can use 'a' and skip 'Star'.
+        name = "Mapping a Star Population"
+        tok = Tokenizer("MAP", 1, name=name)
+        pair = dict(PAIR, name=name, target="MAP", positions=[0, 12, 15])
+        example = encode_qwen_writer(TEXT, tok, **pair)
+        self.assertEqual(example["labels"], [-100, -100, -100, 0, 151642, 151645])
+        with self.assertRaisesRegex(ValueError, "positions"):
+            encode_qwen_writer(TEXT, tok, **dict(pair, positions=[0, 8, 15]))
 
     def test_credit_and_exact_spelling_before_tokenization(self):
         tokenizer = Mock()

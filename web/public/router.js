@@ -142,7 +142,7 @@ const router = (() => {
       project.original ? 'Assess the unchanged original separately. Offer revisions in reviews, including a small edit if possible. Do not repeat the original.' : 'Return your best expansions in reviews.',
       'Before drafting, identify the quantity, its target, and the method. Find short equivalent terms and alternate phrasings for each, using only facts from the brief. Try different sentence structures, such as leading with the measurement, the object, or an action. Keep this preparation private. Return up to five names a collaborator might actually put on a paper. One good answer is enough. Do not pad the list with variants that only swap a connector or inflection.',
       'Map words to these letters from left to right: '+Array.from(project.target).join(' / ')+'. The first word must start with the first letter. Check each title letter by letter before returning it. Hyphens start new words.',
-      isUnconstrainedCreation(project)
+      project.max_internal === 0 && isUnconstrainedCreation(project)
         ? 'At max_internal=0 select only initials. Extra words are allowed at every setting. Skipping content words costs points. Skipping connectors such as of and the is free. Each selected noninitial letter uses one unit. null means unlimited.'
         : 'At max_internal=0 use every content initial. Connectors a an and as at by for from in into of on or the to via with may contribute or be skipped. Above zero, content words may also be skipped and each selected noninitial letter uses one unit. null means unlimited.',
       'Keep each locked phrase intact. Never include banned terms. A lock is a wording constraint, not evidence that the science is true.',

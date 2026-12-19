@@ -31,7 +31,7 @@ function align(target, phrase, maxInternal = null, allowSkips = false) {
     const start = Array.from(phrase.slice(0, match.index)).length;
     const end = start + Array.from(match[0]).length;
     const before = skipped;
-    if (!connectors.has(backronymFold(match[0]))) skipped += 30;
+    if (!connectors.has(backronymFold(match[0]))) skipped += allowSkips ? 5 : 30;
     words.push({start, end, before, through: skipped});
   }
   target = target.toUpperCase();
