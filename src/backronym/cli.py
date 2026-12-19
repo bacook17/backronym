@@ -77,6 +77,10 @@ def _generation_parser(prog: str) -> argparse.ArgumentParser:
         help="choose an OpenRouter model using OPENROUTER_API_KEY (requires confirmation)",
     )
     parser.add_argument(
+        "--staged", action="store_true",
+        help="create with vocabulary, writing and assessment (up to three approved OpenRouter requests)",
+    )
+    parser.add_argument(
         "--original", metavar="NAME",
         help="score and improve this expansion with --openrouter",
     )
@@ -86,7 +90,7 @@ def _generation_parser(prog: str) -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--preview", action="store_true",
-        help="print the exact --openrouter request without sending or spending",
+        help="print the first exact --openrouter request without sending or spending",
     )
     return parser
 
@@ -206,19 +210,44 @@ def _confirm_recheck(limit: int, *, strict: bool) -> bool:
     return sys.stdin.readline().strip() == "YES"
 
 
+def _confirm_stage(stage: str, body: str) -> bool:
+    step = {
+        "expand": "1 of 3 · Prepare scientific vocabulary from the brief",
+        "generate": "2 of 3 · Draft names using the brief, target, spelling limit and vocabulary",
+        "evaluate": "3 of 3 · Assess eligible names against the brief",
+    }[stage]
+    print(
+        "Exact OpenRouter request", body, "", step,
+        "OpenRouter and its provider will receive the data above.",
+        "Your account may be charged for this request. Each stage needs separate approval.",
+        "Type SEND to submit this request, or press Enter to stop.",
+        sep="\n", file=sys.stderr, flush=True,
+    )
+    return sys.stdin.readline().strip() == "SEND"
+
+
 def _run_openrouter(request: Request, args: argparse.Namespace) -> None:
     from ._payload import allow_skips
-    from .hosted import preview, run
+    from .hosted import preview, preview_pipeline, run, run_pipeline
+    from .pipeline import STAGED
 
-    if args.preview:
-        print(preview(request, model=args.openrouter, original=args.original, previous=args.previous))
-        return
-
-    strict = request.max_internal == 0 and not allow_skips(request, args.original)
-    result = run(
-        request, model=args.openrouter, original=args.original, confirm=_confirm_openrouter,
-        recheck=lambda limit: _confirm_recheck(limit, strict=strict), previous=args.previous,
-    )
+    if args.staged:
+        if args.preview:
+            body = preview_pipeline(request, model=args.openrouter, variant=STAGED)
+            print("First request only. Later stages depend on the replies and need separate approval.",
+                  file=sys.stderr)
+            print(body)
+            return
+        result = run_pipeline(request, model=args.openrouter, variant=STAGED, confirm=_confirm_stage)
+    else:
+        if args.preview:
+            print(preview(request, model=args.openrouter, original=args.original, previous=args.previous))
+            return
+        strict = request.max_internal == 0 and not allow_skips(request, args.original)
+        result = run(
+            request, model=args.openrouter, original=args.original, confirm=_confirm_openrouter,
+            recheck=lambda limit: _confirm_recheck(limit, strict=strict), previous=args.previous,
+        )
     if args.json:
         print(json.dumps(result))
         return
@@ -290,6 +319,10 @@ def main(argv: list[str] | None = None) -> int:
     try:
         args = parser.parse_args(arguments)
         if command != "web":
+            if args.staged and args.openrouter is None:
+                parser.error("--staged requires --openrouter MODEL")
+            if args.staged and (args.original is not None or args.previous or args.lock or args.ban or args.limit != 5):
+                parser.error("--staged accepts a new project and a spelling limit only")
             if args.openrouter is None and (args.original is not None or args.preview or args.previous):
                 parser.error("--original, --previous and --preview require --openrouter MODEL")
             if args.openrouter is not None and not args.preview:

@@ -27,7 +27,9 @@ With the package installed, try this free preview. It works without credentials.
 backronym LENS 'Infer galaxy ellipticities from noisy shapes.' --openrouter openai/gpt-5.4-mini --preview
 ```
 
-For a live request, set `OPENROUTER_API_KEY` in your environment, remove `--preview`, and review the request. Type `SEND` to authorize one billable call. Add `--original 'Learning to Estimate Noisy Shapes'` to score and revise a name. See [Python and CLI examples, privacy and costs](docs/HOSTED.md#python-and-command-line). The [standalone browser client](web/README.md) uses your OpenRouter login.
+For the [full creation workflow](docs/HOSTED.md#preview-the-full-creation-workflow), add `--staged` to the preview. Staged creation uses up to three separately approved requests.
+
+For a live single request, set `OPENROUTER_API_KEY` in your environment, remove `--preview`, and review the request. Type `SEND` to authorize one billable call. Add `--original 'Learning to Estimate Noisy Shapes'` to score and revise a name. See [Python and CLI examples, privacy and costs](docs/HOSTED.md#python-and-command-line). The [standalone browser client](web/README.md) uses your OpenRouter login.
 
 ## Try it locally
 

@@ -78,6 +78,25 @@ def run(
     return result
 
 
+def _stage_payload(model: str, task: dict) -> str:
+    response_format = {
+        "type": "json_schema",
+        "json_schema": {"name": "backronym", "strict": True, "schema": task["schema"]},
+    }
+    return _serialize(model, task["messages"], response_format)
+
+
+def preview_pipeline(request: Request, *, model: str, variant: str) -> str:
+    """Return the first exact payload. Later ones depend on earlier answers."""
+    from . import pipeline
+
+    # Check the selected writer's fixed overhead before any charge.
+    # Terms and titles are checked again when their size is known.
+    minimum = [] if variant == pipeline.DIRECT else [{"terms": []}]
+    _stage_payload(model, pipeline.advance(request, variant, minimum))
+    return _stage_payload(model, pipeline.advance(request, variant, []))
+
+
 def run_pipeline(
     request: Request, *, model: str, variant: str, confirm: Callable[[str, str], bool],
 ) -> dict:
@@ -89,20 +108,10 @@ def run_pipeline(
     """
     from . import pipeline
 
-    def serialize(task: dict) -> str:
-        response_format = {
-            "type": "json_schema",
-            "json_schema": {"name": "backronym", "strict": True, "schema": task["schema"]},
-        }
-        return _serialize(model, task["messages"], response_format)
-
-    # Check even the fixed overhead of the chosen writer before any charge.
-    # The actual vocabulary and eligible names are checked again when known.
-    minimum = [] if variant == pipeline.DIRECT else [{"terms": []}]
-    serialize(pipeline.advance(request, variant, minimum))
+    preview_pipeline(request, model=model, variant=variant)
 
     def respond(task: dict) -> dict:
-        body = serialize(task)
+        body = _stage_payload(model, task)
         if confirm(task["stage"], body) is not True:
             raise HostedError("Cancelled before sending this stage. Earlier requests may be billed.")
         return _completion(post_completion(body.encode("utf-8")))

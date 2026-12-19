@@ -234,3 +234,54 @@ class HostedCliTests(unittest.TestCase):
         status, out, err = self.invoke(*args, "--ban", "Python", answer="SEND\nYES\n")
         self.assertNotIn("Type YES", err)
         self.assertEqual(json.loads(out)["suggestions"], [])
+
+    def test_staged_preview_is_only_the_first_request_and_needs_no_key(self):
+        status, out, err = self.invoke("TIDES", "-", "--staged", "--openrouter", self.model,
+                                       "--preview", answer="Supernova dust.", input_tty=False, prompt_tty=False)
+        self.assertEqual(status, 0, err)
+        self.assertIn("First request only", err)
+        body = json.loads(out)
+        self.assertEqual(json.loads(body["messages"][1]["content"]), {"description": "Supernova dust."})
+        self.send.assert_not_called()
+
+    def test_staged_cannot_mix_with_review_constraints_or_implicit_consent(self):
+        for args in (("TIDES", "Supernova dust."), (*self.args, "--original", "Existing name"),
+                     (*self.args, "--lock", "Suns"), (*self.args, "--ban", "Dust"),
+                     (*self.args, "--previous", "Some name"), (*self.args, "--limit", "1")):
+            with self.subTest(args=args):
+                self.assertEqual(self.invoke(*args, "--staged", answer="SEND\n")[0], 2)
+        self.assertEqual(self.invoke(*self.args, "--staged", input_tty=False, answer="SEND\n")[0], 2)
+        self.send.assert_not_called()
+
+    def test_staged_requires_fresh_approval_and_only_valid_names_reach_the_reviewer(self):
+        title = "Tracking Infrared Dust Emission in Nearby Supernovae"
+        args = ("TIDES", "Track supernova dust.", "--max-internal", "0", "--openrouter", self.model,
+                "--staged", "--json")
+        answers = [{"terms": ["infrared", "dust"]}, {"names": [title, "Not valid", title.lower()]},
+                   {"reviews": [dict(id=0, faithful=True, precision=4, clarity=4, flair=1, reason="Good.")]}]
+
+        def stage(body):
+            self.reply = answers[self.send.call_count - 1]
+            return self.respond(body)
+
+        self.send.side_effect = stage
+        for n in range(3):
+            self.send.reset_mock()
+            status, out, err = self.invoke(*args, answer="SEND\n" * n + "\n")
+            self.assertEqual((status, out, self.send.call_count), (1, "", n))
+            self.assertIn("Cancelled", err)
+            self.assertEqual(err.count("Type SEND"), n + 1)
+        self.send.reset_mock()
+        status, out, err = self.invoke(*args, answer="SEND\n" * 3)
+        self.assertEqual((status, self.send.call_count), (0, 3), err)
+        self.assertEqual(err.count("Exact OpenRouter request"), 3)
+        self.assertEqual(err.count("Type SEND"), 3)
+        bodies = [json.loads(c.args[0]) for c in self.send.call_args_list]
+        fields = [json.loads(b["messages"][1]["content"]) for b in bodies]
+        self.assertEqual(fields[0], {"description": args[1]})
+        self.assertEqual(fields[1]["optional_vocabulary"], answers[0]["terms"])
+        self.assertEqual(fields[2], {"description": args[1], "names": [{"id": 0, "phrase": title}]})
+        result = json.loads(out)
+        self.assertEqual(result["counts"], dict(returned=3, passed=2, distinct=1, ranked=1, shown=1))
+        self.assertEqual(result["suggestions"][0]["score"], 87)
+        self.assertNotIn("Not valid", out)
