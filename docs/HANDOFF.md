@@ -2,7 +2,11 @@
 
 **Owner** · B. A. Cook (Ben Cook, `bacook17`)
 
-**Snapshot** · 18 December 2026 · Python prototype `0.1.0.dev2` · [GitHub repository](https://github.com/bacook17/backronym)
+**19 December update.** Follow the [current delivery plan](DELIVERY-PLAN.md). Use the [six-stage V1 creation workflow](V1-CONCEPTS.md) as the comparison reference. Both Python and the [Codex and Claude Code Skill](SKILL.md) can use the separate vocabulary, writing and assessment stages. The Skill keeps the brief in the host. A host may perform the stages in one conversation. To opt in from the command line use [`--staged`](HOSTED.md#preview-the-full-creation-workflow). The default OpenRouter command and browser still make one approved request. This is a development branch. Use the earlier experiments below to identify the saved adapters and their training data.
+
+**Next step.** Keep this workflow fixed. Substitute the saved astronomy model for vocabulary and assessment, the naming model for writing, then both. Compare with the same V1 reference on matching development projects. Preserve empty results. Track compact suggestions separately because a credible name can still be too long. Keep model files and judgments private and leave the final projects sealed.
+
+**Snapshot** · 19 December 2026 · Python prototype `0.1.0.dev2` · [GitHub repository](https://github.com/bacook17/backronym)
 
 **Working expansion** · **B**uilding **A**cronyms from **C**ontext and **K**eywords — **R**everse **O**ptimization of **N**ames for **Y**ou and **M**e
 
@@ -11,6 +15,10 @@ An astronomer has a name in mind before the project has a formal title. They wan
 **Build that naming tool.** Give the astronomer control over the words they care about and how far to bend the spelling. Let them try it immediately on the web and use it privately on a laptop. The longer-term goal is a downloadable, open-weight model fluent in the language of astrophysics, accompanied by a polished Python package and a short, memorable arXiv software paper.
 
 **Start here.** The [quick guide](../README.md#where-to-start) separates the assistant Skill, OpenRouter client and template demo from the private trained models. In the [V2 creation workflow](V2-CREATION.md), one model writes names and another evaluates them. The offline experiment uses a trained local writer. The hybrid experiment uses a hosted writer. Both use the local astronomy reviewer and require private model files.
+
+## Earlier comparisons and their limits
+
+These tests used other prompts, other spelling costs or no explicit vocabulary pass. Use them for history only. Evaluate the saved models on new or verified, matched attempts in the full workflow before drawing conclusions about V2.
 
 **Expanded baseline.** On [1,000 different projects and acronyms](V2-WIDE.md), two blind AI readers agreed on at least one useful suggestion for 943 projects with the Codex Skill instructions and 44 with the private offline demo. The offline writer found a useful draft on only 45 projects before any scientific review. Even when the initials came from a known expansion, it succeeded on 38 of 100 projects. This is a development comparison. People may judge the results differently.
 
@@ -24,7 +32,7 @@ An astronomer has a name in mind before the project has a formal title. They wan
 
 **Source check.** [None of the 297 saved drafts](V2-WRITER.md#did-any-draft-repeat-a-training-name) appeared in full in the credited abstracts, titles or training names. The longest shared run with the writer's training answers was three words. This limited check leaves the scores, training pause and [distribution review](CORPUS.md#access-licenses-and-sharing) unchanged.
 
-**Stopping point.** Keep the Codex Skill as the recommended way to try naming. The offline writer remains a private demo for Ben to review alongside the before-and-after names. This closes the current training phase. No further run is scheduled. Keep weights, source data, individual outputs and votes private, the twelve final cases sealed and V2 separate from main. Earlier experiments below give historical context.
+**End of the earlier training phase.** Keep the twelve final projects sealed. Use the development projects to test the existing weights in the shared workflow before deciding whether to train again. Keep V2 separate from main.
 
 **Testing the website and Python together.** The V2 branch now includes the poster design and [More options](HOSTED.md#more-options-from-a-previous-result). A follow-up can use a favorite as a style guide while keeping the original brief. In the MAP test, both clients filtered a repeat and accepted “Measuring Small Asteroid Rotation Periods” using initials only. The two extra words lowered the score. The [reference prices](../web/README.md#hosting-and-maintenance) were checked on December 17. The replies and sign-in tests were simulated. Live charges and name quality still need a [real account check](V1-CHECKS.md#remaining-verification). The hosted site has not been updated from this branch.
 
@@ -40,7 +48,7 @@ An astronomer has a name in mind before the project has a formal title. They wan
 
 **Reading saved results.** The [first-batch report](V2-CREATION.md#check-the-science-of-saved-names) can count scientific problems that both readers found in the same name. It counts distinct drafts and displayed suggestions separately, and shows how many projects still have a useful name after ignoring direct repetitions of the acronym. For [shared drafts](V2-CREATION.md#count-a-shared-batch-once), the report can count each generation once and separate unrated names from deliberate rejections. This analysis leaves the app's results unchanged.
 
-**Assistant creation.** Build the [local Skill](SKILL.md) from this branch. The current assistant drafts and grades one batch. A standard-library checker applies the same validation and ranking as local creation. The checker receives names and ratings only. Existing candidate and review inputs remain available for compatibility. Explicit invocation worked in temporary Codex and Claude Code profiles using simulated responses. No directory submission or external inference was involved.
+**Earlier assistant creation.** The old comparison combined drafting and grading in one batch. The [Skill](SKILL.md) now follows the explicit vocabulary, writing and assessment stages. The earlier proposals format remains available for replay.
 
 **V2 branch, 14 December.** Keep V2 separate from main. Ben approved staged Qwen3-1.7B training with a revised $50 total ceiling. The [19-abstract test](V2-ADAPTER.md) and [761-abstract run](V2-ASTRONOMY.md) both started with unchanged weights and cost $0. On the same 83 validation abstracts, perplexity fell 1.91% and 15.64% respectively. This measures language prediction. The [four-way naming comparison](V2-NAMING.md) found no local title that both AI editors would use as written. The [larger collection](V2-COLLECTION.md) includes these 761. The [pilot plan](V2-PILOT.md#what-happens-after-the-first-19-abstracts) records the earlier scale limits.
 
@@ -164,7 +172,7 @@ describe the older template generator.
 
 1. Normalize the request. Targets currently contain 2–16 ASCII letters. Descriptions are limited to 12,000 characters. The caller may set up to 12 locks and 12 exclusions, an internal-letter limit, and a shortlist size of 1–10. The default is five results with one internal letter allowed.
 2. Choose one draft source. The default uses local rules. Explicit `model_path` selects direct GGUF drafting. Explicit `terms_model_path` combines offline drafts with suggestions assembled from model-extracted terms. Explicit `answers` imports JSON. Failures do not trigger a silent switch to another provider. Reject oversized or malformed candidate text and check each complete locked or banned phrase.
-3. Align the letters in order, starting at the first word's initial. At zero, each content word must supply its initial. Common connectors such as “of” may contribute or be skipped. A positive limit also permits skipping content words. Hyphens separate words. The unlimited mode still requires ordered letters and the first initial.
+3. Align letters in order from the first initial. In ordinary creation, zero internal letters still allows extra words. A skipped content word costs five alignment points. Connectors such as “of” can be skipped for free. Legacy template, phrase-constrained and existing-name checks still require each content initial at zero. Hyphens separate words.
 4. Score the best spelling. Each internal letter costs 4. Entering a word internally or jumping within it adds 5 plus the gap length. Skipping a content word costs 30. Tie breaks favor fewer internal letters, then earlier character positions. The engine adds the draft's zero-based rank and sorts by increasing total. These are adjustable engineering choices.
 5. Return the phrase, original character offsets, and internal count. The local app uses `GET /api/status` and `POST /api/generate`. Both CLI and web consume the same Python results. Only the mechanical constraints are guaranteed. No automatic scientific fact checker or learned ranking model exists.
 

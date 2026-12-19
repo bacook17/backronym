@@ -6,6 +6,8 @@ The [original product plan](PLAN.md) is a snapshot of the agreed scope. Update t
 
 ## Current priorities
 
+Follow the [19 December delivery plan](DELIVERY-PLAN.md). The [six-stage V1 workflow](V1-CONCEPTS.md) met the practical tie criterion. The next comparison swaps the trained astronomy and writing models into those stages separately and together. Run it before further training. The earlier checklists below are historical.
+
 See the [V1 verification record](V1-CHECKS.md) for results and the remaining real-account checks.
 
 - [x] V1 starts with [assistant-led naming and revision](SCORING.md) using the shared checker. Keep the old generator as a control for tests.

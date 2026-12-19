@@ -84,7 +84,7 @@ class HostedTests(unittest.TestCase):
             "returned": 2, "passed": 2, "distinct": 2, "ranked": 1, "shown": 1,
         })
         self.assertEqual([s["phrase"] for s in result["suggestions"]], [fresh])
-        self.assertEqual(result["suggestions"][0]["score"], 68)
+        self.assertEqual(result["suggestions"][0]["score"], 84)
 
     @patch("backronym.hosted.post_completion")
     def test_recheck_excludes_previous_names_even_after_relaxation(self, post):

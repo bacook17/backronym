@@ -260,14 +260,14 @@ test('initials-only creation penalizes extra words unless reviewing or constrain
   assert.ok($('prompt').value.startsWith(instructions));
   set('reply',JSON.stringify({reviews:[{...rating,phrase,precision:4,flair:2}]}));
   $('import').click();
-  assert.equal($('rows').querySelector('.points').textContent,'68/100');
+  assert.equal($('rows').querySelector('.points').textContent,'84/100');
   for(const [field,value] of [['locks','Asteroid'],['banned','Comet']]){
     set(field,value);
     assert.equal($('rows').children.length,0);
     $('ask').click();
     assert.match($('prompt').value,/use every content initial/);
     $('bridge').close();set(field,'');
-    assert.equal($('rows').querySelector('.points').textContent,'68/100');
+    assert.equal($('rows').querySelector('.points').textContent,'84/100');
   }
   $('improve').click();
   await waitFor(()=>!$('originalRow').hidden);
@@ -566,7 +566,7 @@ test('More options preserves initials-only creation with extra words',async t=>{
   await $('confirm').onclick();
   assert.equal(calls.length,3);
   assert.equal($('expansion').textContent,fresh.phrase);
-  assert.equal($('rows').querySelector('.points').textContent,'68/100');
+  assert.equal($('rows').querySelector('.points').textContent,'84/100');
   assert.equal($('earlier').children.length,1);
   const report=JSON.parse($('report').textContent);
   assert.deepEqual([report.returned,report.passed,report.distinct,report.ranked,report.shown],[2,2,2,1,1]);

@@ -11,18 +11,18 @@ Choose a word and describe an astronomy project. BACKRONYM suggests names, check
 
 | What you want to do | How to do it |
 | --- | --- |
-| Find a name in Codex or Claude Code | [Install the Skill](docs/SKILL.md). Your assistant drafts names and the bundled checker verifies spelling. |
+| Find a name in Codex or Claude Code | [Install the Skill](docs/SKILL.md). Your assistant prepares vocabulary, drafts names and evaluates the ones that pass the checker. |
 | Use a model through your own OpenRouter account | Try the [command line](#use-your-own-openrouter-account) or run the [browser client](web/README.md). Live requests can cost money. |
 | Try the spelling controls offline with no model | Run the [template demo](#try-it-locally). It uses a built-in astronomy vocabulary and can return an empty list. |
 | Experiment with the trained offline writer and astronomy reviewer | The [V2 code](docs/V2-CREATION.md) is here. The trained weights are still private. |
 
-**What works best so far?** We tested [1,000 astronomy projects](docs/V2-WIDE.md) using 900 fictional briefs and 100 real abstracts. Codex following the Skill instructions produced a useful suggestion for 943 projects. The trained offline demo did so for 44. Two AI readers had to agree on the same name. Both readers used Codex, which may favor similar writing. This development test did not measure OpenRouter or human preferences. Check the science before choosing a name.
+**Which workflow has been tested?** The [six-stage comparison](docs/V1-CONCEPTS.md) found a practical tie with one-shot generation on 360 development projects, using two AI readers. Accepted names often ran long. We chose the full workflow to test the trained models in the same roles. The [earlier 1,000-project results](docs/V2-WIDE.md) used different prompts and no separate vocabulary step. They cannot tell us how the complete offline workflow performs.
 
 [Project history and handoff](docs/HANDOFF.md) · [Interfaces and availability](docs/ENDPOINTS.md) · [Development checklist](docs/ROADMAP.md) · [Original plan](docs/PLAN.md) · [Original ACRONYM paper](https://arxiv.org/abs/1903.12180)
 
 ## Use an existing AI assistant
 
-[Install the local Skill for Claude Code or Codex](docs/SKILL.md). Your assistant drafts names from a brief or paper. The bundled checker uses Python 3.10+ without a separate package install. Public catalog listings are pending.
+[Install the local Skill for Claude Code or Codex](docs/SKILL.md). For a new name your assistant prepares scientific vocabulary, drafts titles and evaluates the names that pass the spelling check. See [the workflow and its controls](docs/V1-CONCEPTS.md). The bundled checker uses Python 3.10+ without a separate package install. Public catalog listings are pending.
 
 Already have a name? [Score it and ask for revisions](docs/SCORING.md). Try “Score and improve LENS, Learning to Estimate Noisy Shapes. We infer galaxy ellipticities from noisy shapes. Use initials only.” The checker measures spelling. The assistant critiques the science and wording.
 
@@ -34,7 +34,9 @@ With the package installed, try this free preview. It works without credentials.
 backronym LENS 'Infer galaxy ellipticities from noisy shapes.' --openrouter openai/gpt-5.4-mini --preview
 ```
 
-For a live request, set `OPENROUTER_API_KEY` in your environment, remove `--preview`, and review the request. Type `SEND` to authorize one billable call. Add `--original 'Learning to Estimate Noisy Shapes'` to score and revise a name. See [Python and CLI examples, privacy and costs](docs/HOSTED.md#python-and-command-line). The [standalone browser client](web/README.md) uses your OpenRouter login.
+For the [full creation workflow](docs/HOSTED.md#preview-the-full-creation-workflow), add `--staged` to the preview. Staged creation uses up to three separately approved requests.
+
+For a live single request, set `OPENROUTER_API_KEY` in your environment, remove `--preview`, and review the request. Type `SEND` to authorize one billable call. Add `--original 'Learning to Estimate Noisy Shapes'` to score and revise a name. See [Python and CLI examples, privacy and costs](docs/HOSTED.md#python-and-command-line). The [standalone browser client](web/README.md) uses your OpenRouter login.
 
 ## Try it locally
 

@@ -74,6 +74,18 @@ class V2Test(unittest.TestCase):
         counts = v2.hosted.replay(req, {"reviews": rows})["counts"]
         self.assertEqual(rejected, counts["returned"] - counts["passed"])
 
+    def test_diagnostics_match_creation_and_revision_when_skipping_a_word(self):
+        req = v2.Request("TIDES", "Measure infrared dust emission in supernovae.", max_internal=0)
+        phrase = "Tracking Infrared Dust Emission in Nearby Supernovae"
+        rows = [{"phrase": phrase}]
+        for original, expected in ((None, 1), ("Tracking Infrared Dust Emission in Supernovae", 0)):
+            with self.subTest(original=original):
+                passes, reasons = v2.mechanical_checks(req, rows, original=original)
+                counts = v2.hosted.replay(req, {"reviews": rows}, original=original)["counts"]
+                self.assertEqual(sum(passes.values()), expected)
+                self.assertEqual(counts["passed"], expected)
+                self.assertEqual(reasons["spelling_limit"], 1 - expected)
+
     def test_copies_require_a_mechanical_pass_but_no_rating(self):
         original = "Velocities of Evaporating Ionized Layers"
         new = "Velocities of Expanding Ionized Layers"

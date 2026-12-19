@@ -10,7 +10,8 @@ import re
 from backronym import Request, hosted
 from backronym.align import _WORD, align, matches_constraints
 from backronym.verification import validate
-from backronym._payload import _response_format
+from backronym._payload import _response_format, allow_skips
+from backronym._replay import _line
 from backronym.review import _unique_keys
 from v2_initials import constrained_schema
 from v2_naming import _normalized, messages, training_rows
@@ -127,14 +128,15 @@ def prepare(directory, naming, projects_path=PROJECTS):
             "evaluation_projects": len(projects), "suite_sha256": suite["suite_sha256"]}
 
 
-def mechanical_checks(request, reviews):
+def mechanical_checks(request, reviews, *, original=None):
     """Count passes by normalized title and failures by possibly overlapping reasons."""
     req = validate(request)
+    creation = allow_skips(req, original)
     counts = Counter(dict.fromkeys(REASONS, 0))
     passes = Counter()
     for item in reviews:
         raw = item.get("phrase") if isinstance(item, dict) else None
-        phrase = hosted._line(raw, 256) if isinstance(raw, str) and len(raw) <= 256 else ""
+        phrase = _line(raw, 256) if isinstance(raw, str) and len(raw) <= 256 else ""
         reasons = []
         if not phrase:
             reasons.append("invalid_phrase")
@@ -144,7 +146,7 @@ def mechanical_checks(request, reviews):
                 reasons.append("invalid_phrase")
             elif first[0][0].upper() != req.target[0]:
                 reasons.append("first_letter")
-            elif align(req.target, phrase, req.max_internal) is None:
+            elif align(req.target, phrase, req.max_internal, allow_skips=creation) is None:
                 reasons.append("letter_order" if align(req.target, phrase) is None else "spelling_limit")
             if not matches_constraints(phrase, req.locks, ()):
                 reasons.append("missing_lock")
@@ -213,7 +215,9 @@ def evaluate(projects, run, judgments=None):
             originals["unassessed"] += original is not None
             continue
         counts = result["counts"]
-        passes, issues = mechanical_checks(Request(**fields), replies[target]["reviews"])
+        passes, issues = mechanical_checks(
+            Request(**fields), replies[target]["reviews"], original=original,
+        )
         if sum(passes.values()) != counts["passed"] or len(passes) != counts["distinct"]:
             raise ValueError("Mechanical diagnostics disagree with application replay.")
         copies = passes[result["original"]["phrase"].casefold()] if original is not None else 0

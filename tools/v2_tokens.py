@@ -73,7 +73,11 @@ def encode_qwen_writer(text: str, tokenizer, *, source_sha256: str, name: str,
         raise ValueError("Use the normalized source text, matching digest and uppercase target.")
     if max_internal not in (0, 1, 2) or validate_names(req, [name]) != (1, (name,)):
         raise ValueError("Expected one valid project name and a budget of zero to two letters.")
-    spelling = align(target, name, max_internal, allow_skips=True)
+    # Reproduce the stored training offsets. At positive budgets legacy
+    # alignment already permits skips and charges the original 30 points.
+    # At zero, enable extra words. The only cost is then the count of
+    # skipped content words times a positive constant, so ties are unchanged.
+    spelling = align(target, name, max_internal, allow_skips=(max_internal == 0))
     if (spelling is None or spelling.internal != max_internal
             or not isinstance(positions, (list, tuple)) or any(type(i) is not int for i in positions)
             or tuple(positions) != spelling.positions):

@@ -34,6 +34,14 @@ to `dist/assistant/plugins/backronym/skills/backronym/SKILL.md` in the build.
 Keep the adjacent `scripts/check` directory with it. The instructions alone
 cannot verify a name.
 
+## Creating a new name
+
+For standard naming, the [Skill](../skills/backronym/SKILL.md) uses the [same creation stages](V1-CONCEPTS.md) as Python. The assistant prepares up to 24 scientific terms from the brief. It then uses that list and the brief to draft up to five names. Local code checks the spelling and removes duplicates. The assistant assesses only the surviving names against the brief. The checker ranks them using 40% spelling and 60% name quality. If no drafts pass, the workflow ends without an assessment or a second batch.
+
+The assistant keeps the brief outside the checker. The local JSON includes vocabulary, drafts and model assessments as they become available. Treat these as private project data too. The checker never contacts a model. Fresh contexts depend on host permissions and capabilities. A same-conversation review has seen the earlier work.
+
+The [V2 local astronomy reviewer](V2-CREATION.md) runs separately through the Python package. The Skill uses your assistant for scientific judgments and bundles no model or inference runtime.
+
 ## Try it
 
 In a fresh chat, start the request with the full command for your host.
@@ -48,18 +56,16 @@ Follow the command with a space and your brief. For example, try this request.
 
 > I'd like to call a project MAP. We measure the rotation periods of asteroids. Please use initials only.
 
-The assistant drafts and assesses up to six names in one batch. The local
-checker verifies spelling and removes repeats. It combines spelling (40%)
-and the assistant's assessment of the name (60%) into a single score.
 One possible answer is **M**easuring **A**steroid **P**eriods. An extra
 content word such as *Small* can lower the score without breaking the
 spelling. The assistant needs local execution and Python 3.10 or newer
 to verify the names. The checker receives no project description.
 
-### Earlier interfaces
+### Reviews and phrase constraints
 
-For an explicit request with phrase requirements, the older checker keeps
-its stricter initials-only rule and the existing constraint fields.
+Requests to improve an existing name or honor required or excluded phrases
+follow a separate workflow. For initials only, every content word must
+contribute its initial.
 
 > Use BACKRONYM to suggest a name for FRIDAY. This Python package fits radio interferometric visibilities using automatic differentiation. Keep “Radio Interferometric Data”, exclude “Fast” and allow one internal letter. Tell me how you checked it.
 
@@ -76,18 +82,23 @@ The Skill should ask “What did your team use ultraviolet spectroscopy to study
 ### Test the checker directly
 
 The checker accepts one UTF-8 JSON object on standard input. A nonzero exit
-signals invalid input. For ordinary creation, send the names and integer
-ratings together. A precision rating of zero excludes a name from the results.
+signals invalid input. To start ordinary creation, supply an empty list of
+replies.
 
 ```sh
 python3 -ISB dist/assistant/plugins/backronym/skills/backronym/scripts/check <<'JSON'
-{"target":"MAP","max_internal":0,"proposals":[{"phrase":"Measuring Asteroid Periods","precision":4,"clarity":4,"flair":1}]}
+{"target":"MAP","max_internal":0,"replies":[]}
 JSON
 ```
 
-The response includes the letter mapping, a single score of 94 out of 100
-and counts at each stage. Empty `suggestions` means no name qualified.
-For the legacy spelling check, send raw `candidates` and any constraints.
+The checker returns an `expand` task. At each step the assistant adds the
+brief to the task's `fields` as `description` in memory, follows the supplied
+instructions and schema, appends the decoded response to `replies` and runs
+the checker again. The next tasks are `generate` and, if any names qualify,
+`evaluate`. At `done`, the checker returns counts and ranked suggestions.
+For an example with fixed replies, see the [packaged Skill tests](../tests/test_skill.py).
+
+For a spelling check, send raw `candidates` and any constraints.
 
 ```sh
 python3 -ISB dist/assistant/plugins/backronym/skills/backronym/scripts/check <<'JSON'
@@ -96,6 +107,26 @@ JSON
 ```
 
 Only `[D]eblending [U]sing [S]pectral [T]emplates` qualifies. The second title has an extra content word. The flags isolate Python from the surrounding environment, skip site packages and suppress bytecode writes.
+
+### Replay a saved V2 batch
+
+The checker still accepts up to six previously rated `proposals`. The
+[earlier assistant comparison](V2-CREATION.md#match-a-saved-assistant-batch)
+limited each writer to three drafts. Send `proposals` separately from
+`replies`. This input uses a precision rating of zero to exclude a name.
+Staged creation uses a separate `faithful` judgment, so a generic but
+accurate name with zero precision can still qualify.
+
+```sh
+python3 -ISB dist/assistant/plugins/backronym/skills/backronym/scripts/check <<'JSON'
+{"target":"MAP","max_internal":0,"proposals":[{"phrase":"Measuring Asteroid Periods","precision":4,"clarity":4,"flair":1}]}
+JSON
+```
+
+This example scores 94 out of 100. The current creation checker charges
+five alignment points per skipped content word. The earlier V2 checker
+charged 30, so scores and ordering can change. For historical scores, use
+the [earlier checker](https://github.com/bacook17/backronym/tree/83fd826deb5a177cc855d40823b4ea02de1950c9).
 
 ## Remove or update
 
@@ -146,7 +177,8 @@ unshare --user --map-root-user --net sh -ec 'ip link set dev lo up && python3 -I
 [The test](../tools/check_skill_hosts.py) installs and removes the plugin in
 a disposable profile. A local server checks the instructions sent by each
 CLI and returns scripted replies. In Codex the server also exercises the
-installed checker with a ranked MAP batch and two legacy reviews. With
+installed checker with a saved MAP `proposals` batch and two legacy reviews.
+The host test does not exercise staged creation. With
 [the saved LENS ratings](../examples/review.json)
 the original stayed unscored and the alternatives scored 94 and 76. Requiring
 “Noisy Shapes” excluded the 76-point alternative containing “Noisy Sources”.

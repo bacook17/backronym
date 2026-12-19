@@ -7,39 +7,28 @@ name. A good demo can have fewer than five answers. If none qualify, it says so.
 
 ## How the models work together
 
-| Stage | Responsibility |
+The [current comparison](V1-CONCEPTS.md) uses the same six stages in every version. The older V2 creator commands below remain available for comparison. Those commands have a different prompt and can omit concept expansion. Their results describe only that setup.
+
+| Stage | Current comparison |
 | --- | --- |
 | Specification | Read the acronym, brief or abstract and maximum number of internal letters. |
-| Concept expansion (optional) | Suggest relevant astronomy vocabulary. The original brief remains the authority. |
-| Generation | Draft one batch of short project names. |
-| Validation | Check the exact spelling, count internal letters and remove repeats in Python. |
-| Evaluation | Compare each surviving name to the original brief for scientific fit, clarity and flair. |
-| Ranking | Combine spelling (40%) and name quality (60%) and show the best suggestions. |
+| Concept expansion | Suggest scientific terms and synonyms from the brief. |
+| Generation | Supply the entire vocabulary list alongside the original brief, acronym and spelling budget. Request up to five names in one attempt. |
+| Validation | Check exact spelling and remove duplicates in Python. Stop if no draft qualifies. |
+| Evaluation | Assess only the eligible names against the original brief for scientific fit, clarity and flair. |
+| Ranking | Combine spelling (40%) with name quality (60%). |
 
-These stages describe responsibilities. V1 can combine drafting and review
-in one frontier request. In the V2a experiment a local astronomy adapter
-handles optional vocabulary and evaluation. A frontier model drafts the names.
-V2b replaces just the drafting step with a separate local adapter trained
-to write project names. In this branch the [assistant Skill](SKILL.md)
-shares the same spelling, duplicate handling, scoring and ranking code.
-The public V1 site and previously installed copies are unchanged.
+Use a frontier model for all three model calls as the reference. Substitute the local astronomy model for vocabulary and assessment, the trained writer for generation, then both. Count failures and empty lists. The [Skill](SKILL.md) follows the same sequence in its host session. Keep phrase constraints, revision, retries and vocabulary reuse outside this comparison.
 
-Extra words are allowed in this creation workflow, even at zero internal
-letters. Skipping a content word lowers the spelling score. Skipping a
-connector like *of* is free. The first letter must come from the first
-word's initial. Hyphens start new words. On this branch the hosted Python
-command and web app apply this rule to new names without phrase constraints.
-For example, **M**easuring Small **A**steroid Rotation **P**eriods spells
-MAP using initials. Skipping two content words gives it 20/100 for spelling
-and at most 68/100 overall. Requests to review a name or enforce phrase
-constraints keep the earlier strict rule, as does the template generator.
-
-There is no repair step or automatic second request. Leave phrase
-requirements and exclusions for V3. Keep concept expansion off by default
-until it consistently improves names. Work on editing existing names and
-reusing vocabulary is outside this experiment.
+Extra words are allowed in ordinary creation even at zero internal letters. Each skipped content word adds five alignment points. For example, **M**easuring Small **A**steroid Rotation **P**eriods spells MAP using initials. Skipping two content words gives it 60/100 for spelling and at most 84/100 overall. Connectors are free. Existing-name review and phrase constraints keep their earlier rules. See [scoring](SCORING.md).
 
 ## Run entirely offline
+
+The remaining sections describe the older creator and its comparison
+tools. For exact historical scores and shortlist order, use
+[the earlier V2 revision](https://github.com/bacook17/backronym/tree/83fd826deb5a177cc855d40823b4ea02de1950c9).
+It charged 30 points for skipping a content word. Replaying identical
+drafts with the new five-point cost can change their ranking.
 
 The experimental Python command can run from a local bundle. Use a trusted
 copy of all four files in one folder. The astronomy and generation adapters
@@ -209,6 +198,9 @@ briefs when testing new models. Record attempts even when no name survives.
 
 ## How to compare first batches
 
+This historical comparison uses a three-proposal limit and omits the
+vocabulary pass. Its results apply only to the earlier workflow.
+
 For the larger baseline see [1,000 projects and 100 paired comparisons](V2-WIDE.md).
 It also tests two reviewers on identical drafts. The smaller trial below
 used independent drafting sessions, so it answers a different question.
@@ -331,7 +323,7 @@ Use the resulting `rows` for either of the next two steps.
 ### Match a saved assistant batch
 
 For a comparison, ask the assistant for **up to three** proposals on its
-first attempt, even though the ordinary Skill accepts six. Count all
+first attempt, even though the staged Skill accepts five. Count all
 drafts, including spelling misses and duplicates. No trimming, retries
 or substitutions. Save the request and the raw proposals before checking
 the names. Keep the ID and brief in a private record outside the Skill
