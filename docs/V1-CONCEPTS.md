@@ -2,6 +2,12 @@
 
 This development experiment asks whether an astronomer gets a better shortlist if the writer receives a separate list of scientifically supported terms. The first comparison keeps the hosted V1 instructions and spelling rules at [b256946](https://github.com/bacook17/backronym/commit/b256946df8d6946d69fa53cf2064d79ab742fa40). The [delivery plan](DELIVERY-PLAN.md) describes how to choose the next version.
 
+## Decision for the shared workflow
+
+Use `staged` for new-name comparisons. In the matched development comparison it met the preselected five-percentage-point tolerance for finding a suggestion both blinded AI readers would show. The one-shot, two-pass and full workflows finished close together. The result supports the preference for a complete pipeline in a practical tie. It establishes neither a quality gain from the extra calls nor how astronomers will rate the names. Compact suggestions were uncommon and some reviewer decisions disagreed with both readers.
+
+Keep the six steps in order. Specify the project, expand scientific vocabulary, generate names, validate the spelling and remove duplicates, evaluate eligible names, then rank them. A name can skip content words at every spelling setting. Stop after validation if no name qualifies. Keep `direct` and `expanded` for comparisons. The [opt-in command](HOSTED.md#preview-the-full-creation-workflow) can use up to three separately approved requests. The browser remains on its previous workflow pending the product step.
+
 ## What reaches the writer
 
 | Variant | Vocabulary | Generation | Scientific evaluation |

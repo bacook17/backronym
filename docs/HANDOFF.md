@@ -2,7 +2,9 @@
 
 **Owner** · B. A. Cook (Ben Cook, `bacook17`)
 
-**19 December update.** Follow the [current delivery plan](DELIVERY-PLAN.md). The [creation pipeline](V1-CONCEPTS.md) supports one-shot, vocabulary-assisted and separately reviewed naming in Python. The local [Codex and Claude Code Skill](SKILL.md) tests the full sequence. Its checker never contacts a provider. A host may process the stages in a single conversation. The regular browser and command-line OpenRouter path still send one approved request. Verify the complete staged path before resuming V2. Earlier references to model status, revision priorities and launch order in this snapshot describe 13 December.
+**19 December update.** Follow the [current delivery plan](DELIVERY-PLAN.md). Use the [six-stage V1 creation workflow](V1-CONCEPTS.md) as the comparison reference. Both Python and the [Codex and Claude Code Skill](SKILL.md) can use the separate vocabulary, writing and assessment stages. The Skill keeps the brief in the host. A host may perform the stages in one conversation. To opt in from the command line use [`--staged`](HOSTED.md#preview-the-full-creation-workflow). The default OpenRouter command and browser still make one approved request. This is a development branch. The earlier snapshot below predates the private training work and this decision.
+
+**Next step.** Keep this workflow fixed. Substitute the saved astronomy model for vocabulary and assessment, the naming model for writing, then both. Compare with the same V1 reference on matching development projects. Preserve empty results. Track compact suggestions separately because a credible name can still be too long. Keep model files and judgments private and leave the final projects sealed.
 
 **Snapshot** · 13 December 2026 · Python prototype `0.1.0.dev1` · [GitHub repository](https://github.com/bacook17/backronym)
 
