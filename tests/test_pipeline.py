@@ -148,6 +148,16 @@ class HostedPipelineTest(unittest.TestCase):
         post.assert_not_called()
 
     @patch("backronym.hosted.post_completion")
+    def test_fixed_vocabulary_overhead_checked_before_any_charge(self, post):
+        near_limit = Request("TIDES", "天" * 8900, max_internal=0)
+        self.assertLess(len(hosted.preview(near_limit, model=self.MODEL).encode()), 32_000)
+        approve = Mock(return_value=True)
+        with self.assertRaisesRegex(ValueError, "32,000-byte"):
+            hosted.run_pipeline(near_limit, variant=EXPANDED, model=self.MODEL, confirm=approve)
+        approve.assert_not_called()
+        post.assert_not_called()
+
+    @patch("backronym.hosted.post_completion")
     def test_direct_request_keeps_existing_serialization(self, post):
         post.return_value = self.provider({"question": "", "reviews": []})
         hosted.run_pipeline(REQUEST, variant=DIRECT, model=self.MODEL, confirm=lambda stage, body: True)

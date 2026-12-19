@@ -89,17 +89,20 @@ def run_pipeline(
     """
     from . import pipeline
 
-    # Drafting uses this base request even when expansion comes first. Reject
-    # impossible input before paying for any vocabulary. Check the added terms
-    # and the eventual names against the byte limit when they become available.
-    build_payload(request, model)
-
-    def respond(task: dict) -> dict:
+    def serialize(task: dict) -> str:
         response_format = {
             "type": "json_schema",
             "json_schema": {"name": "backronym", "strict": True, "schema": task["schema"]},
         }
-        body = _serialize(model, task["messages"], response_format)
+        return _serialize(model, task["messages"], response_format)
+
+    # Check even the fixed overhead of the chosen writer before any charge.
+    # The actual vocabulary and eligible names are checked again when known.
+    minimum = [] if variant == pipeline.DIRECT else [{"terms": []}]
+    serialize(pipeline.advance(request, variant, minimum))
+
+    def respond(task: dict) -> dict:
+        body = serialize(task)
         if confirm(task["stage"], body) is not True:
             raise HostedError("Cancelled before sending this stage. Earlier requests may be billed.")
         return _completion(post_completion(body.encode("utf-8")))
