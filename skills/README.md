@@ -1,6 +1,6 @@
 # BACKRONYM for AI assistants
 
-Choose a word and describe your astronomy project. BACKRONYM asks your current assistant to propose expansions, keep required phrases, exclude unwanted terms and highlight the letters that spell the word.
+Choose a word and describe your astronomy project. Your assistant prepares a list of useful scientific terms, drafts names and assesses the ones that spell the word. A local checker uses the letters and those assessments to rank the suggestions.
 
 Install from a local build by opening the folder containing `.agents`, `.claude-plugin` and `plugins` in your terminal. Use the commands for your assistant.
 
@@ -20,9 +20,9 @@ claude plugin install backronym@backronym-local
 
 Keep the folder in place. Start a fresh session and try asking the following.
 
-> Use BACKRONYM to name a project called MIST. We use infrared images of interstellar clouds to map the temperatures of silicate grains. Keep “Silicate Temperatures” together and use initials only.
+> Use BACKRONYM for TIDES. We track infrared emission from dust in nearby supernovae. Use initials only.
 
-You can then ask for a different emphasis or keep a phrase from one of the answers. Check each suggestion against the real science.
+Initials only means every selected letter is an initial. Extra words are fine. Review each suggestion against the science. Requests with required or excluded phrases still use a separate workflow that requires every content initial at zero.
 
 Already have a name? Ask for a critique.
 
@@ -37,6 +37,6 @@ Expect one ranked list with a score and a short reason for each suggestion. The 
 
 The Skill works with the model and permissions of your existing session. There is no BACKRONYM account, API key or separate model download. Your assistant's normal usage charges and data handling still apply. Avoid providing confidential project details to an online assistant without permission.
 
-The included checker uses Python 3.10 or newer and the standard library. When local execution is available it checks the target, spelling budget and phrase constraints. It needs no package installation. Without those tools, the assistant can check by hand and give qualitative feedback only.
+The included checker uses Python 3.10 or newer and the standard library. When local execution is available it checks the target, spelling budget and phrase constraints. The checker uses local JSON containing terms, drafts and assessments. Keep those data private. It needs no package installation. Without those tools, the assistant can check by hand and give qualitative feedback only.
 
 The packaged Skill includes the MIT license in `LICENSE`.

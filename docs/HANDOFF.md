@@ -2,7 +2,7 @@
 
 **Owner** · B. A. Cook (Ben Cook, `bacook17`)
 
-**19 December update.** Follow the [current delivery plan](DELIVERY-PLAN.md). Compare one-shot V1 with an explicit vocabulary pass and with a separate science review before resuming V2. The [V1 comparison tool](V1-CONCEPTS.md) runs outside the website and installed Skills. It makes no network requests. Earlier references to model status, revision priorities and launch order in this snapshot describe 13 December.
+**19 December update.** Follow the [current delivery plan](DELIVERY-PLAN.md). The [creation pipeline](V1-CONCEPTS.md) supports one-shot, vocabulary-assisted and separately reviewed naming in Python. The local [Codex and Claude Code Skill](SKILL.md) tests the full sequence. Its checker never contacts a provider. A host may process the stages in a single conversation. The regular browser and command-line OpenRouter path still send one approved request. Verify the complete staged path before resuming V2. Earlier references to model status, revision priorities and launch order in this snapshot describe 13 December.
 
 **Snapshot** · 13 December 2026 · Python prototype `0.1.0.dev1` · [GitHub repository](https://github.com/bacook17/backronym)
 

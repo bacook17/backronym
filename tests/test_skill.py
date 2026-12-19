@@ -8,6 +8,7 @@ import tempfile
 import unittest
 
 from backronym import Request, generate
+from backronym.pipeline import STAGED, advance
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -58,9 +59,9 @@ class SkillTests(unittest.TestCase):
         self.assertEqual([int.from_bytes(icon[i:i+4], "big") for i in (16, 20)], [512, 512])
         self.assertEqual((self.skill / "SKILL.md").read_bytes(), (ROOT / "skills/backronym/SKILL.md").read_bytes())
         package = self.checker / "backronym"
-        self.assertEqual({p.name for p in package.iterdir()},
-                         {"__init__.py", "align.py", "review.py", "types.py", "verification.py"})
-        for module in ("align.py", "review.py", "types.py", "verification.py"):
+        modules = {"_payload.py", "_replay.py", "align.py", "pipeline.py", "review.py", "types.py", "verification.py"}
+        self.assertEqual({p.name for p in package.iterdir()}, {"__init__.py", *modules})
+        for module in modules:
             self.assertEqual((package / module).read_bytes(), (ROOT / "src/backronym" / module).read_bytes())
 
     def test_rebuilding_preserves_previous_output(self):
@@ -153,3 +154,65 @@ class SkillTests(unittest.TestCase):
             self.assertEqual(run.returncode, 2, run.stderr)
             self.assertEqual(run.stdout, b"")
             self.assertNotIn(b"Traceback", run.stderr)
+
+    def test_ordinary_creation_uses_the_same_three_tasks_and_ranking_as_python(self):
+        project = Request("TIDES", "We track infrared dust emission in nearby supernovae.", max_internal=0)
+        title = "Tracking Infrared Dust Emission in Nearby Supernovae"
+        record = {"target": project.target, "max_internal": 0, "replies": []}
+        answers = [
+            {"terms": ["infrared emission", "supernovae", "dust"]},
+            {"names": [title, "Wrong start", title.lower()]},
+            {"reviews": [dict(id=0, faithful=True, precision=4, clarity=4, flair=1,
+                              reason="Preserves the science.")]},
+        ]
+        for stage, answer in zip(("expand", "generate", "evaluate"), answers):
+            with self.subTest(stage=stage):
+                expected = advance(project, STAGED, record["replies"])
+                proc = self.check_batch(record)
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+                task = json.loads(proc.stdout)
+                self.assertEqual(task["stage"], stage)
+                self.assertEqual(set(task), {"stage", "instructions", "fields", "schema"})
+                self.assertNotIn("description", task["fields"])
+                self.assertEqual(task["instructions"], expected["messages"][0]["content"])
+                self.assertEqual(task["schema"], expected["schema"])
+                self.assertEqual(dict(task["fields"], description=project.description),
+                                 json.loads(expected["messages"][1]["content"]))
+                record["replies"].append(answer)
+        proc = self.check_batch(record)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        result = json.loads(proc.stdout)
+        expected = advance(project, STAGED, record["replies"])
+        self.assertEqual(result, {k: expected[k] for k in ("stage", "suggestions", "counts")})
+        best, = result["suggestions"]
+        self.assertEqual(best["score"], 87)
+        self.assertEqual(best["marked"], "[T]racking [I]nfrared [D]ust [E]mission in Nearby [S]upernovae")
+
+    def test_creation_does_not_send_bad_drafts_to_assessment_or_reveal_withheld_text(self):
+        record = {"target": "FRIDAY", "replies": [{"terms": []}, {"names": ["No match"]}]}
+        proc = self.check_batch(record)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        result = json.loads(proc.stdout)
+        self.assertEqual((result["stage"], result["suggestions"]), ("done", []))
+        self.assertNotIn("No match", proc.stdout.decode())
+        title = "Fitting Radio Interferometric Data with Autodiff in Python"
+        record["replies"] = [{"terms": []}, {"names": [title]}, {"reviews": [
+            dict(id=0, faithful=False, precision=0, clarity=0, flair=0, reason="Wrong project."),
+        ]}]
+        proc = self.check_batch(record)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(json.loads(proc.stdout)["suggestions"], [])
+        self.assertNotIn(title, proc.stdout.decode())
+
+    def test_creation_only_accepts_stage_replies_and_spelling_settings(self):
+        batch = {"target": "FRIDAY", "replies": []}
+        for extra in [
+            {"description": "Private input"}, {"reviews": []}, {"locks": ["Data"]},
+            {"banned": []}, {"replies": None}, {"max_internal": True}, {"replies": [{"terms": [""]}]},
+            {"replies": [{"terms": []}, {"names": []}, {"reviews": []}]},
+        ]:
+            with self.subTest(extra=extra):
+                run = self.check_batch(batch | extra)
+                self.assertEqual(run.returncode, 2, run.stderr)
+                self.assertEqual(run.stdout, b"")
+                self.assertNotIn(b"Traceback", run.stderr)

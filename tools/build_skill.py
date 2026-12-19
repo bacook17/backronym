@@ -9,7 +9,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 NAME = "backronym"
 MARKET = "backronym-local"
-DESCRIPTION = "Find astronomy project names that spell a chosen word and check required phrases."
+DESCRIPTION = "Suggest astronomy project names that spell a chosen word and fit the science."
 
 
 def write_manifest(path: Path, payload: dict) -> None:
@@ -25,7 +25,7 @@ def build(destination: Path) -> None:
     with tempfile.TemporaryDirectory(dir=destination.parent) as tmp:
         root = Path(tmp) / "marketplace"
         plugin = root / "plugins" / NAME
-        common = {"name": NAME, "version": "0.1.0-dev.1", "description": DESCRIPTION, "license": "MIT"}
+        common = {"name": NAME, "version": "0.1.0-dev.2", "description": DESCRIPTION, "license": "MIT"}
         write_manifest(plugin / ".claude-plugin/plugin.json", {**common, "author": {"name": "Ben Cook"}})
         write_manifest(plugin / ".codex-plugin/plugin.json", {**common, "skills": "./skills/"})
 
@@ -49,7 +49,9 @@ def build(destination: Path) -> None:
         (skill / "SKILL.md").write_bytes((ROOT / "skills" / NAME / "SKILL.md").read_bytes())
         (checker / "__main__.py").write_bytes((ROOT / "tools/skill_checker.py").read_bytes())
         (package / "__init__.py").touch()
-        for filename in ("align.py", "review.py", "types.py", "verification.py"):
+        for filename in (
+            "_payload.py", "_replay.py", "align.py", "pipeline.py", "review.py", "types.py", "verification.py",
+        ):
             (package / filename).write_bytes((ROOT / "src/backronym" / filename).read_bytes())
         root.rename(destination)
 

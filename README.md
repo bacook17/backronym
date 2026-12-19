@@ -9,13 +9,13 @@ Choose a word and describe an astronomy project. BACKRONYM suggests names that s
 
 [Project history and agent handoff](docs/HANDOFF.md) · [Availability and planned releases](docs/ENDPOINTS.md) · [Original plan](docs/PLAN.md) · [Development checklist](docs/ROADMAP.md) · [First model comparison](docs/TRIALS.md) · [Original ACRONYM paper](https://arxiv.org/abs/1903.12180)
 
-**Early prototype.** The built-in generator uses an astronomy vocabulary and phrase templates. It works offline and can return an empty list, especially for difficult targets or unfamiliar science. You can also supply local model weights or check names drafted by a separate model. No BACKRONYM model has been trained yet. Always review the science before using a suggestion.
+**Early prototype.** The built-in generator uses an astronomy vocabulary and phrase templates. It works offline and can return an empty list, especially for difficult targets or unfamiliar science. You can also supply local model weights or check names drafted by a separate model. Experimental fine-tuned weights are separate from this package. Always review the science before using a suggestion.
 
 ![Offline interface showing highlighted FRIDAY suggestions](docs/images/local-example.png)
 
 ## Use an existing AI assistant
 
-[Install the local Skill for Claude Code or Codex](docs/SKILL.md). Your assistant drafts names from a brief or paper. The bundled checker uses Python 3.10+ without a separate package install. Public catalog listings are pending.
+[Install the local Skill for Claude Code or Codex](docs/SKILL.md). For a new name your assistant prepares scientific vocabulary, drafts titles and evaluates the names that pass the spelling check. See [the workflow and its controls](docs/V1-CONCEPTS.md). The bundled checker uses Python 3.10+ without a separate package install. Public catalog listings are pending.
 
 Already have a name? [Score it and ask for revisions](docs/SCORING.md). Try “Score and improve LENS, Learning to Estimate Noisy Shapes. We infer galaxy ellipticities from noisy shapes. Use initials only.” The checker measures spelling. The assistant critiques the science and wording.
 
