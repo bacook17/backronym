@@ -16,13 +16,14 @@ function matches(phrase, locks = [], banned = []) {
   return locks.every(contains) && !banned.some(contains);
 }
 
-function align(target, phrase, maxInternal = null) {
+function align(target, phrase, maxInternal = null, allowSkips = false) {
   if (typeof target !== 'string' || !/^[A-Za-z]{2,16}$/.test(target) ||
       typeof phrase !== 'string' || phrase.length > 512 ||
       (maxInternal !== null && (!Number.isInteger(maxInternal) || maxInternal < 0))) return null;
   const letters = Array.from(phrase, c => c.toUpperCase());
   if (letters.length > 256) return null;
   const budget = Math.min(maxInternal ?? target.length - 1, target.length - 1);
+  const requireAll = budget === 0 && !allowSkips;
   const connectors = new Set('a an and as at by for from in into of on or the to via with'.split(' '));
   const words = [];
   let skipped = 0;
@@ -30,7 +31,7 @@ function align(target, phrase, maxInternal = null) {
     const start = Array.from(phrase.slice(0, match.index)).length;
     const end = start + Array.from(match[0]).length;
     const before = skipped;
-    if (!connectors.has(backronymFold(match[0]))) skipped += 30;
+    if (!connectors.has(backronymFold(match[0]))) skipped += allowSkips ? 5 : 30;
     words.push({start, end, before, through: skipped});
   }
   target = target.toUpperCase();
@@ -58,7 +59,7 @@ function align(target, phrase, maxInternal = null) {
       let previous = null;
       for (const {start, end, before, through} of words) {
         // Prefix minima avoid searching all earlier words and nonadjacent letters.
-        let after = !budget && before !== through ? null : previous;
+        let after = requireAll && before !== through ? null : previous;
         let distant = null;
         for (let i = start; i < end; ++i) {
           after = better(after, endings.get(i), -through);
@@ -84,7 +85,7 @@ function align(target, phrase, maxInternal = null) {
   let result = null;
   for (const {start, end, through} of words) {
     const trailing = skipped - through;
-    if (!budget && trailing) continue;
+    if (requireAll && trailing) continue;
     for (const endings of paths.values()) {
       for (let i = start; i < end; ++i) result = better(result, endings.get(i), trailing);
     }

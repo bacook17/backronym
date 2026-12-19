@@ -115,7 +115,7 @@ def _checked(req, drafts):
     for raw in drafts:
         if isinstance(raw, str) and len(raw) <= 256:
             name = _line(raw, 256)
-            if name and align(req.target, name, req.max_internal):
+            if name and align(req.target, name, req.max_internal, allow_skips=True):
                 valid.append(name)
     unique = {}
     for name in valid:

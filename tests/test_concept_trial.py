@@ -78,6 +78,25 @@ class ConceptTrial(unittest.TestCase):
             self.assertEqual(result["counts"]["distinct"], 1)
             self.assertEqual(result["counts"]["passed"], 2)
 
+    def test_extra_content_words_are_allowed_and_cost_points_for_all_variants(self):
+        phrase = "Tracking Infrared Dust Emission in Nearby Supernovae"
+        clean = phrase.replace("Nearby ", "")
+        for budget in (0, 1, 2, None):
+            brief = Request("TIDES", "Track dust in supernovae", max_internal=budget)
+            grades = [dict(GRADE, precision=4, clarity=4, flair=2) for i in range(2)]
+            answer = {"reviews": [dict(r, phrase=p) for r, p in zip(grades, (phrase, clean))]}
+            separate = {"reviews": [dict(r, id=i) for i, r in enumerate(grades)]}
+            for variant, replies in [
+                (DIRECT, [answer]),
+                (EXPANDED, [HINTS, answer]),
+                (STAGED, [HINTS, {"names": [phrase, clean]}, separate]),
+            ]:
+                with self.subTest(budget=budget, variant=variant):
+                    result = advance(brief, variant, replies)
+                    self.assertEqual(result["counts"]["passed"], 2)
+                    self.assertEqual([(x["phrase"], x["score"]) for x in result["suggestions"]],
+                                     [(clean, 100), (phrase, 93)])
+
     def test_no_extra_call_with_zero_eligible_names(self):
         for drafts in [[], [TITLE], ["No match", "Again"]]:
             final = advance(replace(BRIEF, max_internal=0), STAGED, [HINTS, {"names": drafts}])
