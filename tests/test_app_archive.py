@@ -71,6 +71,16 @@ class AppArchiveTests(unittest.TestCase):
         )
         self.assertEqual(preview.returncode, 0, preview.stderr)
         self.assertIn("original", json.loads(preview.stdout)["messages"][1]["content"])
+        attempt = self.python("-c", """
+import sys
+sys.path.insert(0, sys.argv[1])
+from backronym import Request, pipeline
+result = pipeline.run(Request("FRIDAY", "Fit radio data"), variant=pipeline.STAGED,
+                      respond=lambda task: {"terms": ["fit"]} if task["stage"] == "expand" else {"names": []})
+print(result["counts"]["shown"])
+""", self.archive)
+        self.assertEqual(attempt.returncode, 0, attempt.stderr)
+        self.assertEqual(attempt.stdout.strip(), "0")
         missing_model = self.directory / "missing.gguf"
         result = self.python(self.archive, "FRIDAY", "Faint rings", "--model", missing_model)
         self.assertEqual(result.returncode, 1)
