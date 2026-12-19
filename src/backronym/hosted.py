@@ -4,7 +4,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import replace
 import re
 
-from ._payload import build_payload, previous_titles
+from ._payload import allow_skips, build_payload, previous_titles
 from ._transport import HostedError, post_completion
 from .align import align, matches_constraints
 from .review import _review, read_batch
@@ -46,7 +46,7 @@ def _line(value: object, maximum: int) -> str:
     return line[:maximum] if line.isprintable() else ""
 
 
-def _assess(req: Request, phrase: str, item: object) -> dict:
+def _assess(req: Request, phrase: str, item: object, *, creation: bool = False) -> dict:
     draft = {"phrase": phrase}
     reason = ""
     if isinstance(item, dict):
@@ -62,10 +62,10 @@ def _assess(req: Request, phrase: str, item: object) -> dict:
         elif item.get("faithful") is False:
             draft["faithful"] = False
     try:
-        row = _review(req, draft, 60)
+        row = _review(req, draft, 60, allow_skips=creation)
     except ValueError:
         # Preserve spelling feedback on the original if a rating was malformed.
-        row = _review(req, {"phrase": phrase}, 60)
+        row = _review(req, {"phrase": phrase}, 60, allow_skips=creation)
         reason = ""
     if row["issues"]:
         issue = row["issues"][0]
@@ -92,6 +92,7 @@ def replay(
         seen.add(phrase.casefold())
 
     passed = 0
+    creation = allow_skips(req, original)
     distinct = set()
     suggestions = []
     for item in rows:
@@ -104,7 +105,7 @@ def replay(
         if not phrase:
             continue
         key = phrase.casefold()
-        result = _assess(req, phrase, item)
+        result = _assess(req, phrase, item, creation=creation)
         # Count every mechanically valid draft before judging fit or removing repeats.
         if result["marked"] is not None and matches_constraints(phrase, req.locks, req.banned):
             passed += 1

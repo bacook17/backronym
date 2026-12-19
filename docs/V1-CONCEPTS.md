@@ -10,7 +10,13 @@ This development experiment asks whether an astronomer gets a better shortlist i
 | `expanded` | A fresh session returns a list of terms from the brief | Same prompt plus the list and a reminder to check it | Writer rates its own drafts |
 | `staged` | Identical list to `expanded` | A separate writer produces only names | After local validation, a fresh session rates eligible names against the original brief |
 
-The explicit vocabulary session sees just the brief. It can suggest new wording and grammatical forms. The brief remains the authority on the science. Each writer sees the same acronym, brief and internal-letter allowance. Each can return up to five titles. The ordinary V1 checker validates spelling, removes duplicates and applies [the same ranking formula](SCORING.md). Under the pinned zero setting every content word must contribute its initial. The revised rule permitting skipped words at zero requires a separate check.
+The explicit vocabulary session sees just the brief. It can suggest new wording and grammatical forms. The brief remains the authority on the science. Each writer sees the same acronym, brief and internal-letter allowance. Each can return up to five titles. The ordinary V1 checker validates spelling, removes duplicates and applies [the same ranking formula](SCORING.md). In the [original trial](https://github.com/bacook17/backronym/tree/d33fc7f447e00a87a423d4d8791fd1d8604431ac) the zero setting required every content word to contribute its initial.
+
+### Checking the intended spelling rule
+
+In this follow-up, “initials only” specifies the source of selected letters. Extra content words can be skipped. For ordinary creation, each costs five alignment points at every letter budget. The browser and Python use the same rule. The original prompts for positive or unlimited budgets stay unchanged. The new zero prompt describes the extra-word rule. Test that setting with new drafts in every variant and report it separately from the original comparison. On other budgets the spelling score can be replayed on the saved drafts.
+
+For example, **T**racking **I**nfrared **D**ust **E**mission in Nearby **S**upernovae spells TIDES. Skipping “in” costs nothing. Skipping “Nearby” gives a spelling score of 83 instead of 100. With the highest possible writing grade the combined score is 93. A name that leaves out a useful scientific detail can lose more than seven points on precision alone. The phrase-constrained and existing-name workflows keep their earlier rules.
 
 The comparison of `expanded` with `direct` targets the added vocabulary step. Comparing `staged` with `expanded` changes both the writing task and the evaluator. That comparison cannot tell us how much each change contributed separately.
 

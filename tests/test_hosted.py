@@ -74,6 +74,18 @@ class HostedTests(unittest.TestCase):
         self.assertEqual(result["suggestions"], [])
         self.assertEqual(result["original"]["phrase"], fresh["phrase"])
 
+    def test_more_options_preserves_initials_only_creation_with_extra_words(self):
+        req = Request("MAP", "Measure rotation periods of small asteroids.", max_internal=0)
+        first = "Measuring Asteroid Periods"
+        fresh = "Measuring Small Asteroid Rotation Periods"
+        reply = {"reviews": [dict(GOOD, phrase=s, precision=4, flair=2) for s in (first, fresh)]}
+        result = hosted.replay(req, reply, previous=[first])
+        self.assertEqual(result["counts"], {
+            "returned": 2, "passed": 2, "distinct": 2, "ranked": 1, "shown": 1,
+        })
+        self.assertEqual([s["phrase"] for s in result["suggestions"]], [fresh])
+        self.assertEqual(result["suggestions"][0]["score"], 84)
+
     @patch("backronym.hosted.post_completion")
     def test_recheck_excludes_previous_names_even_after_relaxation(self, post):
         req = Request("FRIDAY", "Fit radio data via autodiff in Python.", max_internal=0)

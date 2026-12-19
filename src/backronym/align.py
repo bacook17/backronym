@@ -12,7 +12,8 @@ _CONNECTORS = frozenset(
 )
 _INTERNAL_COST = 4
 _GAP_COST = 5
-_SKIP_COST = 30
+_LEGACY_SKIP_COST = 30
+_CREATION_SKIP_COST = 5
 
 # A partial path ordered by cost, then by earliest original offsets.
 _Path = tuple[int, tuple[int, ...]]
@@ -25,7 +26,8 @@ def _cheaper(best: _Path | None, candidate: _Path) -> _Path:
 
 
 def align(
-    target: str, phrase: str, max_internal: int | None = None, *, fewest_internal: bool = False
+    target: str, phrase: str, max_internal: int | None = None, *,
+    fewest_internal: bool = False, allow_skips: bool = False,
 ) -> Alignment | None:
     """Find the lowest-cost ordered spelling of a 2–16 letter ASCII target.
 
@@ -33,11 +35,13 @@ def align(
     alphanumeric characters and joining apostrophes, so hyphens and spaces
     both create new initials. Each selected non-initial costs 4. Entering a
     word at a non-initial or jumping within a word costs 5 plus the number
-    of intervening characters. Unselected content words cost 30 each, and
+    of intervening characters. A skipped content word costs 5 for new names
+    (30 in legacy mode), and
     unselected connectors (such as "and", "of", and "for") are free. Suffixes
     of selected words are free.
 
-    A zero budget requires all content words to contribute their initial.
+    At zero internal letters, the legacy policy requires every content initial.
+    With allow_skips=True, skipped words always cost points instead.
     None removes the internal-letter limit. Ties favor fewer internal
     letters and then earlier offsets. For relaxation hints, fewest_internal
     prioritizes the number of internal letters over cost. Return None for invalid targets,
@@ -53,10 +57,11 @@ def align(
         return None
 
     budget = len(target) - 1 if max_internal is None else max_internal
-    initials_only = budget == 0
+    require_all = budget == 0 and not allow_skips
+    penalty = _CREATION_SKIP_COST if allow_skips else _LEGACY_SKIP_COST
     skip_prefix = [0]
     for word in words:
-        skip_cost = 0 if word.group().casefold() in _CONNECTORS else _SKIP_COST
+        skip_cost = 0 if word.group().casefold() in _CONNECTORS else penalty
         skip_prefix.append(skip_prefix[-1] + skip_cost)
 
     first = words[0].start()
@@ -69,7 +74,7 @@ def align(
                 start, end = word.span()
                 skipped_before, skipped_through = skip_prefix[index : index + 2]
                 after_word = earlier_words
-                if initials_only and skipped_before != skipped_through:
+                if require_all and skipped_before != skipped_through:
                     after_word = None
 
                 # Store minima with the predecessor's offset or prefix cost
@@ -120,7 +125,7 @@ def align(
     best_result: tuple[int, int, tuple[int, ...]] | None = None
     for index, word in enumerate(words):
         trailing_cost = skip_prefix[-1] - skip_prefix[index + 1]
-        if initials_only and trailing_cost:
+        if require_all and trailing_cost:
             continue
         for used, endings in paths.items():
             for position in range(*word.span()):

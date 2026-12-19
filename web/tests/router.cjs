@@ -230,6 +230,35 @@ test('legacy unknown fit returns one prompt for detail, without extra lists',asy
   assert.match($('explain').textContent,/measuring/);
   assert.equal(JSON.parse($('report').textContent).ranked,0);
 });
+test('initials-only creation penalizes extra words unless reviewing or constraining a name',async t=>{
+  const {$,connect,set,calls}=init(t);
+  await connect();$('send').close();
+  const phrase='Measuring Small Asteroid Rotation Periods';
+  set('target','MAP');set('budget','0');set('brief',phrase);
+  $('action').click();
+  const instructions=JSON.parse($('payload').textContent).messages[0].content;
+  assert.match(instructions,/At max_internal=0 select only initials\. Extra words are allowed/);
+  assert.doesNotMatch(instructions,/use every content initial/);
+  $('send').close();$('ask').click();
+  assert.ok($('prompt').value.startsWith(instructions));
+  set('reply',JSON.stringify({reviews:[{...rating,phrase,precision:4,flair:2}]}));
+  $('import').click();
+  assert.equal($('rows').querySelector('.points').textContent,'84/100');
+  for(const [field,value] of [['locks','Asteroid'],['banned','Comet']]){
+    set(field,value);
+    assert.equal($('rows').children.length,0);
+    $('ask').click();
+    assert.match($('prompt').value,/use every content initial/);
+    $('bridge').close();set(field,'');
+    assert.equal($('rows').querySelector('.points').textContent,'84/100');
+  }
+  $('improve').click();
+  await waitFor(()=>!$('originalRow').hidden);
+  assert.match($('detail').textContent,/Spelling fails/);
+  $('ask').click();
+  assert.match($('prompt').value,/use every content initial/);
+  assert.equal(calls.length,1); // Simulated sign-in only.
+});
 test('a near miss is rechecked only on request without another API call',async t=>{
   const {$,connect,set,replies,calls}=init(t);
   await connect();
@@ -498,6 +527,32 @@ test('More options previews the selected name, keeps constraints and excludes re
   assert.equal($('earlier').children.length,3);
   set('brief','A different project.');
   assert.ok($('more').hidden&&$('historyPanel').hidden);
+});
+
+test('More options preserves initials-only creation with extra words',async t=>{
+  const {$,connect,set,calls,replies}=init(t);
+  await connect();
+  $('send').close();
+  set('target','MAP');set('budget','0');
+  set('brief','Measure rotation periods of small asteroids.');
+  const first={...rating,precision:4,flair:2,phrase:'Measuring Asteroid Periods'};
+  const fresh={...first,phrase:'Measuring Small Asteroid Rotation Periods'};
+  $('action').click();
+  feed(replies,{reviews:[first]});
+  await $('confirm').onclick();
+  $('more').click();
+  assert.equal(calls.length,2);
+  const follow=JSON.parse($('payload').textContent);
+  assert.match(follow.messages[0].content,/Extra words are allowed/);
+  assert.deepEqual(JSON.parse(follow.messages[1].content).previous,[first.phrase]);
+  feed(replies,{reviews:[first,fresh]});
+  await $('confirm').onclick();
+  assert.equal(calls.length,3);
+  assert.equal($('expansion').textContent,fresh.phrase);
+  assert.equal($('rows').querySelector('.points').textContent,'84/100');
+  assert.equal($('earlier').children.length,1);
+  const report=JSON.parse($('report').textContent);
+  assert.deepEqual([report.returned,report.passed,report.distinct,report.ranked,report.shown],[2,2,2,1,1]);
 });
 
 test('More options keeps a review original and cannot reuse stale approval',async t=>{

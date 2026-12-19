@@ -50,6 +50,19 @@ class PayloadTests(unittest.TestCase):
         self.assertEqual(original["required"], ["faithful", "precision", "clarity", "flair", "reason"])
         self.assertFalse(original["additionalProperties"])
 
+    def test_creation_explains_skipped_words_without_changing_legacy_requests(self):
+        project = Request("MAP", "Measure asteroid rotation periods.", max_internal=0)
+        for req, original, creation in [
+            (project, None, True),
+            (project, "Measuring Asteroid Periods", False),
+            (replace(project, locks=("Asteroid",)), None, False),
+            (replace(project, banned=("Spectra",)), None, False),
+        ]:
+            with self.subTest(req=req, original=original):
+                system = json.loads(build_payload(req, MODELS[0], original))["messages"][0]["content"]
+                self.assertEqual("Skipping content words costs points." in system, creation)
+                self.assertEqual("use every content initial" in system, not creation)
+
     def test_previous_titles_are_optional_ordered_and_validated(self):
         model = MODELS[0]
         self.assertEqual(build_payload(BRIEF, model, previous=[]), build_payload(BRIEF, model))
@@ -111,21 +124,21 @@ class PayloadTests(unittest.TestCase):
         script = """
 const fs = require('node:fs'), vm = require('node:vm');
 const inputs = JSON.parse(fs.readFileSync(0, 'utf8'));
-const elements = {};
-const document = {
-  getElementById(id) {
-    return elements[id] ??= {value:'', selectedOptions:[{textContent:''}], add(){},
-                             prepend(){}, append(){}, setAttribute(){}, replaceChildren(){}};
-  },
-  createElement(){return {prepend(){}, append(){}, setAttribute(){}, replaceChildren(){}}},
-  createElementNS(){return {setAttribute(){}}}
-};
-const context = vm.createContext({
-  document, location: {hash:''}, window:{addEventListener(){}}, Option:class {}, TextEncoder
-});
-for (const name of ['align','cases','router','lab'])
-  vm.runInContext(fs.readFileSync(name+'.js','utf8'), context);
 const bodies = inputs.map(({target,description,locks,banned,max_internal,original,previous})=>{
+  const elements = {};
+  const document = {
+    getElementById(id) {
+      return elements[id] ??= {value:'', selectedOptions:[{textContent:''}], add(){},
+                               prepend(){}, append(){}, setAttribute(){}, replaceChildren(){}};
+    },
+    createElement(){return {prepend(){}, append(){}, setAttribute(){}, replaceChildren(){}}},
+    createElementNS(){return {setAttribute(){}}}
+  };
+  const context = vm.createContext({
+    document, location: {hash:''}, window:{addEventListener(){}}, Option:class {}, TextEncoder
+  });
+  for (const name of ['align','cases','router','lab'])
+    vm.runInContext(fs.readFileSync(name+'.js','utf8'), context);
   context.location.hash = original ? '#review' : '#generate';
   vm.runInContext('route()', context);
   const fields = {target,brief:description,locks:locks.join(','),banned:banned.join(','),
@@ -138,8 +151,11 @@ const bodies = inputs.map(({target,description,locks,banned,max_internal,origina
 process.stdout.write(JSON.stringify(bodies));
 """
         previous = [" A   Study of Hα ", "Another Title"]
+        simple = replace(BRIEF, locks=(), banned=())
         cases = [(BRIEF, None, []), (replace(BRIEF, max_internal=None), ORIGINAL, []),
                  (Request("DART", "Detect transient radio emission."), None, []),
+                 (simple, None, []), (simple, ORIGINAL, []),
+                 (simple, None, previous), (simple, ORIGINAL, previous),
                  (BRIEF, None, previous), (BRIEF, ORIGINAL, previous)]
         inputs = [dict(asdict(req), original=original, previous=prior) for req, original, prior in cases]
         result = subprocess.run(
