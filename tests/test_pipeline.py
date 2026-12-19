@@ -59,6 +59,22 @@ class PipelineTest(unittest.TestCase):
                 self.assertEqual(pending, [])
                 self.assertEqual(result, advance(REQUEST, variant, saved))
 
+    def test_reviewer_cannot_redirect_a_rating_by_editing_a_prior_reply(self):
+        names = [TITLE]
+
+        def respond(task):
+            if task["stage"] == "expand":
+                return {"terms": ["dust"]}
+            if task["stage"] == "generate":
+                return {"names": names}
+            self.assertEqual(json.loads(task["messages"][1]["content"])["names"][0]["phrase"], TITLE)
+            names[0] = "Turbulent Ionized Dust Emits Shockwaves"
+            return {"reviews": [dict(id=0, **GRADE)]}
+
+        result = run(REQUEST, variant=STAGED, respond=respond)
+        self.assertEqual(result["valid"], [TITLE])
+        self.assertEqual(result["suggestions"][0]["phrase"], TITLE)
+
     def test_protocol_failure_or_interruption_never_retries(self):
         attempts = []
 

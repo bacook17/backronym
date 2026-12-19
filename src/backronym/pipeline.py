@@ -1,6 +1,7 @@
 """Prepare isolated model tasks and rank the resulting project names locally."""
 
 from collections.abc import Callable
+from copy import deepcopy
 import json
 
 from ._payload import MODELS, _object, _response_format, _unsafe, build_payload
@@ -202,6 +203,7 @@ def run(request: Request, *, variant: str, respond: Callable[[dict], dict]) -> d
     replies = []
     task = advance(request, variant, replies)
     while task["stage"] != "done":
-        replies.append(respond(task))
+        # A caller may reuse mutable response buffers. Preserve the names the reviewer saw.
+        replies.append(deepcopy(respond(task)))
         task = advance(request, variant, replies)
     return task
