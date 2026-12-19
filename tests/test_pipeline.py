@@ -2,8 +2,9 @@
 
 import json
 import unittest
+from unittest.mock import Mock, patch
 
-from backronym import Request
+from backronym import Request, hosted
 from backronym.pipeline import DIRECT, EXPANDED, STAGED, advance, run
 
 
@@ -74,3 +75,80 @@ class PipelineTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             run(REQUEST, variant=STAGED, respond=lambda task: attempts.append(task["stage"]))
         self.assertEqual(attempts, ["expand"])
+
+
+class HostedPipelineTest(unittest.TestCase):
+    MODEL = "openai/gpt-5.4-mini"
+
+    @staticmethod
+    def replies():
+        return [{"terms": ["dust"]}, {"names": [TITLE, "Wrong spelling"]},
+                {"reviews": [dict(id=0, **GRADE)]}]
+
+    @staticmethod
+    def provider(data):
+        return {"choices": [{"finish_reason": "stop", "message": {"content": json.dumps(data)}}]}
+
+    @patch("backronym.hosted.post_completion")
+    def test_only_approved_bytes_are_sent_and_each_stage_is_independent(self, post):
+        responses = self.replies()
+        approved = []
+
+        def approve(stage, body):
+            self.assertEqual(post.call_count, len(approved))
+            task = advance(REQUEST, STAGED, responses[:len(approved)])
+            self.assertEqual(stage, task["stage"])
+            decoded = json.loads(body)
+            self.assertEqual(decoded["messages"], task["messages"])
+            self.assertEqual(decoded["response_format"]["json_schema"]["schema"], task["schema"])
+            self.assertEqual(decoded["model"], self.MODEL)
+            self.assertEqual(decoded["provider"], {
+                "allow_fallbacks": False, "require_parameters": True, "data_collection": "deny",
+            })
+            approved.append(body.encode())
+            return True
+
+        post.side_effect = [self.provider(r) for r in responses]
+        result = hosted.run_pipeline(REQUEST, variant=STAGED, model=self.MODEL, confirm=approve)
+        self.assertEqual(set(result), {"suggestions", "question", "counts", "original"})
+        self.assertEqual([s["phrase"] for s in result["suggestions"]], [TITLE])
+        self.assertEqual([c.args[0] for c in post.call_args_list], approved)
+        self.assertEqual(len(approved), 3)
+
+    @patch("backronym.hosted.post_completion")
+    def test_decline_at_each_step_never_pays_for_an_unapproved_call(self, post):
+        for i in range(3):
+            for refusal in (False, 1, None, "yes"):
+                post.reset_mock()
+                post.side_effect = [self.provider(r) for r in self.replies()]
+                approve = Mock(side_effect=[True] * i + [refusal])
+                with self.subTest(i=i, refusal=refusal), self.assertRaises(hosted.HostedError):
+                    hosted.run_pipeline(REQUEST, variant=STAGED, model=self.MODEL, confirm=approve)
+                self.assertEqual(post.call_count, i)
+                self.assertEqual(approve.call_count, i + 1)
+
+    @patch("backronym.hosted.post_completion")
+    def test_empty_after_spelling_uses_no_assessment_or_new_generation(self, post):
+        post.side_effect = [self.provider({"terms": []}), self.provider({"names": ["Incorrect"]})]
+        approve = Mock(return_value=True)
+        result = hosted.run_pipeline(REQUEST, variant=STAGED, model=self.MODEL, confirm=approve)
+        self.assertEqual((post.call_count, approve.call_count), (2, 2))
+        self.assertEqual(result["suggestions"], [])
+        self.assertEqual(result["counts"], dict(returned=1, passed=0, distinct=0, ranked=0, shown=0))
+
+    @patch("backronym.hosted.post_completion")
+    def test_bad_model_or_request_stops_before_consent(self, post):
+        approve = Mock(return_value=True)
+        for request, model in [(REQUEST, "unknown"), (Request("TEST", "A\u202eB"), self.MODEL),
+                               (Request("TIDES", "天" * 12000), self.MODEL),
+                               (Request("TIDES", "天" * 9500), self.MODEL)]:
+            with self.assertRaises(ValueError):
+                hosted.run_pipeline(request, variant=STAGED, model=model, confirm=approve)
+        approve.assert_not_called()
+        post.assert_not_called()
+
+    @patch("backronym.hosted.post_completion")
+    def test_direct_request_keeps_existing_serialization(self, post):
+        post.return_value = self.provider({"question": "", "reviews": []})
+        hosted.run_pipeline(REQUEST, variant=DIRECT, model=self.MODEL, confirm=lambda stage, body: True)
+        post.assert_called_once_with(hosted.preview(REQUEST, model=self.MODEL).encode())

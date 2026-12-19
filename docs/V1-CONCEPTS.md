@@ -41,6 +41,12 @@ def respond(task):
 print(run(project, variant=STAGED, respond=respond)["suggestions"])
 ```
 
+### Optional OpenRouter provider
+
+`backronym.hosted.run_pipeline(project, model=model_id, variant=STAGED, confirm=confirm)` uses the caller’s existing OpenRouter account. Supply a supported model ID and a confirmation function taking the stage name and exact request body. Review each body privately. Return the Boolean `True` only for the request a user has authorized. Each approved stage sends its own request and may incur a charge. The original single-request command remains available. The stage runner accepts a new project, its target and its spelling limit. Prior names and phrase constraints stay in the existing single-request workflow.
+
+With `STAGED`, the first request sends the brief alone. The second includes it with the target, spelling settings and terms. The third includes it with numbered valid names when any survive. A cancellation, later size limit or malformed reply can stop an attempt after earlier charges. The runner never retries. To test a provider integration privately, use the simulated responses in [the tests](../tests/test_pipeline.py).
+
 ## Replay a project without an account
 
 Run from the repository root with the package installed. The [trial tool](../tools/concept_trial.py) takes one JSON record on standard input. It prints either a prompt and its reply schema or a completed result. It never sends a request, loads a model, records a file or retries a failure.

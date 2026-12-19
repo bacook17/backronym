@@ -131,8 +131,6 @@ def build_payload(
     request: Request, model: str, original: str | None = None, *, previous: Sequence[str] = (),
 ) -> str:
     """Validate and serialize the exact UTF-8 request to preview before sending."""
-    if not isinstance(model, str) or model not in MODELS:
-        raise ValueError("Choose an OpenRouter model from " + ", ".join(MODELS) + ".")
     if not isinstance(request, Request):
         raise ValueError("Provide a BACKRONYM Request.")
     req = validate(request)
@@ -165,16 +163,24 @@ def build_payload(
             "keeping the brief and all constraints."
         )
     content = json.dumps(project, ensure_ascii=False, separators=(",", ":"))
+    messages = [
+        {"role": "system", "content": instructions},
+        {"role": "user", "content": content},
+    ]
+    return _serialize(model, messages, _response_format(original is not None))
+
+
+def _serialize(model: str, messages: list[dict], response_format: dict) -> str:
+    """Use identical limits and provider privacy settings for every stage."""
+    if not isinstance(model, str) or model not in MODELS:
+        raise ValueError("Choose an OpenRouter model from " + ", ".join(MODELS) + ".")
     body = json.dumps({
         "model": model,
         "max_tokens": 4096,
         "stream": False,
         "provider": {"allow_fallbacks": False, "require_parameters": True, "data_collection": "deny"},
-        "messages": [
-            {"role": "system", "content": instructions},
-            {"role": "user", "content": content},
-        ],
-        "response_format": _response_format(original is not None),
+        "messages": messages,
+        "response_format": response_format,
     }, ensure_ascii=False, indent=2)
     if len(body.encode("utf-8")) > 32_000:
         raise ValueError("Shorten your project description to fit the 32,000-byte request limit.")

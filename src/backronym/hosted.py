@@ -4,7 +4,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import replace
 import re
 
-from ._payload import build_payload, previous_titles
+from ._payload import _serialize, build_payload, previous_titles
 from ._replay import replay
 from ._transport import HostedError, post_completion
 from .align import align
@@ -76,3 +76,34 @@ def run(
         relaxed["counts"] = result["counts"]
         return relaxed
     return result
+
+
+def run_pipeline(
+    request: Request, *, model: str, variant: str, confirm: Callable[[str, str], bool],
+) -> dict:
+    """Run one creation attempt with explicit approval of each exact OpenRouter request.
+
+    confirm receives the stage name and the complete serialized payload before each
+    potential charge. A refusal stops future work. The single-request run() and its
+    review, previous-title and local recheck behavior are unchanged.
+    """
+    from . import pipeline
+
+    # Drafting uses this base request even when expansion comes first. Reject
+    # impossible input before paying for any vocabulary. Check the added terms
+    # and the eventual names against the byte limit when they become available.
+    build_payload(request, model)
+
+    def respond(task: dict) -> dict:
+        response_format = {
+            "type": "json_schema",
+            "json_schema": {"name": "backronym", "strict": True, "schema": task["schema"]},
+        }
+        body = _serialize(model, task["messages"], response_format)
+        if confirm(task["stage"], body) is not True:
+            raise HostedError("Cancelled before sending this stage. Earlier requests may be billed.")
+        return _completion(post_completion(body.encode("utf-8")))
+
+    result = pipeline.run(request, variant=variant, respond=respond)
+    # Only the experiment needs the unranked pool, which may include rejected names.
+    return {k: v for k, v in result.items() if k not in ("valid", "stage")}
