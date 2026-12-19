@@ -22,7 +22,7 @@ Keep the folder in place. Start a fresh session and try asking the following.
 
 > Use BACKRONYM for TIDES. We track infrared emission from dust in nearby supernovae. Use initials only.
 
-Initials only means every selected letter is an initial. Extra words are fine. Review each suggestion against the science. Requests with required or excluded phrases still use a separate workflow that requires every content initial at zero.
+Initials only means every selected letter is an initial. Extra words are fine. Review each suggestion against the science. Existing-name reviews and requests with required or excluded phrases use a separate workflow that requires every content initial at zero.
 
 Already have a name? Ask for a critique.
 
