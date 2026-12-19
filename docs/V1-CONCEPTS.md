@@ -20,6 +20,27 @@ For example, **T**racking **I**nfrared **D**ust **E**mission in Nearby **S**uper
 
 The comparison of `expanded` with `direct` targets the added vocabulary step. Comparing `staged` with `expanded` changes both the writing task and the evaluator. That comparison cannot tell us how much each change contributed separately.
 
+## Run the stages in Python
+
+The installed [pipeline](../src/backronym/pipeline.py) accepts a callback for each model task. Use a fresh context per task. Pass only the supplied messages and output schema. Return a decoded JSON object. The callback can route tasks to different models. The package performs validation and ranking without consulting a model. An error ends the attempt.
+
+```python
+from backronym import Request
+from backronym.pipeline import STAGED, run
+
+project = Request("FRIDAY", "Fit radio interferometer data in Python using autodiff.")
+# Fixed replies demonstrate the flow without a network request.
+def respond(task):
+    if task["stage"] == "expand":
+        return {"terms": ["radio interferometric data", "autodiff"]}
+    if task["stage"] == "generate":
+        return {"names": ["Fitting Radio Interferometric Data with Autodiff in Python"]}
+    return {"reviews": [{"id": 0, "faithful": True, "precision": 4, "clarity": 4,
+                         "flair": 1, "reason": "Names the method and the data."}]}
+
+print(run(project, variant=STAGED, respond=respond)["suggestions"])
+```
+
 ## Replay a project without an account
 
 Run from the repository root with the package installed. The [trial tool](../tools/concept_trial.py) takes one JSON record on standard input. It prints either a prompt and its reply schema or a completed result. It never sends a request, loads a model, records a file or retries a failure.
