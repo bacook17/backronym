@@ -37,12 +37,21 @@ from tools.staged_models import offline
 
 folder = Path("/path/to/private-models")
 project = Request("TIDES", "Measure infrared emission from dust in nearby supernovae.")
-result = offline(project, base=folder / "base.gguf",
-                 astronomy=folder / "astro.gguf", writer=folder / "generator.gguf")
-print(result["counts"])
-for item in result["suggestions"]:
-    print(item["marked"], item["score"])
+try:
+    result = offline(project, base=folder / "base.gguf",
+                     astronomy=folder / "astro.gguf", writer=folder / "generator.gguf")
+except ValueError as error:
+    print("Attempt failed.", error)
+else:
+    print(result["counts"])
+    for item in result["suggestions"]:
+        print(item["marked"], item["score"])
 ```
+
+This is an experiment. A reply can reach the output limit, including on
+the short example above. In that case `offline` raises a `ValueError`.
+Keep the failed attempt in the results. A completed attempt can also
+return an empty list of suggestions.
 
 The writer in this test gets the full vocabulary and the exact V1 writing
 instructions. The JSON grammar controls the reply structure. It cannot
