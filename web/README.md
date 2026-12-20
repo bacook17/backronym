@@ -8,12 +8,32 @@ python -m http.server 3333 --bind 127.0.0.1 --directory web/public
 
 Use the two links above the form on mobile or desktop. The highlighted link marks the current page. Select **Generate names** and choose a recorded example, or enter an acronym and brief. **Score & improve** has its own form and requires the existing expansion. Clicking the review action on a selected draft transfers the brief and constraints. Open **Advanced options** for required phrases, exclusions and the letter budget.
 
-## One request on your account
+## Use your OpenRouter account
 
 1. Connect OpenRouter in a regular top-level browser tab. Approve the key in the new tab. Review the spending limit and expiration on OpenRouter. The suggested $1 limit and one hour are editable.
-2. Return to the original tab. Choose a model and inspect the request. Only **Send to OpenRouter** sends project text. OpenRouter and its selected provider receive the prompt and may charge your account. Do not share confidential material without permission.
-3. Inspect the model’s explanations and the locally highlighted letters. A model can be wrong about the science. Editing constraints reruns the local checks without another call.
+2. Choose a model in the original tab. Generating a new name uses **up to three billable requests**. Review each preview and open **Exact request** to inspect the full text before sending. OpenRouter and the provider receive that request. Share only material you can disclose.
+3. Check the ranked names, highlighted letters and explanation. A model can be wrong about the science. Editing spelling settings rechecks the assessed suggestions locally for free.
 4. **OpenRouter connected** opens the disconnect control. Disconnecting or reloading forgets the key in this tab. Revoke the key separately in [OpenRouter settings](https://openrouter.ai/settings/keys).
+
+Each send button approves just the step on screen. For a first test, try
+**TIDES** with “We track infrared emission from dust in nearby supernovae.”
+
+| Step | What you send | What happens next |
+| --- | --- | --- |
+| Find terms | Your brief | The model suggests vocabulary. |
+| Draft names | Your brief, target, spelling limit and all suggested terms | The browser checks spelling and removes repeats. It stops here if no name qualifies. |
+| Review names | Your brief and the numbered spelling matches | A fresh request evaluates the science and wording. Your browser ranks the results. |
+
+You can cancel between steps. An earlier send may still cost money.
+Changing the request starts a new attempt. There is no automatic retry.
+Use OpenRouter activity to confirm charges, especially when a cost is
+partial or missing. An interrupted attempt never promotes unreviewed
+drafts to suggestions.
+
+**Score & improve**, **More options** and requests with required or
+excluded phrases still use a single paid request. **Use a different
+assistant** prepares a one-shot prompt you can copy. The page runs
+without the private model files used by the [V2 demo](../docs/V2-DEMO.md).
 
 ## Hosting and maintenance
 
@@ -39,7 +59,7 @@ npm ci --prefix web/tests --ignore-scripts --no-audit --no-fund
 node web/tests/router.cjs
 ```
 
-The tests substitute an in-memory transport and run the callback and main page scripts with separate DOMs. They cover the two forms, example replay, state validation, challenge verification, duplicate sends, cancellation, errors, revisions and disconnect. No provider credentials or paid service are needed.
+The tests simulate the callback and main page in separate tabs. They cover exact previews, each approval, empty results, reported costs, cancellation, late replies and the single-request paths. The [Python comparison](../tests/test_web_stages.py) checks all three previews against the actual bytes sent to a simulated provider. No credentials or paid service are needed.
 
 ### Desktop and mobile browser check
 
@@ -65,7 +85,7 @@ Check **Last request details** to tell a provider failure from an empty response
 
 **Report a problem** opens a preview. Adding the summary is optional and off by default. Opening the draft sends the preview to GitHub. The visitor still needs to choose whether to submit a public issue. Do not paste a private brief, model reply, API key or authorization link. The report includes only fixed status fields, model, timing, numerical usage and counts.
 
-The browser shows up to five matching suggestions in one list. Each scored suggestion combines wording and project fit (60%) with spelling (40%). Select a name for its short explanation. Older recorded examples with no model assessment show spelling only. Broad descriptions can still fit, while invented claims and incomplete assessments stay out of suggestions. When nothing fits, the page can ask one question or offer a free spelling recheck. Another generation requires a new confirmation.
+The browser shows up to five matching suggestions in one list. Each scored suggestion combines wording and project fit (60%) with spelling (40%). Select a name for its short explanation. Older recorded examples with no model assessment show spelling only. Broad descriptions can still fit. The app hides names the reviewer flags as conflicting with the brief and names with incomplete assessments. When nothing fits, check whether the writer returned anything, the spelling check ruled out every draft or the reviewer found no match. A spelling miss removed before review needs a new generation to be considered. Another generation requires new approvals.
 
 ### More options
 

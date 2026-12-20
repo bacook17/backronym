@@ -48,6 +48,7 @@
 </section>
 <section class="card results" id="results"><div class="row"><h2 id="heading">Model drafts</h2><select id="model" aria-label="Recorded model"><option value="astra">GPT-6.3 Astra</option><option value="qwen">Qwen3-1.7B</option></select></div>
 <p id="origin"></p>
+<p class="fine" id="stopped" role="status" hidden></p>
 <div id="guidance" role="status" hidden>
 <p id="explain"></p><p id="question"></p>
 <button id="editBrief">Add detail</button>
@@ -66,7 +67,8 @@
 </main>
 <dialog id="guide"><form method="dialog"><button class="close">Close</button></form>
 <h2>How it works</h2>
-<p>Describe your project and choose a word. The model suggests names. The app checks which letters spell your word, removes duplicates and ranks the strongest options. Select a name to see why it fits. With an OpenRouter result selected, More options uses it as inspiration and asks for fresh wording. Review the previous names before sending another paid request.</p>
+<p>Choose an acronym and describe your project. For a new name, you approve up to three separate OpenRouter requests. The model suggests terms, then drafts names. Your browser checks spelling and removes duplicates. If any names pass, a fresh request reviews them against your brief. The app ranks the matches. Select one to see why it fits.</p>
+<p>Reviewing a name, keeping or excluding phrases, and asking for More options each use one request. More options sends the selected name as inspiration along with other names to avoid repeating. Each request can cost money.</p>
 <h3>How scoring works</h3>
 <p>One score out of 100 combines wording and fit to your project (60%) with spelling (40%). Clean initials score highest. Internal letters and skipped content words lower the score. Skipping connectors like “of” is free. Examples without a model review show spelling alone.</p>
 <p>When generating names, “Initials only” lets you skip words. When reviewing a name or setting phrase constraints, the same setting requires every content word’s initial.</p>
@@ -88,15 +90,21 @@
 <div id="signed" hidden><p>Connected for this tab. Disconnecting or refreshing forgets the key here. To revoke it on OpenRouter, visit <a href="https://openrouter.ai/settings/keys" rel="noopener noreferrer" target="_blank">API keys</a>.</p>
 <button id="disconnect" class="outline">Disconnect</button></div>
 <p id="loginStatus" role="status"></p></dialog>
-<dialog id="send" aria-labelledby="sendTitle">
-<form method="dialog"><button class="close" id="back">Cancel</button></form>
-<h2 id="sendTitle">Review request</h2>
-<p id="requestSummary"></p>
+<dialog id="send" aria-labelledby="step sendTitle">
+<button class="close" id="back">Cancel</button>
+<div class="eyebrow" id="step" aria-live="polite"></div>
+<h2 id="sendTitle" tabindex="-1" aria-describedby="purpose">Review request</h2>
+<div id="sendInfo">
+<p id="purpose"></p>
+<p id="requestSummary" tabindex="0"></p>
 <label>OpenRouter model<select id="provider"><option value="">Choose a model</option></select></label>
 <p class="fine" id="rates"></p>
-<p>OpenRouter will bill your account at the selected <a href="https://openrouter.ai/models" target="_blank" rel="noopener noreferrer">model’s rate</a>. Your project text goes directly to OpenRouter and the provider. Send only material you can share.</p>
-<p class="fine">One request · Up to 4,096 output tokens · No fallback or retries · Providers permitting data collection excluded</p>
-<details><summary>Exact request</summary><pre id="payload"></pre></details>
+<p id="billing"></p>
+<p class="fine">Share only data you can send to OpenRouter and its provider. <a href="https://openrouter.ai/models" target="_blank" rel="noopener noreferrer">Check rates</a></p>
+<details id="exact"><summary>Exact request</summary><pre id="payload" tabindex="0"></pre>
+<p class="fine">Up to 4,096 output tokens · No fallback or retries · Providers permitting data collection excluded</p></details>
+</div>
+<p id="charges" role="status"></p>
 <p id="sendStatus" role="status"></p>
 <button id="copyError" hidden>Copy diagnostics</button> <button id="errorIssue" hidden>Report a problem</button><button class="primary" id="confirm" disabled>Send to OpenRouter</button>
 </dialog>

@@ -2,14 +2,16 @@
 
 ## Browser client
 
-The [standalone web client](../web/README.md) supports direct browser requests to a model the visitor chooses. This is separate from the installed Python app. The private preview uses the same client. No shared account is involved.
+The [standalone web client](../web/README.md) on this branch supports direct browser requests to a model the visitor chooses. It has its own static files and needs no installed Python package or shared account. The hosted preview may be older.
 
 - Sign-in uses [OpenRouter OAuth with PKCE](https://openrouter.ai/docs/use-cases/oauth-pkce). The original tab keeps the random verifier and state in memory. A second tab returns to a dedicated callback, clears the URL query and sends the single-use code and state over a same-origin channel. The original tab validates state and exchanges the code directly with OpenRouter.
 - The spending credential stays in memory. Users can change the suggested spending limit and expiry on OpenRouter. Refreshing the tab forgets the key but does not revoke it. The site host can receive the callback URL with a short-lived code. It does not need the verifier, API key or project text.
-- Users choose a model and preview the exact request. The browser sends one confirmed request directly to OpenRouter. No retries, redirects or provider fallback are allowed. The provider must support the requested parameters and the data collection restriction. This setting does not guarantee confidentiality.
-- The model proposes expansions and supplies judgments using a structured reply. The browser checks spelling and phrases, removes duplicates from the shortlist and combines spelling with ratings only for supported names. Users see up to five matching suggestions, each with one score and a short explanation when selected. A high score does not guarantee scientific correctness.
+- New names use the [same three requests](#preview-the-full-creation-workflow) as staged Python creation. Each send requires approval of the exact request. Keep the selected model throughout the attempt. No retries, redirects or provider fallback are allowed. The provider must support the requested parameters and the data collection restriction. This setting does not guarantee confidentiality.
+- The browser checks spelling and removes duplicates before sending eligible titles for review. The reviewer receives the original brief and numbered names. It cannot substitute a different title. No eligible names means no third charge. The browser combines spelling with the ratings, showing up to five matches with one score and a short explanation each. A high score does not guarantee scientific correctness.
+- The request summary retains the original number of drafts, spelling failures and distinct names. The tab totals reported usage and labels partial or missing cost information. After you cancel, the provider may still charge for requests already sent. Verify in OpenRouter activity.
+- Reviewing a name, using phrase constraints and requesting more options each retain one paid request. Manually copying a prompt to another assistant also uses the one-shot instructions.
 
-**Verification boundary.** The private preview was checked with simulated OAuth and completion responses. The owner tried an earlier version with OpenRouter. The latest prompt still needs a live test. No public rollout is implied.
+**Verification boundary.** We tested the branch with simulated OAuth and completion responses. The owner tried an earlier version with OpenRouter. The new three-request flow still needs a live account test. No deployment or public rollout is implied.
 
 ## Python and command line
 
@@ -31,7 +33,7 @@ The first preview contains only the vocabulary request. The later requests depen
 2. The writer gets the brief, vocabulary, target and spelling limit. Python checks spelling and removes duplicates.
 3. A fresh model request evaluates only the eligible titles and brief. If there are no eligible titles, no third call is made. The app ranks the assessed names locally.
 
-Use `--staged` only for a new project. The existing single-request path below also supports previous names, phrase constraints and reviewing an original. The standalone website still uses one request.
+Use `--staged` only for a new project. The existing single-request path below also supports previous names, phrase constraints and reviewing an original.
 
 ### Try a free preview
 

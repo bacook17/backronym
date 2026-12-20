@@ -6,7 +6,7 @@ This development experiment asks whether an astronomer gets a better shortlist i
 
 Use `staged` for new-name comparisons. In the matched development comparison it met the preselected five-percentage-point tolerance for finding a suggestion both blinded AI readers would show. The one-shot, two-pass and full workflows finished close together. The result supports the preference for a complete pipeline in a practical tie. It establishes neither a quality gain from the extra calls nor how astronomers will rate the names. Compact suggestions were uncommon and some reviewer decisions disagreed with both readers.
 
-Keep the six steps in order. Specify the project, expand scientific vocabulary, generate names, validate the spelling and remove duplicates, evaluate eligible names, then rank them. A name can skip content words at every spelling setting. Stop after validation if no name qualifies. Keep `direct` and `expanded` for comparisons. The [opt-in command](HOSTED.md#preview-the-full-creation-workflow) can use up to three separately approved requests. The browser remains on its previous workflow pending the product step.
+Keep the six steps in order. Specify the project, expand scientific vocabulary, generate names, validate the spelling and remove duplicates, evaluate eligible names, then rank them. A name can skip content words at every spelling setting. Stop after validation if no name qualifies. Keep `direct` and `expanded` for comparisons. The [opt-in command](HOSTED.md#preview-the-full-creation-workflow) and [browser on this branch](../web/README.md#use-your-openrouter-account) can use up to three separately approved requests.
 
 ## What reaches the writer
 
