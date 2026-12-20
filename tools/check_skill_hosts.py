@@ -94,6 +94,38 @@ class Fixture(BaseHTTPRequestHandler):
         self.send_stream(events)
 
 
+def check_staged(checker, *, cwd, env=None):
+    """Replay all three assistant tasks directly against a packaged checker."""
+    record = dict(target="TIDES", max_internal=0, replies=[])
+
+    def step(stage):
+        run = subprocess.run(
+            [sys.executable, "-ISB", checker], cwd=cwd, env=env, check=True,
+            input=json.dumps(record).encode(), capture_output=True, timeout=20,
+        )
+        task = json.loads(run.stdout)
+        assert task["stage"] == stage
+        return task
+
+    assert step("expand")["fields"] == {}
+    terms = ["infrared emission", "dust", "supernovae", "dust"]
+    record["replies"].append(dict(terms=terms))
+    assert step("generate")["fields"] == dict(
+        target="TIDES", max_internal=0, locks=[], banned=[], optional_vocabulary=terms,
+    )
+    title = "Tracking Infrared Dust Emission from Supernovae"
+    record["replies"].append(dict(names=["Wrong start", title, title.lower()]))
+    assert step("evaluate")["fields"] == dict(names=[dict(id=0, phrase=title)])
+    record["replies"].append(dict(reviews=[
+        dict(id=0, faithful=True, precision=4, clarity=4, flair=1, reason="Clear."),
+    ]))
+    assert step("done") == dict(
+        stage="done", counts=dict(returned=3, passed=2, distinct=1, ranked=1, shown=1),
+        suggestions=[dict(phrase=title, marked="[T]racking [I]nfrared [D]ust [E]mission from [S]upernovae",
+                          score=94, reason="Clear.")],
+    )
+
+
 def check(root, server, host):
     binary = shutil.which(host)
     if not binary:
@@ -134,6 +166,11 @@ def check(root, server, host):
     name = "backronym@backronym-local"
     plugin("marketplace", "add", market)
     plugin("install" if host == "claude" else "add", name)
+    profile = root / ("home/.claude" if host == "claude" else "codex-home")
+    skill, = profile.glob("plugins/cache/backronym-local/backronym/*/skills/backronym/SKILL.md")
+    assert skill.read_bytes() == Path("skills/backronym/SKILL.md").read_bytes()
+    check_staged(skill.parent / "scripts/check", cwd=root / "run", env=env)
+    print("Installed checker replayed staged TIDES creation and scored the one distinct valid name 94.")
     if host == "claude":
         assert name in plugin("list")
         for prefix in ("", "/backronym:backronym "):
@@ -144,7 +181,7 @@ def check(root, server, host):
             print(f"{prefix.strip() or 'plain'} advertised={advertised} loaded={loaded}")
             assert advertised and argument and loaded == bool(prefix)
     else:
-        check_codex(root, server, flags, run)
+        check_codex(root, server, flags, run, skill)
     plugin("uninstall" if host == "claude" else "remove", name)
     plugin("marketplace", "remove", "backronym-local")
     assert name not in plugin("list")
@@ -160,9 +197,7 @@ def codex_flags(binary, port):
             "-c", 'model_provider="fixture"', "-c", provider]
 
 
-def check_codex(root, server, flags, run):
-    skill, = (root / "codex-home").glob("plugins/cache/backronym-local/backronym/*/skills/backronym/SKILL.md")
-    assert skill.read_bytes() == Path("skills/backronym/SKILL.md").read_bytes()
+def check_codex(root, server, flags, run, skill):
     review = json.loads(Path("examples/review.json").read_text())
     creation = dict(target="MAP", max_internal=0, proposals=[
         dict(phrase="Measuring Small Asteroid Periods", precision=4, clarity=4, flair=1),

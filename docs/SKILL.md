@@ -1,6 +1,6 @@
 # Try the BACKRONYM Skill locally
 
-Use the assistant you already have in Codex or Claude Code. No BACKRONYM account, API key or model download is needed. Your host's usual charges and privacy settings still apply. A local checker cannot make a conversation with a hosted model private.
+Use the assistant you already have in Codex or Claude Code. The default workflow needs no BACKRONYM account, API key or model download. Your host's usual charges and privacy settings still apply. A local checker cannot make a conversation with a hosted model private.
 
 ## Install from a checkout
 
@@ -12,7 +12,7 @@ From the repository root in a POSIX shell, use Python 3.10 or newer.
 python3 tools/build_skill.py dist/assistant
 ```
 
-The builder prints the absolute path. Keep the output directory in place while you use the plugin. It must be a new directory to avoid overwriting existing files. No pip installation is necessary.
+The builder prints the absolute path. Keep the output directory in place while you use the plugin. It must be a new directory to avoid overwriting existing files. No pip installation is necessary for the default workflow.
 
 ### Codex
 
@@ -40,7 +40,7 @@ For standard naming, the [Skill](../skills/backronym/SKILL.md) uses the [same cr
 
 The assistant keeps the brief outside the checker. The local JSON includes vocabulary, drafts and model assessments as they become available. Treat these as private project data too. The checker never contacts a model. Fresh contexts depend on host permissions and capabilities. A same-conversation review has seen the earlier work.
 
-The [V2 local astronomy reviewer](V2-CREATION.md) runs separately through the Python package. The Skill uses your assistant for scientific judgments and bundles no model or inference runtime.
+The plugin bundles no model or inference runtime. You can opt into [local astronomy](#optional-local-astronomy) for a new name if you already have the private adapter.
 
 ## Try it
 
@@ -54,12 +54,49 @@ Type it in the assistant chat, outside your terminal shell.
 
 Follow the command with a space and your brief. For example, try this request.
 
-> I'd like to call a project MAP. We measure the rotation periods of asteroids. Please use initials only.
+> I'd like to call a project TIDES. We track infrared emission from dust in nearby supernovae. Please use initials only.
 
-One possible answer is **M**easuring **A**steroid **P**eriods. An extra
-content word such as *Small* can lower the score without breaking the
-spelling. The assistant needs local execution and Python 3.10 or newer
-to verify the names. The checker receives no project description.
+One possible answer is **T**racking **I**nfrared **D**ust **E**mission from
+**S**upernovae. Adding *Nearby* before *Supernovae* can lower the score
+without breaking the spelling. The assistant needs local execution and
+Python 3.10 or newer to verify the names. The checker receives no project
+description.
+
+### Optional local astronomy
+
+For a new name, you can ask either host to use the [private V2 demo](V2-DEMO.md).
+A local Qwen3 model with the astronomy adapter supplies the vocabulary and
+assesses the valid drafts. **Your connected assistant still writes the names.**
+It sees the brief, the vocabulary and tool output. Its usual charges and
+data handling apply. Use only a brief you may share with that host.
+
+Install the Skill as above. Separately, follow the demo setup for the
+matching BACKRONYM package with the `local-v2` extra. Keep the trusted
+`base.gguf` and `astro.gguf` files in a verified folder outside the plugin
+and repository. Check the setup using your own absolute paths.
+
+```sh
+"/path/to/venv/bin/python" -IB -m backronym.astronomy --bundle "/path/to/bundle" --check
+```
+
+Use the Python interpreter from that installation. The helper needs access
+to installed packages, so omit the bundled checker's `-S` flag. After the
+full Skill command for your host, try the following with those same paths.
+
+> Use local astronomy with Python `/path/to/venv/bin/python` and bundle `/path/to/bundle`. Find a name for TIDES. We track infrared emission from dust in nearby supernovae. Use initials only.
+
+The assistant gives the local helper the actual brief through standard input.
+It uses the returned vocabulary in order, including repetitions, with the
+original brief to draft up to five names once. Python checks spelling and
+removes duplicates. If any names qualify, the local model assesses them
+against the original brief. The same ranking rule applies. An empty list
+ends the attempt. On error the assistant reports the failed step and stops
+without switching models or trying again.
+
+Keep the helper's temporary JSON private and remove it after use. Keep
+manuscripts and credentials out of it. The ordinary `scripts/check`
+command still rejects records containing a project description. Reviews
+and phrase constraints remain separate from this option.
 
 ### Reviews and phrase constraints
 
@@ -87,7 +124,7 @@ replies.
 
 ```sh
 python3 -ISB dist/assistant/plugins/backronym/skills/backronym/scripts/check <<'JSON'
-{"target":"MAP","max_internal":0,"replies":[]}
+{"target":"TIDES","max_internal":0,"replies":[]}
 JSON
 ```
 
@@ -164,6 +201,10 @@ The full commands loaded the complete Skill instructions in the first request.
 Plain prompts and the shorter Codex spelling `$backronym` made the description
 available but did not load the instructions in that request.
 
+On 20 December 2026 both CLIs passed the explicit activation check with
+`0.1.0-dev.3` in fresh Linux profiles. The installed checker in each
+profile also replayed the staged TIDES example with fixed replies.
+
 To reproduce this from the checkout, use a Linux machine with user and network
 namespaces enabled, `unshare`, `ip`, Python 3.10+ and the desired CLI on PATH.
 Run the corresponding line below. Each creates a temporary network with only
@@ -175,15 +216,18 @@ unshare --user --map-root-user --net sh -ec 'ip link set dev lo up && python3 -I
 ```
 
 [The test](../tools/check_skill_hosts.py) installs and removes the plugin in
-a disposable profile. A local server checks the instructions sent by each
-CLI and returns scripted replies. In Codex the server also exercises the
-installed checker with a saved MAP `proposals` batch and two legacy reviews.
-The host test does not exercise staged creation. With
-[the saved LENS ratings](../examples/review.json)
+a disposable profile. It runs the checker directly from each host's installed
+copy with fixed replies for all three TIDES tasks. It checks that the writer
+gets the complete term list, that only one distinct spelling reaches review
+and that the final score is 94.
+
+A local server checks instruction loading in both hosts and returns scripted
+replies. In Codex it also directs the CLI to run a saved MAP `proposals` batch
+and two legacy reviews. With [the saved LENS ratings](../examples/review.json)
 the original stayed unscored and the alternatives scored 94 and 76. Requiring
 “Noisy Shapes” excluded the 76-point alternative containing “Noisy Sources”.
-The Claude Code test checks instruction loading only. Neither test measures
-automatic Skill selection, autonomous use of the checker or naming quality.
+These checks use no local model or live provider. They do not test autonomous
+checker use, automatic Skill selection or the quality of generated names.
 
 ### Could the checker work without a Python installation?
 

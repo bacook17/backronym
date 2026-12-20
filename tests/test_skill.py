@@ -10,6 +10,7 @@ import unittest
 from backronym import Request, generate
 from backronym.creation import create
 from backronym.pipeline import STAGED, advance
+from tools.check_skill_hosts import check_staged
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -52,7 +53,7 @@ class SkillTests(unittest.TestCase):
             self.assertEqual(entry["name"], plugin["name"])
             self.assertEqual(plugin["license"], "MIT")
         self.assertEqual((self.plugin / "LICENSE").read_bytes(), (ROOT / "LICENSE").read_bytes())
-        self.assertTrue((self.plugin / "README.md").is_file())
+        self.assertEqual((self.plugin / "README.md").read_bytes(), (ROOT / "skills/README.md").read_bytes())
         icon = (self.plugin / ".claude-plugin/icon.png").read_bytes()
         self.assertEqual(icon, (ROOT / "skills/backronym.png").read_bytes())
         self.assertTrue(icon.startswith(b"\x89PNG\r\n\x1a\n"))
@@ -67,6 +68,17 @@ class SkillTests(unittest.TestCase):
         self.assertEqual({p.name for p in package.iterdir()}, {"__init__.py", *modules})
         for module in modules:
             self.assertEqual((package / module).read_bytes(), (ROOT / "src/backronym" / module).read_bytes())
+        # Keep private models, inference code and setup hooks out of both plugins.
+        expected = {
+            ".claude-plugin/icon.png", ".claude-plugin/plugin.json", ".codex-plugin/plugin.json",
+            "LICENSE", "README.md", "skills/backronym/SKILL.md", "skills/backronym/scripts/check/__main__.py",
+        }
+        expected.update(f"skills/backronym/scripts/check/backronym/{name}" for name in modules | {"__init__.py"})
+        self.assertEqual({p.relative_to(self.plugin).as_posix() for p in self.plugin.rglob("*") if p.is_file()},
+                         expected)
+
+    def test_host_replay_runs_without_a_model_or_installed_package(self):
+        check_staged(self.checker, cwd=self.folder)
 
     @unittest.skipUnless(sys.version_info >= (3, 11), "tomllib requires Python 3.11")
     def test_plugin_versions_match_the_python_build(self):
@@ -272,7 +284,7 @@ class SkillTests(unittest.TestCase):
         instructions = (self.skill / "SKILL.md").read_text(encoding="utf-8")
         blocks = [part.split("```", 1)[0] for part in instructions.split("```json")[1:]]
         self.assertNotIn('"proposals"', instructions)
-        example, = [json.loads(block) for block in blocks if '"replies"' in block]
+        example, = [json.loads(block) for block in blocks if '"replies"' in block and '"description"' not in block]
         run = self.check_batch(example)
         self.assertEqual(run.returncode, 0, run.stderr)
         task = json.loads(run.stdout)
@@ -286,6 +298,29 @@ class SkillTests(unittest.TestCase):
         self.assertEqual(task["stage"], "generate")
         self.assertEqual(task["fields"]["optional_vocabulary"], terms)
         self.assertEqual(task["schema"]["properties"]["names"]["maxItems"], 5)
+
+    def test_private_astronomy_record_cannot_go_to_the_bundled_checker(self):
+        instructions = (self.skill / "SKILL.md").read_text(encoding="utf-8")
+        blocks = [part.split("```", 1)[0] for part in instructions.split("```json")[1:]]
+        record, = [json.loads(block) for block in blocks if '"description"' in block]
+        guide = (ROOT / "docs/SKILL.md").read_text(encoding="utf-8")
+        batches = [block.split("\nJSON", 1)[0] for block in guide.split("<<'JSON'\n")[1:]]
+        ordinary, = [json.loads(block) for block in batches if '"replies"' in block]
+        self.assertEqual(ordinary, dict(target="TIDES", max_internal=0, replies=[]))
+        self.assertEqual(record, dict(ordinary, description=record["description"]))
+        self.assertIn(record["description"], guide)
+        check, = [line for line in instructions.splitlines() if "-IB -m backronym.astronomy --bundle" in line
+                  and line.endswith(" --check")]
+        self.assertIn(check, guide)
+        self.assertIn(check.removesuffix(" --check") + " < project.json", instructions)
+        self.assertNotIn("-ISB -m backronym.astronomy", instructions)
+        title = "Tracking Infrared Dust Emission from Supernovae"
+        for replies in ([], [{"terms": ["dust"]}, {"names": [title]}]):
+            proc = self.check_batch(dict(record, replies=replies))
+            self.assertEqual(proc.returncode, 2, proc.stderr)
+            self.assertEqual(proc.stdout, b"")
+            self.assertNotIn(record["description"].encode(), proc.stderr)
+            self.assertNotIn(b"Traceback", proc.stderr)
 
     def test_saved_proposals_example_in_checker_guide(self):
         guide = (ROOT / "docs/SKILL.md").read_text(encoding="utf-8")

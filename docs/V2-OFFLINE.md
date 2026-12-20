@@ -2,9 +2,15 @@
 
 Prepare the Python software on a connected computer and move it to a
 computer that can stay offline. You can check the installation before
-adding any model files. The same software supports two commands.
+adding any model files. The current [V2 demo](V2-DEMO.md) uses
+`python -IB -m backronym.astronomy`. Its usual writing step needs a
+connected assistant. Use `--offline` for the experimental local writer.
 
-- **Trained writer and astronomy reviewer** · Use `python -m backronym.creator`
+- **Six-stage local experiment** · Supply the current private astronomy
+  adapter, focused writer, tokenizer and exact base. See the
+  [file list and input format](V2-DEMO.md#fully-offline-experiment).
+
+- **Earlier trained writer and astronomy reviewer** · Use `python -m backronym.creator`
   with a trusted [four-file bundle](V2-CREATION.md#run-entirely-offline).
   The trained adapters are still private.
 - **Plain model** · Use `backronym` with one local GGUF. This is the
@@ -53,7 +59,7 @@ file separately with the adapters and tokenizer.
 Run these commands from a clean, trusted `v2` checkout with pip, wheel
 and setuptools 77.0.3 or newer. They build BACKRONYM and stage six
 dependencies, each pinned by version and SHA-256. The extra index supplies
-the prebuilt CPU runtime. The `local-v2` extra in BACKRONYM 0.1.0.dev2
+the prebuilt CPU runtime. The `local-v2` extra in BACKRONYM 0.1.0.dev3
 also supports the plain model.
 
 ```sh
@@ -104,16 +110,39 @@ that list and uses only the local files.
   .venv/bin/python -I -m pip --isolated install --no-index --find-links=. \
     --only-binary=:all: --require-hashes -r install.txt
   .venv/bin/python -I -m pip --isolated check
-  .venv/bin/python -I -c 'import backronym.local_creation, llama_cpp, numpy'
-  .venv/bin/python -I -m backronym.creator --help
+  .venv/bin/python -IB -c 'import backronym.astronomy, llama_cpp, numpy'
+  .venv/bin/python -IB -m backronym.astronomy --help
 )
 ```
 
-The help text should list `--local DIR`. The import check loads the CPU
+The help text should list `--bundle` and `--offline`. The import check loads the CPU
 runtime without reading any weights. If a check fails, stop and verify the
 transfer, Python version and platform. Use a fresh directory for each try.
 
-### Use the trained writer
+### Use the six-stage workflow
+
+Verify the two local astronomy files before asking your assistant to
+write names. Add `--offline` to the check if you also have the current
+writer and tokenizer. Either check runs without a connection.
+
+```sh
+.venv/bin/python -IB -m backronym.astronomy --bundle /path/to/bundle --check
+```
+
+Use the [Skill](SKILL.md#optional-local-astronomy) with an approved brief
+for the connected version. For an entirely offline attempt with all four
+files, try this from the installation directory.
+
+```sh
+.venv/bin/python -IB -m backronym.astronomy --bundle /path/to/bundle --offline <<'JSON'
+{"target":"TIDES","description":"We track infrared emission from dust in nearby supernovae.","max_internal":0}
+JSON
+```
+
+The writer may take several minutes or produce an empty shortlist. It
+never switches to an external model. Avoid sensitive text in shell history.
+
+### Use the earlier trained writer
 
 Supply the directory containing the verified base model, both adapters
 and one vocabulary. A request can finish with no qualifying names. Missing
