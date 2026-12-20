@@ -175,10 +175,71 @@ support before assessment, so restoring those assessments could not raise
 the agreed count. Excluding those ten projects gives five successes out of
 90 with focused terms and four with the original terms.
 
-The writer originally trained on long abstracts without these vocabulary
-lists. The next test gives a copy of that writer practice on shorter
-excerpts with focused terms, then compares both versions on the same
-projects. Keep its results separate from the comparisons above.
+## Did practice with vocabulary help?
+
+The original writer trained on long abstracts without term lists. A copy
+of it practiced on shorter excerpts paired with the kind of vocabulary it
+sees in the focused test. This gave little evidence of a gain in writing
+quality. We stopped after the planned single training pass and comparison.
+
+The training pool contained 123 short excerpts from previously credited
+training sources. The astronomy model returned lists that passed format
+and input checks for 112
+(111 CC BY 4.0, one CC0). We kept all 286 associated pairs of acronyms
+and names, drawn from 125 distinct training names. Of the 286, only six
+used eight letters. These were automatically matched examples of uncertain
+quality. Selecting excerpts that
+shared words with an existing name made the task easier. No development
+brief or reader judgment went into the fit. Seven acronym words also occur
+among the 1,000 development targets. No draft from either writer appeared
+in full in these 125 training names or 112 excerpts.
+
+We continued the [writing adapter](V2-WRITER.md) for 112 CPU updates.
+The rank-eight query and value adapters on the last four layers had
+229,376 trainable parameters. We used a fresh AdamW optimizer, 12 warmup
+steps, a peak learning rate of 0.00004 and cosine decay. Only the name
+and stop token contributed to the loss. Both adapters loaded in a fresh
+offline process. This experiment cannot separate the effects of shorter
+briefs, vocabulary and repeat exposure to the same answers.
+
+On the same 100 development projects, both spelling-guided writers
+received the same 98 complete lists. Two failed expansions remained
+failures. We kept the six search paths, limit of three drafts, spelling
+rules, separate astronomy reviewer and ranking fixed. An identical review
+request on the same project retained its original answer or failure.
+Two new Codex readers per group judged shuffled valid drafts from both
+writers, including rejected names. Each count below is a count of projects.
+
+| Targets | Writer | Valid draft | Agreed before review | Agreed after review | Agreed first choice | Agreed in ≤8 words | Empty |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 5–8 letters (61) | Previous | 56 | 10 | 6 | 3 | 5 | 17 |
+| 5–8 letters (61) | Updated | 57 | 9 | 9 | 4 | 7 | 13 |
+| 6–8 letters (37) | Previous | 34 | 3 | 2 | 1 | 1 | 10 |
+| 6–8 letters (37) | Updated | 35 | 3 | 3 | 1 | 1 | 8 |
+| All 100 | Previous | 95 | 18 | 11 | 7 | 10 | 30 |
+| All 100 | Updated | 96 | 14 | 13 | 7 | 11 | 20 |
+
+For five to eight letters, the update gained three projects and lost none
+after review (+4.9 percentage points, 95% paired interval 0 to +11.5).
+Only one gain remained when we excluded the same five projects with
+interrupted reviews from both sides (six versus seven of 56). Both writers
+scored zero on the 14 six-letter and nine eight-letter targets. All three
+successes among longer targets in the table used seven letters. No agreed
+result depended on repeating the acronym or spelling it with isolated letters.
+
+Across all 100, four gains and two losses gave +2 points (−3 to +7).
+Excluding the ten interrupted projects gave 11 of 90 on both sides.
+Intervals resample whole paired projects. Of 285 and 288 valid drafts
+respectively, 173 and 202 reached the display. Incomplete assessments
+affected 23 and 14 projects. At least one reader flagged a scientific
+problem in a displayed name on 32 and 36 projects respectively.
+
+The same unchanged suggestions earned agreement on six of the 61
+five-to-eight-letter projects in this reading and three previously.
+That variation alone matches the apparent gain after training. The updated
+writer also had **fewer** projects with an agreed draft before review.
+Keep the fully local writer experimental. The combination to check for a
+demo is the original local astronomy model with a connected Codex writer.
 
 ## Reproduction and limits
 
@@ -200,5 +261,5 @@ transport it also checked the 2,950 individual request previews for the
 all-Codex reference. No provider received a brief during these checks.
 
 The raw texts, model files, individual judgments and traces remain private.
-The twelve final projects remain sealed. These comparisons changed no
-weights and used no paid model calls.
+The twelve final projects remain sealed. Only the targeted practice run
+changed weights in these comparisons. There were no paid model calls.
