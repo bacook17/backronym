@@ -85,7 +85,15 @@ summary{cursor:pointer;font-size:.92rem;font-weight:600;color:var(--accent)}
 #authorize{text-align:center;display:block}
 #authorize[hidden]{display:none}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.82rem;line-height:1.5;max-height:14rem;overflow:auto;background:#08091f;padding:13px}
-#requestSummary{white-space:pre-wrap;overflow-wrap:anywhere;font-weight:500;color:#f7f4ff}
+#requestSummary{white-space:pre-wrap;overflow-wrap:anywhere;background:#09091f;border-left:2px solid var(--accent);font-size:.91rem;padding:10px 12px;max-height:min(20dvh,10rem);overflow:auto}
+#sendTitle{line-height:1.25}
+#step:not(:empty){margin-bottom:6px}
+#send p:empty{display:none}
+#send .fine{color:var(--muted)}
+#billing,#purpose{font-size:.93rem}
+#charges{font-size:.91rem;color:var(--accent)}
+#stopped{margin-top:10px;color:var(--pink)}
+#charges,#stopped,#origin{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 button:disabled{cursor:default;opacity:.55}
 #sendStatus,#loginStatus{color:var(--pink);font-weight:600}
 #send,#login{width:min(92vw,550px)}
@@ -94,9 +102,9 @@ button:disabled{cursor:default;opacity:.55}
 #original{font-weight:500}
 #detail{overflow-wrap:anywhere}
 
-#word{max-width:85%}
+#word{max-width:85%;scroll-margin-top:4.75rem}
 #tryExample{margin-top:14px}
-.sky strong{color:#85eeff}
+.sky strong{color:#85eeff;text-decoration:underline;text-underline-offset:.13em}
 @media(min-width:1600px){header img{max-width:1680px;mask-composite:intersect;mask-image:linear-gradient(transparent,black 8%,black 78%,transparent),linear-gradient(90deg,transparent,black 10%,black 90%,transparent)}}
 
 #briefTip,#guidance{margin-top:10px;color:#dedbf5;font-size:.9rem}
@@ -135,7 +143,7 @@ button:disabled{cursor:default;opacity:.55}
   .mode a{font-size:.9rem;gap:7px;padding:9px 2px}
   .mode a span{font-size:.76rem}
   .mode svg{width:17px}
-  .card{padding:16px}
+  .card,#send{padding:16px}
   .row{flex-wrap:wrap;gap:6px}
   h2{font-size:1.06rem}
   #expansion{font-size:1.18rem}
@@ -148,4 +156,10 @@ button:disabled{cursor:default;opacity:.55}
   .mode a{font-size:.84rem;text-align:center}
   #case{max-width:141px}
   #how{gap:4px}
+}
+@media(max-height:760px){
+  #send{max-height:95dvh;padding:14px}
+  #send p,#send label,#send #exact,#confirm{margin-top:8px}
+  #send #exact{padding-top:8px}
+  #requestSummary{max-height:15dvh;padding:8px}
 }

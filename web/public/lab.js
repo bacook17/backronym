@@ -34,19 +34,25 @@ function scoreLabel(item){
 let base=null, imported=null, selected=null, active='';
 // Only the current project in this tab can contribute to a follow-up.
 let earlier=[], visible=[], moreRequest=false;
-let reviewing=false, live='', busy=false, preview=null;
+let reviewing=false, live='', attempt=null;
 function currentOriginal(){
   return reviewing ? $('original').value.trim().replace(/\s+/g,' ') : '';
 }
 function showHelp(r,rows,ranked,manual){
   $('briefTip').hidden=!r.description||r.description.split(/\s+/).length>=7;
   $('relax').hidden=true;
+  $('relax').onclick=null;
   $('guidance').hidden=!!ranked.length||(!rows.length&&!imported);
   if($('guidance').hidden)return;
   const question=imported?.question||'';
+  const drafts=imported?.drafts;
   let message='';
   if(!question){
-    if(rows.length&&rows.every(d=>d.problems.length))message='Try a different spelling limit or change a phrase in Advanced options.';
+    if(drafts&&!drafts.returned)message='The writer returned no names. Add a detail about your project or try a different acronym.';
+    else if(drafts&&!drafts.passed)message='No draft passed the spelling check, so the review was skipped. Change the acronym or spelling limit and generate again.';
+    else if(rows.length&&rows.every(d=>d.problems.length))message='Try a different spelling limit or change a phrase in Advanced options.';
+    else if(drafts&&rows.some(d=>d.incomplete||d.faithful===null))message='No match received a complete, favorable review. Check the request details.';
+    else if(drafts&&rows.every(d=>!d.faithful))message='The reviewer found no names that fit your brief. Clarify what you measure or build and how.';
     else if(imported?.issues?.length)message='The model sent an incomplete reply. Check the request details.';
     else message=manual?'No stronger revision came through. What should the name emphasize?':'What are you measuring or building, and how?';
   }
@@ -72,6 +78,10 @@ function showHelp(r,rows,ranked,manual){
 }
 function render(){
   const r=request(), original=currentOriginal();
+  const hint=!reviewing&&isStagedCreation(r)
+    ? 'Up to 3 paid OpenRouter requests. You approve each one.'
+    : 'One paid OpenRouter request, with your approval.';
+  if($('notice').textContent!==hint)text('notice',hint);
   const using=!!base&&!imported, src=$('model').value;
   const raw=using?base[src].map(phrase=>({phrase})):imported?.reviews||[];
   $('model').hidden=!using;
@@ -159,9 +169,10 @@ function resetEarlier(){
   earlier=[];moreRequest=false;$('historyPanel').open=false;
 }
 function load(c){
+  if(attempt)closePreview();
   resetEarlier();
   live='';$('advanced').open=false;
-  text('report','');$('diagnostics').hidden=true;$('diagnostics').open=false;
+  showReport('');$('diagnostics').open=false;
   base=c;imported=c?.assessment||null;selected=null;
   $('case').value=c?.target||'';
   $('model').value='astra';
@@ -175,17 +186,16 @@ const sessions = new Map();
 let started=false, transfer=null;
 const fieldIds=['brief','target','locks','banned','budget','original','case','model'];
 function route(){
-  if(busy)return;
+  if($('send').open||attempt)closePreview();
   const next=location.hash==='#review';
   if(started&&next===reviewing)return;
   if(started){
     const fields=Object.fromEntries(fieldIds.map(id=>[id,$(id).value]));
-    sessions.set(reviewing,{fields,base,imported,live,selected,earlier,report:$('report').textContent});
+    sessions.set(reviewing,{fields,base,imported,live,selected,earlier,report:$('report').textContent,stopped:$('stopped').textContent});
   }
   started=true;
   reviewing=next;
-  for(let id of ['bridge','login','send'])if($(id).open)$(id).close();
-  preview=null;
+  for(let id of ['bridge','login'])if($(id).open)$(id).close();
   $('generate').setAttribute('aria-current',reviewing?'false':'page');
   $('revise').setAttribute('aria-current',reviewing?'page':'false');
   $('originalRow').hidden=!reviewing;
@@ -204,7 +214,7 @@ function route(){
     const saved=sessions.get(reviewing);
     for(let [id,value] of Object.entries(saved.fields))$(id).value=value;
     ({base,imported,live,selected,earlier}=saved);
-    showReport(saved.report);
+    showReport(saved.report,saved.stopped);
   }
   render();
 }
@@ -220,6 +230,7 @@ $('new').onclick=()=>{load(null);$('target').focus()};
 $('model').onchange=()=>{selected=null;render()};
 for(let id of ['brief','target','locks','banned','budget','original']){
   $(id).oninput=()=>{
+    if(attempt)requestChanged();
     if(['brief','target','original'].includes(id)){resetEarlier();selected=null}
     if(id==='brief'||id==='target'){base=null;$('case').value=''}
     if(imported&&['brief','target','original'].includes(id)){imported=null;live='';base=null;$('case').value=''}
@@ -244,13 +255,13 @@ $('ask').onclick=()=>{
   })+'\nProject data: '+JSON.stringify({...r,original});
   $('reply').value='';text('error','');$('bridge').showModal()
 };
-function review(item){
+function review(item,staged=false){
   if(typeof item?.phrase!=='string'||!item.phrase.trim()||Array.from(item.phrase).length>256)return null;
   const phrase=item.phrase.trim().replace(/\s+/g,' ');
   const {faithful,precision,clarity,flair}=item;
-  const reason=typeof item.reason==='string'?item.reason.trim().slice(0,500):'';
+  const reason=typeof item.reason==='string'?Array.from(item.reason.trim()).slice(0,500).join(''):'';
   const valid=[precision,clarity,flair].every((v,i)=>Number.isInteger(v)&&v>=0&&v<=(i===2?2:4));
-  if(![true,false,null].includes(faithful)||!reason||(faithful===true&&!valid))
+  if((staged?typeof faithful!=='boolean':![true,false,null].includes(faithful))||!reason||(faithful===true&&!valid))
     return {phrase,faithful:faithful===false?false:null,incomplete:true,reason};
   return {phrase,faithful,precision,clarity,flair,reason};
 }
@@ -270,7 +281,7 @@ for(let i=0;i<125;i++){
   star.setAttribute('fill','white');$('chart').prepend(star)
 }
 
-function readReply(reply,original,fromRouter){
+function readReply(reply,original,fromRouter,staged=false){
   if(!Array.isArray(reply?.reviews)||reply.reviews.length>50)throw Error();
   const issues=[];
   let draft=null;
@@ -285,7 +296,7 @@ function readReply(reply,original,fromRouter){
       draft.reason=draft.faithful===false?'Reviewer flagged a conflict with the brief.':'The model did not fully assess this name.';
     }
   }
-  const reviews=reply.reviews.map(review).filter(Boolean);
+  const reviews=reply.reviews.map(item=>review(item,staged)).filter(Boolean);
   const unreadable=reply.reviews.length-reviews.length;
   const incomplete=reviews.filter(d=>d.incomplete).length;
   if(unreadable)issues.push('Unreadable titles skipped: '+unreadable+'.');
@@ -297,8 +308,10 @@ $('editBrief').onclick=()=>{
   $('brief').focus();
   $('brief').setSelectionRange($('brief').value.length,$('brief').value.length);
 };
-function showReport(report){
+function showReport(report,stopped=''){
   text('report',report||'');
+  text('stopped',stopped);
+  $('stopped').hidden=!stopped;
   $('diagnostics').hidden=!report;
   if(report)$('results').hidden=false;
 }
@@ -325,13 +338,17 @@ for(const id of ['problem','reportIssue','errorIssue'])$(id).onclick=()=>{
   $('issue').showModal();
 };
 function project(includeEarlier=moreRequest){
-  const r=request(),original=currentOriginal();
   function problem(id,message){
     if(['locks','banned'].includes(id))$('advanced').open=true;
     const el=$(id);
     el.setCustomValidity(message);el.reportValidity();el.setCustomValidity('');
     return null;
   }
+  // Check raw controls before trim() or whitespace folding can remove them.
+  for(const id of ['target','brief','locks','banned',...(reviewing?['original']:[])]){
+    if(router.unsafe($(id).value))return problem(id,'Remove control or direction characters and invalid text.');
+  }
+  const r=request(),original=currentOriginal();
   if(!/^[a-zA-Z]{2,16}$/.test($('target').value.trim()))return problem('target','Use 2–16 letters A–Z.');
   if(!r.description)return problem('brief','Describe your project first.');
   if(reviewing&&!original)return problem('original','Enter the name you want to improve.');
@@ -350,7 +367,6 @@ function project(includeEarlier=moreRequest){
 function accountStatus(){
   const ready=router.connected();
   text('account',ready?'OpenRouter connected':'Connect OpenRouter');
-  text('notice',ready?'You’ll review the request before sending.':'Connect your OpenRouter account to run a model.');
 }
 async function login(proceed){
   const ready=router.connected();
@@ -362,6 +378,7 @@ async function login(proceed){
   if(ready)return;
   try{
     const href=await router.prepare(error=>{
+      if(!$('login').open)return;
       if(error){text('loginStatus',error);$('authorize').hidden=true;return}
       accountStatus();
       $('login').close();
@@ -378,95 +395,254 @@ $('authorize').onclick=()=>{
 };
 $('login').onclose=()=>{router.cancelAuth();$('authorize').removeAttribute('href')};
 $('account').onclick=()=>login(false);
-$('disconnect').onclick=()=>{router.disconnect();accountStatus();$('login').close()};
+$('disconnect').onclick=()=>{closePreview();router.disconnect();accountStatus();$('login').close()};
 for(const [id,label] of router.models)$('provider').add(new Option(label,id));
+const steps={
+  expand:['Find terms','The model gets only your brief to suggest vocabulary.'],
+  generate:['Draft names','The writer gets your acronym, spelling limit, brief and terms.'],
+  evaluate:['Review names','A fresh request checks each distinct spelling match against your brief.'],
+  direct:['Review request','']
+};
+function outgoing(run,task){
+  const {input}=run;
+  if(task.stage==='expand')return input.description;
+  if(task.stage==='direct')return [input.target,input.description,input.original,$('summary').textContent,
+    input.previous?'Style reference and titles to avoid repeating:\n'+input.previous.join('\n'):''].filter(Boolean).join('\n');
+  const data=JSON.parse(JSON.parse(task.body).messages[1].content);
+  if(task.stage==='generate')return [data.target+' · '+$('budget').selectedOptions[0].textContent,
+    data.optional_vocabulary.join(' · ')||'No terms suggested',data.description].join('\n\n');
+  return [...data.names.map(item=>item.id+' · '+item.phrase),data.description].join('\n\n');
+}
+function showStep(run,task){
+  run.task=task;
+  const number=run.calls.length+1;
+  const [title,purpose]=steps[task.stage];
+  text('step',run.staged?'Step '+number+' of 3':'');
+  text('sendTitle',title);
+  text('purpose',purpose);
+  text('requestSummary',outgoing(run,task));
+  text('billing',run.staged?'You approve each step. OpenRouter may charge for each send, even if you stop.':'OpenRouter may charge for this one request.');
+  text('confirm',run.staged?'Send step '+number+' to OpenRouter':'Send to OpenRouter');
+  text('payload',task.body||'Choose a model to see the full request.');
+  text('sendStatus','');
+  $('payload').scrollTop=$('requestSummary').scrollTop=0;
+  $('confirm').disabled=!task.body;
+  // A delayed response can replace the preview between press and release.
+  // Keep the press with this exact preview. Keyboard and assistive clicks
+  // have no pointer sequence and use a click count of zero.
+  const button=$('confirm');
+  let pressed=false;
+  button.onpointerdown=e=>{pressed=e.isPrimary&&e.button===0&&!button.disabled};
+  button.onpointercancel=()=>{pressed=false};
+  button.onclick=e=>{
+    const allowed=!e?.detail||pressed;
+    pressed=false;
+    if(allowed)return approve(run,task,e);
+  };
+  if(run.calls.length){
+    $('send').scrollTop=0;
+    $('sendTitle').focus({preventScroll:true});
+  }
+}
 function refreshPreview(){
-  $('errorIssue').hidden=$('copyError').hidden=true;preview=null;$('confirm').disabled=true;text('payload','Choose a model to see the full request.');text('sendStatus','');
-  const input=project(), model=$('provider').value;
+  const run=attempt;
+  if(!run||!$('send').open)return;
+  const model=$('provider').value;
+  if(run.calls.length){
+    if(run.model!==model)requestChanged();
+    return;
+  }
+  run.model=model;
   text('rates','');
   if(router.rates.has(model)){
     const [inRate,outRate]=router.rates.get(model);
     text('rates','Listed rates per million tokens on '+router.ratesDate+' · $'+inRate+' input / $'+outRate+' output. Rates can change.');
   }
-  if(!input||!model)return;
   try{
-    const body=router.payload(model,input);
-    preview={body,model,input};
-    text('payload',body);
-    $('confirm').disabled=false;
-  }catch(e){text('sendStatus',router.message(e))}
+    if(!model)showStep(run,{stage:run.staged?'expand':'direct'});
+    else if(run.staged)showStep(run,router.advance(model,run.input,[]));
+    else showStep(run,{stage:'direct',body:router.payload(model,run.input)});
+  }catch(e){
+    stopAttempt(router.message(e),'preview');
+  }
 }
 function openPreview(){
   const input=project();
-  if(!input)return;
-  text('requestSummary',[input.target,input.description,input.original||'', $('summary').textContent,
-    input.previous?'Style reference and titles to avoid repeating:\n'+input.previous.join('\n'):''].filter(Boolean).join('\n'));
-  refreshPreview();
+  if(!input||$('send').open)return;
+  // A native close event from a previous attempt may still be queued.
+  closePreview();
+  attempt={input,hash:location.hash,staged:isStagedCreation(input),calls:[],replies:[]};
+  $('sendInfo').hidden=false;
   $('send').showModal();
+  refreshPreview();
 }
 $('provider').onchange=refreshPreview;
 function startRequest(more){
-  if(busy)return;
+  if($('send').open||$('login').open)return;
   moreRequest=more;
   if(!project())return;
   if(router.connected())openPreview();else login(true);
 }
 $('action').onclick=()=>startRequest(false);
 $('more').onclick=()=>startRequest(true);
-$('send').onclose=()=>{preview=null;text('payload','');text('requestSummary','')};
-$('send').oncancel=e=>{if(busy)e.preventDefault()};
-$('confirm').onclick=async()=>{
-  if(busy||!preview||!$('send').open)return;
-  const {model,body,input}=preview;
-  preview=null;
-  $('confirm').disabled=true;
-  const now=project();
-  if(!now||model!==$('provider').value||JSON.stringify(input)!==JSON.stringify(now)){
-    text('sendStatus','Request changed. Cancel and review it again.');return;
+
+function usage(calls){
+  const totals={};
+  for(const field of ['cost','prompt_tokens','completion_tokens']){
+    const numbers=calls.map(call=>call[field]).filter(n=>Number.isFinite(n)&&n>=0);
+    const sum=numbers.reduce((a,b)=>a+b,0);
+    if(!Number.isFinite(sum))continue;
+    if(numbers.length===calls.length)totals[field]=sum;
+    else if(field==='cost'&&numbers.length)totals.knownCost=sum;
   }
-  const previous=input.previous?.map(name=>visible.find(item=>item.phrase===name));
-  busy=true;
-  $('provider').disabled=$('back').disabled=true;
-  text('sendStatus','Waiting for OpenRouter. Keep this tab open…');
-  const startedAt=Date.now();
-  const trace={version:4,model,task:input.original?'review':'generate',targetLetters:input.target.length,
+  return totals;
+}
+function charges(calls){
+  const {cost,knownCost}=usage(calls);
+  const total=cost??knownCost;
+  if(total===undefined)return 'Cost unavailable';
+  const amount=total>0&&total<1e-12?'under $0.000000000001':
+    '$'+total.toLocaleString('en-US',{minimumFractionDigits:5,maximumFractionDigits:12});
+  return cost===undefined?'Partial cost '+amount+' · Some charges unavailable':'Total '+amount;
+}
+function diagnostics(run,stage,counts={}){
+  const {input,model,calls}=run;
+  const last=calls.at(-1);
+  if(run.pending)last.elapsedMs=Date.now()-run.startedAt;
+  // Only fixed status fields, counts and usage leave the dialog. Never copy a prompt or reply.
+  const trace={version:run.staged?5:4,model,task:input.original?'review':'generate',targetLetters:input.target.length,
     words:input.description.split(/\s+/).length,locks:input.locks.length,bans:input.banned.length,
-    internalLimit:input.max_internal,stage:'authorization'};
-  try{
-    const {reply,cost}=await router.submit(body,trace);
-    imported=readReply(reply,input.original,true);
-    earlier=previous||[];
-    $('historyPanel').open=false;
-    moreRequest=false;
-    if(previous)trace.previous=previous.length;
-    live=model+(Number.isFinite(cost)?' · $'+cost.toFixed(5):'');
-    selected=null;
-    const {rows,matchesOnly,passed,unique}=render();
-    if(previous){
-      trace.repeats=unique.filter(d=>previous.some(p=>backronymFold(p.phrase)===backronymFold(d.phrase))).length;
-      // In review mode keep the original pinned but show the fresh revision.
-      selected=visible[0]?.i??null;
-      render();
-    }
-    Object.assign(trace,{stage:'checked',returned:reply.reviews.length,unreadable:imported.unreadable,
-      incomplete:imported.incomplete,spellingFailures:rows.filter(d=>!d.m).length,
-      phraseFailures:rows.filter(d=>!matches(d.phrase,input.locks,input.banned)).length,
-      passed:passed.length,distinct:unique.length,poorFit:unique.filter(d=>d.faithful!==true&&!d.incomplete).length,
-      ranked:matchesOnly.length,shown:Math.min(matchesOnly.length,5)});
-    $('send').close();
-    $('word').scrollIntoView({block:'center'});
-  }catch(e){
-    $('errorIssue').hidden=$('copyError').hidden=false;
-    text('sendStatus',router.message(e)+' No automatic retry. Check OpenRouter activity before trying again.');
-  }finally{
-    trace.elapsedMs=Date.now()-startedAt;
-    showReport(JSON.stringify(trace,null,2));
-    busy=false;
-    $('provider').disabled=$('back').disabled=false;
-    accountStatus();
-    route();
+    internalLimit:input.max_internal,stage,...counts,...run.drafts};
+  if(run.staged){
+    trace.requests=calls;
+    Object.assign(trace,usage(calls));
+    for(const field of ['http','providerCode','finish'])if(field in last)trace[field]=last[field];
+  }else Object.assign(trace,last,{stage});
+  trace.elapsedMs=calls.reduce((sum,call)=>sum+(call.elapsedMs||0),0);
+  const stopped=stage==='checked'?'':'Stopped after '+calls.length+' request'+(calls.length===1?'':'s')+' · '+charges(calls)+'. Check OpenRouter activity.';
+  showReport(JSON.stringify(trace,null,2),stopped);
+}
+function clearPreview(){
+  const run=attempt;
+  attempt=null;
+  if(run){
+    if(run.pending)router.cancelRequest();
+    run.replies.length=0;
+    run.task=null;
   }
-};
+  $('confirm').disabled=true;
+  $('confirm').hidden=false;
+  $('confirm').onclick=()=>{};
+  $('confirm').onpointerdown=$('confirm').onpointercancel=null;
+  $('provider').disabled=false;
+  $('errorIssue').hidden=$('copyError').hidden=true;
+  $('exact').open=false;
+  for(const id of ['payload','requestSummary','step','purpose','sendStatus','charges'])text(id,'');
+  text('confirm','Send to OpenRouter');
+  text('sendTitle','Review request');
+  text('back','Cancel');
+}
+function closePreview(){
+  if(attempt?.calls.length)diagnostics(attempt,'cancelled');
+  clearPreview();
+  if($('send').open)$('send').close();
+}
+function stopAttempt(message,stage){
+  const calls=attempt.calls;
+  if(calls.length)diagnostics(attempt,stage);
+  clearPreview();
+  $('sendInfo').hidden=$('confirm').hidden=true;
+  text('sendTitle','Request stopped');
+  text('back','Close');
+  text('sendStatus',message);
+  $('sendTitle').focus();
+  if(calls.length){
+    text('charges',charges(calls));
+    $('errorIssue').hidden=$('copyError').hidden=false;
+  }
+}
+function requestChanged(){
+  stopAttempt('Request changed. Close and review it again.','changed');
+}
+$('back').onclick=closePreview;
+$('send').onclose=()=>{if(!$('send').open)closePreview()};
+$('send').oncancel=e=>{e.preventDefault();closePreview()};
+$('confirm').onkeydown=e=>{if(e.repeat&&['Enter',' '].includes(e.key))e.preventDefault()};
+window.addEventListener('pagehide',()=>{
+  closePreview();
+  if($('login').open)$('login').close();
+});
+
+function finish(run,reply){
+  const {input,model,calls}=run;
+  const previous=input.previous?.map(name=>visible.find(item=>item.phrase===name));
+  // Keep only assessed names for later local checks. Rejected writer drafts never enter render().
+  imported=readReply(reply,input.original,true,run.staged);
+  imported.drafts=run.drafts;
+  earlier=previous||[];
+  $('historyPanel').open=false;
+  moreRequest=false;
+  live=model+' · '+charges(calls);
+  selected=null;
+  const {rows,matchesOnly,passed,unique}=render();
+  const counts={returned:reply.reviews.length,unreadable:imported.unreadable,
+    incomplete:imported.incomplete,spellingFailures:rows.filter(d=>!d.m).length,
+    phraseFailures:rows.filter(d=>!matches(d.phrase,input.locks,input.banned)).length,
+    passed:passed.length,distinct:unique.length,poorFit:unique.filter(d=>d.faithful!==true&&!d.incomplete).length,
+    ranked:matchesOnly.length,shown:Math.min(matchesOnly.length,5)};
+  if(previous){
+    counts.previous=previous.length;
+    counts.repeats=unique.filter(d=>previous.some(p=>backronymFold(p.phrase)===backronymFold(d.phrase))).length;
+    // In review mode keep the original pinned but show the fresh revision.
+    selected=visible[0]?.i??null;
+    render();
+  }
+  diagnostics(run,'checked',counts);
+  clearPreview();
+  $('send').close();
+  $('word').scrollIntoView({block:'start'});
+}
+function current(run,task){
+  if(run!==attempt||!$('send').open)return false;
+  if(run.hash!==location.hash||run.model!==$('provider').value||task.body!==$('payload').textContent||
+     !router.connected()||JSON.stringify(run.input)!==JSON.stringify(project())){
+    requestChanged();
+    return false;
+  }
+  return true;
+}
+async function approve(run,task,event){
+  if(event?.detail>1||run.pending||run.task!==task||!task.body||!current(run,task))return;
+  run.pending=true;
+  $('confirm').disabled=$('provider').disabled=true;
+  text('sendStatus','Waiting for OpenRouter. Keep this tab open…');
+  run.startedAt=Date.now();
+  const call={stage:'authorization'};
+  if(run.staged)call.step=task.stage;
+  run.calls.push(call);
+  try{
+    const {reply}=await router.submit(task.body,call);
+    if(!current(run,task))return;
+    call.elapsedMs=Date.now()-run.startedAt;
+    run.pending=false;
+    if(!run.staged)return finish(run,reply);
+    run.replies.push(reply);
+    const next=router.advance(run.model,run.input,run.replies);
+    call.stage='checked';
+    run.drafts=next.counts;
+    if(next.stage==='done')return finish(run,next.reply);
+    text('charges',charges(run.calls));
+    showStep(run,next);
+  }catch(e){
+    if(run!==attempt||!$('send').open)return;
+    if(e instanceof router.PreviewSizeError){
+      call.stage='preview';
+      run.drafts=e.counts;
+    }
+    stopAttempt(router.message(e)+' No automatic retry. Check OpenRouter activity before trying again.',call.stage);
+    accountStatus();
+  }
+}
 window.addEventListener('pageshow',accountStatus);
 route();
 accountStatus();
