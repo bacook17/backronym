@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import Mock, patch
 
-from backronym import Request
+from backronym import Request, _staged_local, _subword
 from backronym.local_creation import writer_prompt
 from backronym.pipeline import EXPANDED, STAGED, advance
 from tools import staged_models as stages
@@ -25,9 +25,9 @@ class StagedGuidedTest(unittest.TestCase):
         self.files = {k: Path(directory.name) / k for k in ("base", "astronomy", "writer", "writer_tokenizer")}
         for path in self.files.values():
             path.touch()
-        self.load = self.patched(stages._subword.Pieces, "load")
-        self.search = self.patched(stages._subword, "generate")
-        self.local = self.patched(stages, "LocalModel")
+        self.load = self.patched(_subword.Pieces, "load")
+        self.search = self.patched(_subword, "generate")
+        self.local = self.patched(_staged_local, "LocalModel")
         self.structured = self.patched(stages, "local_reply")
         self.contexts = []
 
@@ -103,7 +103,9 @@ class StagedGuidedTest(unittest.TestCase):
         self.search.return_value = []
         self.writer()(task)
         expected = Request("TIDES", request.description.strip(), max_internal=None)
-        self.assertEqual(self.search.call_args.args[1:3], (expected, writer_prompt(expected, ("nearby remnants",))))
+        inputs = (expected, writer_prompt(expected, ("nearby remnants",)))
+        self.assertEqual(stages._writer_input(task), inputs)
+        self.assertEqual(self.search.call_args.args[1:3], inputs)
 
     def test_only_unmodified_staged_generation_is_accepted(self):
         writer = self.writer()
