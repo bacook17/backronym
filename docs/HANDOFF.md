@@ -10,7 +10,9 @@
 
 **[Private V2 demo](V2-DEMO.md).** The local astronomy model supplies vocabulary and assesses names. Codex writes the names and needs a connection. On eight new, deliberately plausible projects the two AI readers agreed on a displayed suggestion for each. Only two had a short agreed name. Use the installed `backronym.astronomy` module to run this sequence with a writing callback, hand off a draft to a connected assistant or test the separate offline writer. The earlier `backronym.creator` command follows a different workflow. Keep the final twelve projects sealed.
 
-**Snapshot** · 20 December 2026 · Python prototype `0.1.0.dev2` · [GitHub repository](https://github.com/bacook17/backronym)
+**[Codex and Claude Code](SKILL.md#optional-local-astronomy).** The default Skill still uses the assistant for all three tasks and keeps the brief out of its packaged checker. With an explicit request, a separate installation and a private model folder, the assistant can use the local astronomy helper for terms and assessment. The assistant still sees the brief and writes once. Both installed plugins passed the activation check and replayed fixed TIDES replies. These checks used a simulated provider and no weights.
+
+**Snapshot** · 20 December 2026 · Python prototype `0.1.0.dev3` · [GitHub repository](https://github.com/bacook17/backronym)
 
 **Working expansion** · **B**uilding **A**cronyms from **C**ontext and **K**eywords — **R**everse **O**ptimization of **N**ames for **Y**ou and **M**e
 
@@ -40,13 +42,13 @@ These tests used other prompts, other spelling costs or no explicit vocabulary p
 
 **Testing the website and Python together.** The V2 branch now includes the poster design and [More options](HOSTED.md#more-options-from-a-previous-result). A follow-up can use a favorite as a style guide while keeping the original brief. In the MAP test, both clients filtered a repeat and accepted “Measuring Small Asteroid Rotation Periods” using initials only. The two extra words lowered the score. The [reference prices](../web/README.md#hosting-and-maintenance) were checked on December 17. The replies and sign-in tests were simulated. Live charges and name quality still need a [real account check](V1-CHECKS.md#remaining-verification). The hosted site has not been updated from this branch.
 
-**Private upgrades.** [Check an upgrade](V1-CHECKS.md#verify-a-private-upgrade) before using More options. Earlier Python builds shared a version and pip could leave the older command installed. The current Python build is `0.1.0.dev2` and both Skill plugins are `0.1.0-dev.2`. To install the [experimental offline runtime](V2-CREATION.md), use `.[local-v2]` instead of `.[v2]`. Existing private archives retain their original versions.
+**Private upgrades.** [Check an upgrade](V1-CHECKS.md#verify-a-private-upgrade) before using the new helper. Earlier Python builds shared a version and pip could leave the older command installed. The current Python build is `0.1.0.dev3` and both Skill plugins are `0.1.0-dev.3`. To install the [experimental offline runtime](V2-OFFLINE.md), use `.[local-v2]`. Existing private archives retain their original versions.
 
 **Preparing the offline demo.** The [one-time setup tool](V2-OFFLINE.md#download-the-public-files-once) verifies the public Qwen3 base and six Linux CPU dependencies. It can fetch missing files with explicit `--download`. The trained adapters and tokenizer are still supplied separately. No naming request ever triggers these downloads.
 
 **Separating writing from review.** A [comparison helper](V2-CREATION.md#compare-the-two-adapters-on-the-same-drafts) lets each reviewer assess the same first drafts. Use the [private recorder](V2-CREATION.md#resume-an-interrupted-comparison) to keep finished drafts and grades across a restart. A lost model call counts as a failure and receives no retry. The recovery tests used simulated responses. The completed experiments and the twelve reserved cases are unchanged.
 
-**Matching the assistant.** [Check the saved assistant inputs](V2-CREATION.md#match-a-saved-assistant-batch) before shuffling names for the readers. The comparison allows up to three raw drafts per writer, including spelling misses and repeats. Ordinary Skill sessions still accept six.
+**Matching the assistant.** [Check the saved assistant inputs](V2-CREATION.md#match-a-saved-assistant-batch) before shuffling names for the readers. That comparison allowed up to three raw drafts per writer, including spelling misses and repeats. The Skill now asks for up to five new names. The legacy `proposals` format accepts six.
 
 **Blind reading.** [Prepare two private reviews](V2-CREATION.md#prepare-two-blind-reviews) from the saved batches before counting votes. Each reader sees the valid names once per project in shuffled order, including drafts that never reached a shortlist. Match decisions by project and name, even for repeated acronyms.
 
