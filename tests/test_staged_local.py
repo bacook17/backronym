@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import Mock, patch
 
-from backronym import Request
+from backronym import Request, _staged_local
 from backronym.astro import chat
 from backronym.pipeline import STAGED, advance
 from tools import staged_models
@@ -21,7 +21,7 @@ class StagedLocalTest(unittest.TestCase):
             path.touch()
         self.project = Request("TIDES", "Measure infrared dust emission from supernovae.", max_internal=0)
         self.runtime = Mock()
-        patcher = patch.object(staged_models, "require_llama", return_value=self.runtime)
+        patcher = patch.object(_staged_local, "require_llama", return_value=self.runtime)
         patcher.start()
         self.addCleanup(patcher.stop)
 
@@ -52,9 +52,11 @@ class StagedLocalTest(unittest.TestCase):
             models, ("astronomy", "writer", "astronomy"), (320, 512, 768)
         )):
             settings = self.runtime.Llama.call_args_list[i].kwargs
-            self.assertEqual(settings["model_path"], str(self.paths["base"]))
-            self.assertEqual(settings["lora_path"], str(self.paths[role]))
-            self.assertEqual(settings["n_gpu_layers"], 0)
+            self.assertEqual(settings, dict(
+                model_path=str(self.paths["base"]), lora_path=str(self.paths[role]),
+                n_ctx=4096, n_batch=512, n_threads=2, n_threads_batch=2,
+                n_gpu_layers=0, verbose=False,
+            ))
             task = advance(self.project, STAGED, replies[:i])
             system, user = task["messages"]
             prompt = chat(system["content"], user["content"]).encode()
@@ -67,13 +69,15 @@ class StagedLocalTest(unittest.TestCase):
             model.close.assert_called_once_with()
 
     def test_failed_stage_never_retries_or_calls_another_model(self):
-        for issue in ("truncated", "overflow", "wrong model", "no adapter", "invalid reply"):
+        for issue in ("truncated", "overflow", "wrong model", "wrong vocabulary", "no adapter", "invalid reply"):
             with self.subTest(issue=issue):
                 model = self.model({"terms": []}, "length" if issue == "truncated" else "stop")
                 if issue == "overflow":
                     model.n_ctx.return_value = 321
                 if issue == "wrong model":
                     model.metadata["general.architecture"] = "other"
+                if issue == "wrong vocabulary":
+                    model.n_vocab.return_value = 151935
                 if issue == "no adapter":
                     model._lora_adapter = None
                 if issue == "invalid reply":
