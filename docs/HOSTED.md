@@ -35,6 +35,19 @@ The first preview contains only the vocabulary request. The later requests depen
 
 Use `--staged` only for a new project. The existing single-request path below also supports previous names, phrase constraints and reviewing an original.
 
+At each approval, check the selected model and output limit. Declining
+the first prompt sends nothing. If an attempt stops after one or more
+approvals, the terminal reports how many requests you approved.
+OpenRouter activity is the source for actual charges. There
+is no automatic retry. With `--json`, the previews and warnings still go
+to the terminal and only the final result goes to standard output.
+
+An empty shortlist can mean the writer supplied no names, every draft
+missed the spelling limit or no name received a complete, favorable
+assessment. The terminal tells you which happened. The first two
+outcomes skip the review request. For the same information from JSON,
+check `counts.returned`, then `counts.passed`, then `counts.ranked`.
+
 ### Try a free preview
 
 For a new name, initials only means that every selected letter starts
@@ -115,17 +128,23 @@ output still shows one score and a reason for each eligible name.
 
 | Stage | Field | What it counts |
 | --- | --- | --- |
-| Generation | `returned` | Every entry in the suggestions array, including unreadable drafts. The separate assessment of your original is excluded. |
+| Generation | `returned` | The writer’s full batch before filtering. In the single-request workflow, count the reviews array, including unreadable drafts. The separate assessment of your original is excluded. |
 | Validation | `passed` | Drafts that spell the target and satisfy all phrase rules, including repeats. |
 | Deduplication | `distinct` | Different passing names after ignoring case and normalizing spaces. |
 | Scientific review and ranking | `ranked` | Distinct alternatives with a complete, favorable model assessment. A repeated original cannot count as an improvement. |
 | Presentation | `shown` | Ranked names within the display limit. |
 
 For example, with 10 returned and 6 passed, the rejection rate at validation
-is 40%. With zero drafts the rate is undefined. The model rates its own
-suggestions, so ranking alone cannot establish scientific correctness.
-A free local spelling recheck keeps the original counts and reports the new
+is 40%. With zero drafts the rate is undefined. Staged creation sends
+only distinct spelling matches to a fresh review. In the single-request
+path the model rates its own suggestions. Neither score establishes
+scientific correctness.
+
+In the single-request path, a free local spelling recheck keeps the original counts and reports the new
 ones separately under `recheck_counts`. The two sets describe the same drafts.
+The saved staged prompt still mentions that recheck because it shares
+the comparison’s drafting instructions. The staged app drops spelling
+misses before review. A new attempt requires new approvals.
 
 The counts contain no project text. The rest of the result includes names
 and explanations. Share only the counts if the project is private.

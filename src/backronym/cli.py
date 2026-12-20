@@ -28,6 +28,8 @@ def _generation_parser(prog: str) -> argparse.ArgumentParser:
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=(
             "Examples:\n"
+            "  backronym TIDES 'Track infrared dust emission in supernovae' "
+            "--openrouter openai/gpt-5.4-mini --staged --preview\n"
             "  backronym FRIDAY 'Fit radio interferometric data with autodiff'\n"
             "  backronym FRIDAY --file abstract.txt --lock 'Radio Interferometric Data'\n"
             "  backronym LENS 'Estimate galaxy shapes' --openrouter openai/gpt-5.4-mini --preview\n"
@@ -217,6 +219,7 @@ def _confirm_recheck(limit: int, *, strict: bool) -> bool:
 def _confirm_stage(stage: str, body: str) -> bool:
     from secrets import randbelow
 
+    payload = json.loads(body)
     step = {
         "expand": "1 of 3 · Prepare scientific vocabulary from the brief",
         "generate": "2 of 3 · Draft names using the brief, target, spelling limit and vocabulary",
@@ -226,27 +229,60 @@ def _confirm_stage(stage: str, body: str) -> bool:
     approval = "SEND" if stage == "expand" else f"SEND {step[0]}{randbelow(1000):03}"
     print(
         "Exact OpenRouter request", body, "", step,
+        f"{payload['model']} · Up to {payload['max_tokens']:,} output tokens for this step",
         "OpenRouter and its provider will receive the data above.",
-        "Your account may be charged for this request. Each stage needs separate approval.",
+        "Up to three billable requests. You approve each separately.",
+        "OpenRouter may charge for each request you send, even if you stop.",
         f"Type {approval} to submit this request, or press Enter to stop.",
         sep="\n", file=sys.stderr, flush=True,
     )
     return sys.stdin.readline().strip() == approval
 
 
+def _run_stages(request: Request, model: str) -> dict:
+    from .hosted import run_pipeline
+    from .pipeline import STAGED
+
+    approved = 0
+
+    def confirm(stage: str, body: str) -> bool:
+        nonlocal approved
+        if not _confirm_stage(stage, body):
+            return False
+        approved += 1
+        return True
+
+    try:
+        return run_pipeline(request, model=model, variant=STAGED, confirm=confirm)
+    except (ValueError, RuntimeError, OSError, KeyboardInterrupt):
+        if approved:
+            unit = "request" if approved == 1 else "requests"
+            print(f"{approved} {unit} approved. Check OpenRouter activity for charges before trying again.",
+                  file=sys.stderr)
+        raise
+
+
+def _empty_stages(counts: dict) -> str:
+    if not counts["returned"]:
+        return "The writer returned no names. Review skipped. Try a more specific brief or a different acronym."
+    if not counts["passed"]:
+        return "No draft passed spelling. Review skipped. Try a different acronym or spelling limit."
+    return "No match received a complete, favorable review. Clarify what the project measures or builds."
+
+
 def _run_openrouter(request: Request, args: argparse.Namespace) -> None:
     from ._payload import allow_skips
-    from .hosted import preview, preview_pipeline, run, run_pipeline
+    from .hosted import preview, preview_pipeline, run
     from .pipeline import STAGED
 
     if args.staged:
         if args.preview:
             body = preview_pipeline(request, model=args.openrouter, variant=STAGED)
-            print("First request only. Later stages depend on the replies and need separate approval.",
+            print("First request only. Nothing sent. A live attempt needs up to three separately approved requests.",
                   file=sys.stderr)
             print(body)
             return
-        result = run_pipeline(request, model=args.openrouter, variant=STAGED, confirm=_confirm_stage)
+        result = _run_stages(request, args.openrouter)
     else:
         if args.preview:
             print(preview(request, model=args.openrouter, original=args.original, previous=args.previous))
@@ -272,7 +308,10 @@ def _run_openrouter(request: Request, args: argparse.Namespace) -> None:
     for index, item in enumerate(result["suggestions"], 1):
         show(f"{index}.", item)
     if not result["suggestions"]:
-        print(_display_text(result["question"] or "No matching suggestions."))
+        if args.staged:
+            print(_empty_stages(result["counts"]))
+        else:
+            print(_display_text(result["question"] or "No matching suggestions."))
 
 
 def _run_generation(args: argparse.Namespace) -> None:

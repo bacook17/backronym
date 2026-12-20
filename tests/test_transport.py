@@ -6,6 +6,7 @@ import os
 import unittest
 from unittest.mock import patch
 
+from backronym import Request, hosted, pipeline
 from backronym._transport import HostedError, post_completion
 
 
@@ -69,6 +70,7 @@ class TransportTests(unittest.TestCase):
         for raw, expected in (
             (b"x" * 262_145, "size limit"),
             (b"\xff", "unreadable"), (b"[]", "unreadable"),
+            (br'{"choices":[],"cho\u0069ces":[]}', "unreadable"),
             (KEY.encode(), "unreadable"),
             (json.dumps({"echo": KEY}).encode(), "unreadable"),
             (json.dumps({"error": {"code": 402, "message": KEY}}).encode(), "credit"),
@@ -83,6 +85,30 @@ class TransportTests(unittest.TestCase):
         self.response.read.return_value = b"{}"
         with self.assertRaisesRegex(HostedError, "incomplete"):
             post_completion(BODY)
+
+    def test_echo_in_escaped_model_text_never_reaches_the_next_preview(self):
+        terms = json.dumps({"terms": [KEY]}).replace("test", r"\u0074est")
+        self.assertNotIn(KEY, terms)
+        for content in (terms, "```json\n" + terms + "\n```"):
+            with self.subTest(fenced=content != terms):
+                self.connect.reset_mock()
+                self.response.read.return_value = json.dumps({
+                    "choices": [{"finish_reason": "stop", "message": {"content": content}}]
+                }).encode()
+                previews = []
+
+                def approve(stage, body):
+                    previews.append(body)
+                    return stage == "expand"
+
+                with self.assertRaisesRegex(HostedError, "unreadable") as caught:
+                    hosted.run_pipeline(
+                        Request("TIDES", "Track supernova dust."), variant=pipeline.STAGED,
+                        model="openai/gpt-5.4-mini", confirm=approve,
+                    )
+                self.assertNotIn(KEY, str(caught.exception) + "".join(previews))
+                self.assertEqual(len(previews), 1)
+                self.conn.request.assert_called_once()
 
     def test_transport_errors_are_sanitized_and_never_retried(self):
         for failure in (TimeoutError(KEY), OSError(KEY), BadStatusLine(KEY)):

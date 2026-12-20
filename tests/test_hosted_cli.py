@@ -240,6 +240,8 @@ class HostedCliTests(unittest.TestCase):
                                        "--preview", answer="Supernova dust.", input_tty=False, prompt_tty=False)
         self.assertEqual(status, 0, err)
         self.assertIn("First request only", err)
+        self.assertIn("Nothing sent", err)
+        self.assertIn("up to three", err)
         body = json.loads(out)
         self.assertEqual(json.loads(body["messages"][1]["content"]), {"description": "Supernova dust."})
         self.send.assert_not_called()
@@ -278,6 +280,7 @@ class HostedCliTests(unittest.TestCase):
             self.assertEqual((status, out, self.send.call_count), (1, "", n))
             self.assertIn("Cancelled", err)
             self.assertEqual(err.count("Type SEND"), n + 1)
+            self.assertEqual("approved. Check OpenRouter activity" in err, bool(n))
         self.send.reset_mock()
         status, out, err = self.invoke(*args, answer="".join(codes))
         self.assertIn("Type SEND 2042", err)
@@ -285,6 +288,8 @@ class HostedCliTests(unittest.TestCase):
         self.assertEqual((status, self.send.call_count), (0, 3), err)
         self.assertEqual(err.count("Exact OpenRouter request"), 3)
         self.assertEqual(err.count("Type SEND"), 3)
+        self.assertEqual(err.count(f"{self.model} · Up to 4,096 output tokens for this step"), 3)
+        self.assertEqual(err.count("Up to three billable requests"), 3)
         bodies = [json.loads(c.args[0]) for c in self.send.call_args_list]
         fields = [json.loads(b["messages"][1]["content"]) for b in bodies]
         self.assertEqual(fields[0], {"description": args[1]})
@@ -294,3 +299,47 @@ class HostedCliTests(unittest.TestCase):
         self.assertEqual(result["counts"], dict(returned=3, passed=2, distinct=1, ranked=1, shown=1))
         self.assertEqual(result["suggestions"][0]["score"], 87)
         self.assertNotIn("Not valid", out)
+
+    @patch("secrets.randbelow", return_value=42)
+    def test_staged_distinguishes_empty_results_without_returning_rejected_drafts(self, randbelow):
+        title = "Tracking Infrared Dust Emission from Supernovae"
+        answers = "SEND\nSEND 2042\nSEND 3042\n"
+        reject = dict(id=0, faithful=False, precision=0, clarity=0, flair=0, reason="Private rating")
+        for names, grade, expected in [
+            ([], None, "writer returned no names"),
+            (["Wrong start"], None, "No draft passed spelling"),
+            ([title], reject, "complete, favorable review"),
+            ([title], dict(reject, faithful=None), "complete, favorable review"),
+        ]:
+            with self.subTest(expected=expected):
+                self.send.reset_mock()
+                replies = [{"terms": []}, {"names": names}, {"reviews": [grade]}]
+                self.send.side_effect = lambda _: {
+                    "choices": [{"finish_reason": "stop", "message": {"content": json.dumps(replies.pop(0))}}]
+                }
+                status, out, err = self.invoke("TIDES", "Track supernova dust.", "--staged",
+                                               "--openrouter", self.model, answer=answers)
+                self.assertEqual(status, 0, err)
+                self.assertIn(expected, out)
+                self.assertEqual("Review skipped" in out, grade is None)
+                self.assertEqual(self.send.call_count, 2 if grade is None else 3)
+                self.assertNotIn(title, out)
+                self.assertNotIn("Private rating", out + err)
+                self.assertNotIn("Type YES", err)
+
+    @patch("secrets.randbelow", return_value=42)
+    def test_staged_failures_report_only_approved_request_count_and_never_retry(self, randbelow):
+        for failed in range(1, 4):
+            with self.subTest(failed=failed):
+                self.send.reset_mock()
+                replies = [{"terms": []}, {"names": ["Tracking Infrared Dust Emission from Supernovae"]}]
+                self.send.side_effect = [
+                    {"choices": [{"finish_reason": "stop", "message": {"content": json.dumps(reply)}}]}
+                    for reply in replies[:failed - 1] + [{"malformed": "Private reply"}]
+                ]
+                status, out, err = self.invoke("TIDES", "Supernova dust.", "--staged",
+                                               "--openrouter", self.model, "--json",
+                                               answer="SEND\nSEND 2042\nSEND 3042\n")
+                self.assertEqual((status, out, self.send.call_count), (1, "", failed))
+                self.assertRegex(err, rf"{failed} requests? approved\. Check OpenRouter activity")
+                self.assertNotIn("Private reply", err)
