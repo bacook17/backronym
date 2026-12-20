@@ -14,7 +14,8 @@ Choose a word and describe an astronomy project. BACKRONYM suggests names, check
 | Find a name in Codex or Claude Code | [Install the Skill](docs/SKILL.md). Your assistant prepares vocabulary, drafts names and evaluates the ones that pass the checker. |
 | Use a model through your own OpenRouter account | Try the [command line](#use-your-own-openrouter-account) or run the [browser client](web/README.md). Live requests can cost money. |
 | Try the spelling controls offline with no model | Run the [template demo](#try-it-locally). It uses a built-in astronomy vocabulary and can return an empty list. |
-| Experiment with the trained offline writer and astronomy reviewer | The [V2 code](docs/V2-CREATION.md) is here. The trained weights are still private. |
+| Try local astronomy with a connected writer | The [V2 demo](docs/V2-DEMO.md) supports both Skills and a Python writing callback. The trained weights are private. |
+| Run every stage offline | The [experimental local writer](docs/V2-DEMO.md#fully-offline-experiment) needs the private model files. Expect more empty results. |
 
 **Which workflow has been tested?** The [six-stage V1 workflow](docs/V1-CONCEPTS.md) tied one-shot generation in practical terms on 360 projects. In the [1,000-project comparison](docs/V2-STAGES.md), two AI readers liked a displayed name on 895 projects with Codex throughout and 819 with local astronomy and Codex writing. Many names ran long. The fully local writer still struggles to fit the science and the letters together.
 
@@ -28,15 +29,16 @@ Already have a name? [Score it and ask for revisions](docs/SCORING.md). Try “S
 
 ## Use your own OpenRouter account
 
-With the package installed, try this free preview. It works without credentials.
+Run the [browser client](web/README.md) or try this command after installing the Python package. The preview is free and needs no credentials.
 
 ```sh
-backronym LENS 'Infer galaxy ellipticities from noisy shapes.' --openrouter openai/gpt-5.4-mini --preview
+backronym TIDES 'Track infrared emission from dust in nearby supernovae.' \
+  --openrouter openai/gpt-5.4-mini --staged --preview
 ```
 
-For the [full creation workflow](docs/HOSTED.md#preview-the-full-creation-workflow), add `--staged` to the preview. Staged creation uses up to three separately approved requests.
+The preview shows what the model gets for vocabulary. The writer uses that vocabulary to draft names. After a local spelling check, a fresh request reviews the distinct matches. The [full workflow](docs/HOSTED.md#preview-the-full-creation-workflow) uses **up to three paid requests**. You approve each one separately. For a live attempt, set `OPENROUTER_API_KEY` locally, remove `--preview`, and follow the prompts. Only share briefs you can send to OpenRouter and the provider.
 
-For a live single request, set `OPENROUTER_API_KEY` in your environment, remove `--preview`, and review the request. Type `SEND` to authorize one billable call. Add `--original 'Learning to Estimate Noisy Shapes'` to score and revise a name. See [Python and CLI examples, privacy and costs](docs/HOSTED.md#python-and-command-line). The [standalone browser client](web/README.md) uses your OpenRouter login.
+Without `--staged`, the command keeps its single request. Use that mode to [score or revise an existing name](docs/HOSTED.md#generate-or-revise). The browser uses your own OpenRouter login and follows the full workflow for ordinary new names.
 
 ## Try it locally
 

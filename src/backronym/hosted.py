@@ -6,7 +6,7 @@ import re
 
 from ._payload import _serialize, build_payload, previous_titles
 from ._replay import replay
-from ._transport import HostedError, post_completion
+from ._transport import HostedError, post_completion, reject_key_echo
 from .align import align
 from .review import read_batch
 from .types import Request
@@ -34,8 +34,11 @@ def _completion(response: dict) -> dict:
         fenced = re.fullmatch(r"```(?:json)?\s*(.*?)\s*```", content, re.I | re.S)
         if fenced:
             content = fenced[1]
-        return read_batch(content.encode("utf-8"))
-    except (AttributeError, IndexError, KeyError, TypeError, ValueError):
+        reply = read_batch(content.encode("utf-8"))
+        # Unicode escapes in the message can hide text from the outer envelope check.
+        reject_key_echo(reply)
+        return reply
+    except (AttributeError, IndexError, KeyError, RecursionError, TypeError, ValueError):
         raise HostedError("The model returned an unreadable batch of names.") from None
 
 

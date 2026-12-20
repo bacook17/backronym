@@ -5,6 +5,7 @@ from http.client import HTTPException, HTTPSConnection
 import json
 import os
 
+from .review import _unique_keys
 from .types import HostedError
 
 
@@ -28,6 +29,14 @@ _MESSAGES = {
 def _provider_error(code: object) -> HostedError:
     message = _MESSAGES.get(code) if type(code) is int else None
     return HostedError(message or "OpenRouter could not complete this request.")
+
+
+def reject_key_echo(reply: dict, key: str | None = None) -> None:
+    """Check each decoded layer before it can become output or the next prompt."""
+    if key is None:
+        key = os.environ.get("OPENROUTER_API_KEY", "")
+    if key and json.dumps(key, ensure_ascii=False)[1:-1] in json.dumps(reply, ensure_ascii=False):
+        raise HostedError("OpenRouter sent an unreadable response.")
 
 
 def post_completion(body: bytes) -> dict:
@@ -61,15 +70,13 @@ def post_completion(body: bytes) -> dict:
         raise HostedError("Could not reach OpenRouter. Check your activity before retrying.") from None
 
     try:
-        reply = json.loads(raw.decode("utf-8"))
+        reply = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_keys)
         if not isinstance(reply, dict):
             raise ValueError
         if "error" in reply:
             error = reply["error"]
             raise _provider_error(error.get("code") if isinstance(error, dict) else None)
-        # Suppress a credential echoed inside an otherwise successful reply.
-        if key in json.dumps(reply, ensure_ascii=False):
-            raise ValueError
+        reject_key_echo(reply, key)
     except (ValueError, RecursionError):
         raise HostedError("OpenRouter sent an unreadable response.") from None
     return reply
