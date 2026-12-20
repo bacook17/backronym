@@ -164,6 +164,36 @@ return an empty list when a draft fails the spelling or phrase checks.
   --model /path/to/trusted.gguf --lock Pulsars --max-internal 1 --limit 1 --json
 ```
 
+## Installation check on 20 December 2026
+
+From [the private software revision](https://github.com/bacook17/backronym/commit/514a798c7e4c9e0b87fb7c56279f19e4695c8c11)
+we built the `0.1.0.dev3` wheel twice with the same bytes. On x86-64
+Linux with CPython 3.12 we installed it in a fresh environment from
+local files, with socket creation and connections denied. Two IPv6
+socket probes during installation were blocked. Dependency, import and
+model checks passed. Neither local inference path attempted a socket.
+
+- **Offline.** Using the TIDES request above, the trained writer returned
+  three distinct names that passed spelling. The local review kept two.
+  The first used the standard spelling of “supernovae”. The second
+  split it into two words, a mistake the reviewer noticed but still
+  let through. The run took
+  about 105 seconds on this CPU.
+- **Connected writer.** For a six-letter test, we passed the actual local
+  vocabulary and brief to a fresh Codex session. Both drafts passed
+  spelling and local assessment. The two local steps took about 40 and
+  42 seconds. The writer needed a connection. The local commands ran
+  with network access denied.
+- **Replay.** The installed Python callback and assistant helper each
+  reproduced 1,000 saved connected cases, including 50 failed attempts,
+  and all eight demo cases. Each showed 1,137 names across 869 of the
+  1,000 projects, and 12 across the eight. Replay used stored model replies.
+
+These are installation checks. The TIDES example is familiar. The
+[matched comparison](V2-STAGES.md) measures how often both AI readers
+liked a displayed result on varied projects. Local inference time and
+exact outputs can vary with hardware.
+
 ## Installation check on 18 December 2026
 
 We built 0.1.0.dev2 on Linux x86-64 with CPython 3.12 and staged the

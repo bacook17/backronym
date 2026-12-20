@@ -4,11 +4,21 @@ An astronomer should be able to ask “Can we call it FRIDAY?” in the tool the
 
 ## What stays the same
 
-The [shared creation workflow](V2-CREATION.md) starts with an acronym, a science brief and an internal-letter allowance. A model prepares scientific vocabulary from the brief. A writer gets the complete list alongside the original request. Code checks spelling and removes duplicates. A separate model task compares eligible names with the original science. Ranking combines spelling and name quality into one score. A request can end with no suggestions.
+The [shared creation workflow](V2-STAGES.md#what-each-stage-did) starts with an acronym, a science brief and an internal-letter allowance. A model prepares scientific vocabulary from the brief. A writer gets the complete list alongside the original request. Code checks spelling and removes duplicates. A separate model task compares eligible names with the original science. Ranking combines spelling and name quality into one score. A request can end with no suggestions.
 
-Extra words are allowed, even for initials only. The selected workflow always includes concept expansion. The default OpenRouter command, the current browser client and historical experiments can still use other workflows. Focus V2 on creating new names. Defer further work on required or excluded phrases, existing names and automatic repair.
+Extra words are allowed, even for initials only. The selected workflow always includes concept expansion. Further work on required or excluded phrases, existing names and automatic repair is deferred.
 
 The Python library is the reference for mechanical checks. The [OpenRouter browser client](HOSTED.md) runs its own checks in JavaScript. Test both against the same examples. An astronomer still judges scientific accuracy and style. Different models can produce different names for the same request.
+
+## What works in the private build
+
+| Starting point | How ordinary creation works | What you need |
+| --- | --- | --- |
+| [Browser](../web/README.md) | Three separately approved OpenRouter requests at most. The browser checks spelling before review. | Your own account for new names. Recorded examples work without one. The hosted site may be older. |
+| [Terminal](HOSTED.md#preview-the-full-creation-workflow) and [Python](V1-CONCEPTS.md#optional-openrouter-provider) | Use `--staged` with `--openrouter` in the terminal or `hosted.run_pipeline` with `variant=STAGED` in Python. Omitting `--staged` in the terminal retains one request. | Your own key for live calls. Preview the first request in the terminal without a key. |
+| [Codex and Claude Code](SKILL.md) | The assistant prepares terms, drafts names and reviews them. Its local checker validates and ranks. | An assistant session and Python 3.10+ for the checker. |
+
+The [private V2 demo](V2-DEMO.md) uses the trained astronomy model for terms and assessment, with a connected writer through Python or the Skill. The connected assistant sees the brief. Use [the separate offline command](V2-OFFLINE.md) to try the experimental trained writer without sending a brief elsewhere. The static website runs neither private model. The original `backronym web` loopback app remains separate.
 
 ## Three interfaces, two model options
 
@@ -22,11 +32,7 @@ This table describes the intended destinations. The [Hugging Face Hub](https://h
 
 The assistant's own model is an additional execution path. It lets the Skill work without installing weights or entering a second API key. Calling the local package requires tool access and explicit setup. A local model call from a hosted assistant does not make the conversation private. Use the standalone offline app for confidential work.
 
-**Available today.** The [locally installable Skill](SKILL.md) uses the host model. The Python package, CLI and separate web preview support OpenRouter. The original offline app runs with templates or a user-supplied model. Public listings, a shared demo and managed model downloads are pending.
-
-**Private V2 experiments.** We trained two sets of weights that modify the same small Qwen3 base model. The writer learns from project names paired with acronyms. The reviewer learns astronomy language from paper abstracts. In the [offline experiment](V2-CREATION.md#run-entirely-offline) both roles run on the user's computer. In the hybrid experiment a hosted model writes the names and the local model reviews them. The project does not yet distribute either set of weights.
-
-**Distribution plan.** Provide the trained adapters in standard PEFT format and a compact GGUF edition for personal computers. Test the installation and the complete workflow with the matching base model. The application supplies the spelling checks. Link to the demo, plugin installation, package, weights and source as they become available.
+**Distribution plan.** We preserved both trained adapters privately in PEFT and GGUF formats. The application supplies the spelling checks. Confirm distribution terms and obtain owner approval before releasing files or listing a plugin. Public listings, a shared demo and managed downloads of trained weights are pending.
 
 ## How the free demo would work
 

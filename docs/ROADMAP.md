@@ -6,9 +6,17 @@ The [original product plan](PLAN.md) is a snapshot of the agreed scope. Update t
 
 ## Current priorities
 
-Follow the [19 December delivery plan](DELIVERY-PLAN.md). The [six-stage V1 workflow](V1-CONCEPTS.md) met the practical tie criterion. The [matched V2 comparison](V2-STAGES.md) tested the trained astronomy and writing models separately and together. Next compare the original local writer with a copy given practice on short descriptions and focused vocabulary. Count usable names on the same projects and report five to eight letters separately. The earlier checklists below are historical.
+Follow the [19 December delivery plan](DELIVERY-PLAN.md).
 
-See the [V1 verification record](V1-CHECKS.md) for results and the remaining real-account checks.
+- [x] Choose the [six-stage V1 workflow](V1-CONCEPTS.md). It met the practical tie criterion on 360 projects.
+- [x] [Compare the trained models](V2-STAGES.md) in the same workflow on 1,000 projects. Test focused practice on 100. Stop training and keep the fully offline writer experimental.
+- [x] Preserve the [connected demo](V2-DEMO.md) and private models. Verify [the software](V1-CHECKS.md) and run [a fresh offline installation](V2-OFFLINE.md#installation-check-on-20-december-2026).
+- [ ] Review the proposed outline with Ben. Wait for his approval before writing the paper.
+- [ ] Finish the paper and check the submission files. Keep the [live-account checks](V1-CHECKS.md#remaining-verification), distribution review and owner approvals separate from the development results.
+
+## Earlier development record
+
+The older experiments and checklists below record previous plans. Use the current priorities above to decide what to do next.
 
 - [x] V1 starts with [assistant-led naming and revision](SCORING.md) using the shared checker. Keep the old generator as a control for tests.
 - [x] Track mechanical acceptance, duplicate drafts and shortlist limits separately.
@@ -70,9 +78,9 @@ See [where people will use BACKRONYM](ENDPOINTS.md) for the shared workflow and 
 - [ ] Try the public demo on unfamiliar briefs only after the model offers useful names beyond the rules. Check queue behavior and costs. Evaluate [visitor authorization](HOSTED.md#browser-client) separately from the free demo and the installed app.
 - [ ] Link the plugin, public demo, PyPI package, source and model downloads from the project page and paper as each becomes available.
 
-## Next work
+## Earlier backlog
 
-These tasks span both software versions. Follow the release order above. The final paper task starts only after V2 is finalized.
+Some ideas remain deferred. This list predates the six-stage comparison.
 
 - [ ] Test clarification with human readers, longer answers and competing targets. Keep any automatic answer experimental until it reliably preserves the science.
 - [ ] Improve variety and let users pin a phrase to particular target letters.
