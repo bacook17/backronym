@@ -4,9 +4,9 @@ An astronomer should be able to ask “Can we call it FRIDAY?” in the tool the
 
 ## What stays the same
 
-The [creation workflow](V2-CREATION.md) starts with an acronym and a science brief. A researcher can limit letters taken from inside words. The writer proposes names, a checker verifies spelling and removes repeats, and a model assesses how well the names fit the science. Ranking combines spelling and name quality into one score. A request can end with no suggestions.
+The [shared creation workflow](V2-CREATION.md) starts with an acronym, a science brief and an internal-letter allowance. A model prepares scientific vocabulary from the brief. A writer gets the complete list alongside the original request. Code checks spelling and removes duplicates. A separate model task compares eligible names with the original science. Ranking combines spelling and name quality into one score. A request can end with no suggestions.
 
-Extra words are allowed, even for initials only. Concept expansion is optional. Focus V2 on creating new names. Earlier interfaces retain features such as locking or excluding phrases and improving an existing name. Further work on those features and any automatic repair pass is deferred.
+Extra words are allowed, even for initials only. The selected workflow always includes concept expansion. The default OpenRouter command, the current browser client and historical experiments can still use other workflows. Focus V2 on creating new names. Defer further work on required or excluded phrases, existing names and automatic repair.
 
 The Python library is the reference for mechanical checks. The [OpenRouter browser client](HOSTED.md) runs its own checks in JavaScript. Test both against the same examples. An astronomer still judges scientific accuracy and style. Different models can produce different names for the same request.
 
@@ -38,7 +38,7 @@ Use the visitor's own quota. BACKRONYM should provide no shared billing key or a
 
 ### What would justify putting the demo online
 
-The [1,000-project comparison](V2-WIDE.md) found a useful suggestion on 44 projects with the original trained offline demo. Before the astronomy reviewer removed any names, the writer had a useful draft on 45. The largest opportunity lies in writing better names. The current recommendation is to try the Skill first.
+The [six-stage comparison](V2-STAGES.md) found that the local writer often lost the science while meeting the spelling rule. Pairing local astronomy with a Codex writer worked much better but requires access to a hosted model. Try the Skill first. The [older offline results](V2-WIDE.md) used different models and omitted the separate vocabulary pass.
 
 Before launch, try unfamiliar, feasible briefs and compare actual names side by side with the rules and a strong reference model. Read the results for plausible scientific claims, natural phrasing and genuinely different choices. Include a case where a method belongs to someone else's work. Avoid credit for mechanically valid titles that misstate the project. Measure time to the first useful suggestion and confirm quota behavior. If small models still disappoint, offer the assistant Skill first and keep the model demo experimental.
 
