@@ -1,12 +1,20 @@
 # V1 verification
 
-**13 December 2026 · private development build.** The software is ready
-for [account testing](#remaining-verification). The Python package and
-plugins have new development versions so a previous private install can
-be distinguished from this build. Nothing has been submitted
-to a package or plugin directory.
+**20 December 2026 · private development build.** The [verified software](https://github.com/bacook17/backronym/commit/514a798c7e4c9e0b87fb7c56279f19e4695c8c11) is ready for [account testing](#remaining-verification).
+The hosted website is unchanged. Nothing has been submitted to a package or plugin directory.
+
+## Six-stage creation
+
+- **Browser.** We opened the extracted static site on localhost, loaded a recorded example and switched between the two pages at widths of 1400, 390 and 320 pixels in Chromium. Sign-in, separate approvals, interrupted requests and disconnect used simulated responses. The separate offline app also passed its checks at these widths.
+- **Replay.** On 1,000 saved reference cases and eight demo cases, the browser matched installed Python on 2,974 request previews and the resulting marked names, scores and order. Fifty attempts stopped after drafting because there was nothing to review. This checked the handling of saved replies. No live model received a brief.
+- **Python.** Two builds produced identical wheels. A clean Linux installation upgraded from `0.1.0.dev2` to `0.1.0.dev3`. Staged creation, single-request creation, follow-up and existing-name previews matched the portable app, including after uninstall and reinstall. A noninteractive staged request without a key was refused.
+- **Skills.** We installed and removed the previous and new catalogs in disposable profiles using Codex CLI 0.172.0-alpha.2 and Claude Code 2.1.346. Each loaded `0.1.0-dev.3` by [explicit invocation](SKILL.md#try-it) with a simulated provider. Each installed checker gave the same fixed TIDES example 94/100. A plain request advertised the Skill in the test without loading it. Automatic selection by a live model remains unverified.
+
+The [separate V2 installation check](V2-OFFLINE.md#installation-check-on-20-december-2026) used the actual private model files.
 
 ## What works
+
+These earlier checks from 13 December cover the single-request workflow.
 
 | Area | Evidence | Limit |
 | --- | --- | --- |
@@ -144,16 +152,20 @@ edit keeps the phrase and fixes the measurement.
 ## Remaining verification
 
 1. **Real account.** The owner tried an earlier version and reported weak
-   or missing results. The revised prompt still needs an approved live test.
-   Use the fictional MARS brief above without the original for generation.
-   Check the selected model and cost before each send. Generate, choose one result, keep a phrase, request a revision
-   and disconnect. Check the actual charge in OpenRouter. Record the public
-   model ID, draft counts and the quality of the best title. Keep login URLs,
-   tokens, unpublished text and private names out of the repository.
-2. **Real assistant sessions.** In each host, try a fresh brief and a
-   misleading name. Verify Skill selection, checker execution and retention
-   of a locked phrase. A manual invocation and an automatically selected
-   Skill are different observations.
+   or missing results. Open this build using [the local browser instructions](../web/README.md).
+   On **Generate names**, clear the form and try TIDES with “We track infrared
+   emission from dust in nearby supernovae.” Keep both phrase fields blank.
+   Confirm the model and cost limit. Inspect terms, drafting and review
+   requests before approving each send. With successful replies the app stops
+   at two requests if no title passes spelling. Otherwise it asks for a third.
+   Disconnect and check actual charges
+   in OpenRouter. Revoke the test key separately. Record the model ID,
+   counts and whether you would use the best name. Keep login links,
+   keys, project text and server logs private. A physical phone check is pending.
+2. **Real assistant sessions.** In each host, try a fresh brief. Verify Skill
+   selection, vocabulary reaching the writer, checker execution and the
+   highlighted letters. Record explicit invocation and automatic selection
+   separately.
 3. **Distribution.** MIT covers the software and Skills. The local Claude Code
    directory checks passed. Confirm public listing requirements and obtain
    release approval from Ben. Keep artifacts private until approved.

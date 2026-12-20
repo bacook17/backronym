@@ -4,7 +4,9 @@
 
 ## December delivery schedule
 
-The intermediate dates are working targets. V1 and V2 preparation run in parallel. Begin writing only after finalizing V2.
+**20 December status.** The [delivery plan](DELIVERY-PLAN.md) sets the order of work. The [development comparisons](V2-STAGES.md) and [private installation checks](V2-OFFLINE.md#installation-check-on-20-december-2026) are complete. The [current demo](V2-DEMO.md) uses a connected writer. The local writer remains experimental. [Live account checks](V1-CHECKS.md#remaining-verification) are outstanding. Review the outline with Ben and obtain approval before drafting any paper prose.
+
+The dates below are the original working targets. They do not record completion.
 
 | Due in 2026 | Work to finish |
 | --- | --- |
@@ -15,7 +17,7 @@ The intermediate dates are working targets. V1 and V2 preparation run in paralle
 | Dec 30 | Finish the manuscript, figures, author review and corrections. Verify the compiled submission from a clean directory. |
 | Dec 31 | Final check and archive. Record exact revisions and checksums for the software, models, evaluation files and paper. Stage the package, Skills, website and model distribution files privately with licenses, instructions and a launch checklist. |
 
-The main risk is the time between the first approved training run and a useful offline model. Flag missing approvals, insufficient compute, quality failures or delays immediately. Do not silently drop the model, start the paper early or move unfinished work into January.
+Keep the offline limitations visible. Flag missing approvals, quality failures or delays immediately. Keep the software and tested settings fixed for the paper and distinguish development evidence from real-account tests.
 
 ## Publication hold
 
@@ -35,7 +37,7 @@ An astronomer should be able to generate new names, score an existing expansion,
 
 ## V2 software
 
-Evaluate an open-weight model on the same naming and revision tasks. Separate astronomy language adaptation from learning acronym construction. Compare each with the unmodified model and frontier baseline. Verify offline use, hardware requirements, provenance and distribution rights. Model selection, training and spending are owner decisions.
+Use the [matched comparison](V2-STAGES.md) for creating new names. It tested the astronomy and writing models separately and together against a Codex reference. Earlier comparisons with the unmodified model used different workflows. Further work on revision is deferred. Verify hardware requirements, provenance and distribution rights before release.
 
 ## arXiv target
 
