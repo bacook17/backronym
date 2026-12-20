@@ -123,6 +123,39 @@ comparison. Preserve raw failures privately in the callbacks. Count a
 finished result with no suggestions as an empty attempt. Keep every
 requested project in the denominator.
 
+### Compare two versions of the writer
+
+To test a training change, keep the astronomy model and its instructions
+fixed. Use the same spelling search and tokenizer for both writers.
+
+```python
+from functools import partial
+from tools.staged_models import compare_writers, guided_writer, local_reply
+
+astro = partial(local_reply, base=folder / "base.gguf", adapter=folder / "astro.gguf")
+
+def writer_for(file):
+    return guided_writer(base=folder / "base.gguf", adapter=folder / file,
+                         tokenizer=folder / "writer-tokenizer.json")
+
+rows = compare_writers(project, astronomy=astro,
+                       previous=writer_for("generator.gguf"),
+                       updated=writer_for("updated.gguf"))
+```
+
+This example uses the default V1 vocabulary instructions. For a comparison
+with [focused terms](V2-STAGES.md#did-better-lists-yield-better-names),
+use an astronomy callback that applies the focused instructions at expansion
+only. One expansion feeds both writers the same complete
+list. A failed expansion counts against both. Only identical assessment
+requests on this project share their first response, even if it failed.
+Changing the order of names changes the request. There are at most five
+calls and no reuse across projects. Inspect `rows["previous"]` and
+`rows["updated"]` for the validated replies, result and failed stage.
+For a replay, match the original project, model and full task in each
+callback. Preserve the first failure as `None` and raise an exception
+if the task differs or the record is missing.
+
 ### Local inference settings
 
 The local models use Qwen3 with thinking disabled and a context of

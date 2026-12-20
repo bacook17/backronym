@@ -72,6 +72,33 @@ def compare(request: Request, *, frontier, astronomy, writer) -> dict:
     }
 
 
+def compare_writers(request: Request, *, astronomy, previous, updated) -> dict:
+    """Compare two writers on one brief with the same vocabulary and reviewer.
+
+    Use independent offline callbacks or replay recorded responses. A failed
+    expansion stops both paths. An identical review task within this request
+    keeps its first reply, including a recorded failure. No cross-project cache.
+    """
+    if not all(callable(fn) for fn in (astronomy, previous, updated)):
+        raise TypeError("Supply the astronomy callback and both writers.")
+    first = advance(request, STAGED, [])
+    terms = _snapshot(astronomy(deepcopy(first)))
+    assessments = {}
+
+    def assess(task):
+        # Compare the full request, including the order of the numbered titles.
+        # Snapshot before the next callback can change a shared reply buffer.
+        key = json.dumps(task, ensure_ascii=False, sort_keys=True)
+        if key not in assessments:
+            assessments[key] = _snapshot(astronomy(task))
+        return assessments[key]
+
+    return {
+        "previous": _attempt(request, first, terms, previous, assess),
+        "updated": _attempt(request, first, terms, updated, assess),
+    }
+
+
 _LIMITS = {"expand": 320, "generate": 512, "evaluate": 768}
 
 
