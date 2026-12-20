@@ -8,7 +8,7 @@ five answers. If none qualify, it says so.
 
 ## How the models work together
 
-The [current comparison](V1-CONCEPTS.md) uses the same six stages in every version. The older V2 creator commands below remain available for comparison. Those commands have a different prompt and can omit concept expansion. Their results describe only that setup.
+The [latest model comparison](V2-STAGES.md) uses the same [six stages](V1-CONCEPTS.md) in every version. The older V2 creator commands below remain available for comparison. Those commands have a different prompt and can omit concept expansion. Their results describe only that setup.
 
 | Stage | Current comparison |
 | --- | --- |

@@ -6,7 +6,7 @@ The [original product plan](PLAN.md) is a snapshot of the agreed scope. Update t
 
 ## Current priorities
 
-Follow the [19 December delivery plan](DELIVERY-PLAN.md). The [six-stage V1 workflow](V1-CONCEPTS.md) met the practical tie criterion. The next comparison swaps the trained astronomy and writing models into those stages separately and together. Run it before further training. The earlier checklists below are historical.
+Follow the [19 December delivery plan](DELIVERY-PLAN.md). The [six-stage V1 workflow](V1-CONCEPTS.md) met the practical tie criterion. The [matched V2 comparison](V2-STAGES.md) tested the trained astronomy and writing models separately and together. Next compare the original local writer with a copy given practice on short descriptions and focused vocabulary. Count usable names on the same projects and report five to eight letters separately. The earlier checklists below are historical.
 
 See the [V1 verification record](V1-CHECKS.md) for results and the remaining real-account checks.
 

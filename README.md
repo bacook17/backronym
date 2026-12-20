@@ -16,7 +16,7 @@ Choose a word and describe an astronomy project. BACKRONYM suggests names, check
 | Try the spelling controls offline with no model | Run the [template demo](#try-it-locally). It uses a built-in astronomy vocabulary and can return an empty list. |
 | Experiment with the trained offline writer and astronomy reviewer | The [V2 code](docs/V2-CREATION.md) is here. The trained weights are still private. |
 
-**Which workflow has been tested?** The [six-stage comparison](docs/V1-CONCEPTS.md) found a practical tie with one-shot generation on 360 development projects, using two AI readers. Accepted names often ran long. We chose the full workflow to test the trained models in the same roles. The [earlier 1,000-project results](docs/V2-WIDE.md) used different prompts and no separate vocabulary step. They cannot tell us how the complete offline workflow performs.
+**Which workflow has been tested?** The [six-stage V1 workflow](docs/V1-CONCEPTS.md) tied one-shot generation in practical terms on 360 projects. In the [1,000-project comparison](docs/V2-STAGES.md), two AI readers liked a displayed name on 895 projects with Codex throughout and 819 with local astronomy and Codex writing. Many names ran long. The fully local writer still struggles to fit the science and the letters together.
 
 [Project history and handoff](docs/HANDOFF.md) · [Interfaces and availability](docs/ENDPOINTS.md) · [Development checklist](docs/ROADMAP.md) · [Original plan](docs/PLAN.md) · [Original ACRONYM paper](https://arxiv.org/abs/1903.12180)
 
